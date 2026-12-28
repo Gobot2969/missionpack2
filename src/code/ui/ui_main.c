@@ -3480,6 +3480,8 @@ static void UI_StartSkirmish(qboolean next) {
 
 	delay = 500;
 
+	trap_Cvar_Set( "bot_minplayers_enforce", "0" ); // ~Dimmskii - skirmish picks its own bots
+
 	if (g == GT_TOURNAMENT) {
 		trap_Cvar_Set("sv_maxClients", "2");
 		Com_sprintf( buff, sizeof(buff), "wait ; addbot %s %f "", %i \n", uiInfo.mapList[ui_currentMap.integer].opponentName, skill, delay);
@@ -3883,6 +3885,8 @@ static void UI_RunMenuScript(char **args) {
 			//trap_Cvar_Set("g_blueTeam", UI_Cvar_VariableString("ui_opponentName"));
 			trap_Cvar_Set("g_redTeam", UI_Cvar_VariableString("ui_redTeam")); // ~Dimmskii
 			trap_Cvar_Set("g_blueTeam", UI_Cvar_VariableString("ui_blueTeam")); // ~Dimmskii
+
+			trap_Cvar_Set( "bot_minplayers_enforce", "0" ); // ~Dimmskii - the menu's bot slots decide
 
 			trap_Cmd_ExecuteText( EXEC_APPEND, va( "wait ; wait ; map %s\n", uiInfo.mapList[ui_currentNetMap.integer].mapLoadName ) );
 			skill = trap_Cvar_VariableValue( "g_spSkill" );

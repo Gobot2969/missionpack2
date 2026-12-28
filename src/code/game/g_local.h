@@ -222,6 +222,11 @@ typedef struct {
 	int			spectatorClient;	// for chasecam and follow mode
 	int			wins, losses;		// tournament stats
 	qboolean	teamLeader;			// true when this client is a team leader
+// ~Dimmskii - QL duel queue
+	qboolean	spectateOnly;		// not waiting for a turn to play
+	int			queuePosition;		// place in line, 0 for none
+	qboolean	queueChanged;		// not saved; the new place still has to go out
+// END Dimmskii
 } clientSession_t;
 
 //
@@ -512,6 +517,10 @@ void Cmd_Score_f (gentity_t *ent);
 void StopFollowing( gentity_t *ent, qboolean release );
 void BroadcastTeamChange( gclient_t *client, team_t oldTeam );
 qboolean SetTeam( gentity_t *ent, const char *s );
+// ~Dimmskii
+qboolean G_ForceTeam( gentity_t *ent, const char *s );
+void G_RequeueClient( gentity_t *ent );
+// END Dimmskii
 void Cmd_FollowCycle_f( gentity_t *ent, int dir );
 void G_RevertVote( gclient_t *client );
 

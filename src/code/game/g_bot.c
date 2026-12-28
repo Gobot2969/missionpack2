@@ -26,6 +26,7 @@ typedef struct {
 static botSpawnQueue_t	botSpawnQueue[BOT_SPAWN_QUEUE_DEPTH];
 
 vmCvar_t bot_minplayers;
+vmCvar_t bot_minplayers_enforce; // ~Dimmskii
 
 extern gentity_t	*podium1;
 extern gentity_t	*podium2;
@@ -218,6 +219,7 @@ static void PlayerIntroSound( const char *modelAndSkin ) {
 G_AddRandomBot
 ===============
 */
+/*
 void G_AddRandomBot( team_t team ) {
 	int		i, n, num;
 	float	skill;
@@ -287,6 +289,187 @@ void G_AddRandomBot( team_t team ) {
 		}
 	}
 }
+*/
+// ~Dimmskii
+typedef enum {
+	BOTFILL_OFF,		// ignore bot_minplayers, leave every bot alone
+	BOTFILL_TOTAL,		// QL: players and bots together
+	BOTFILL_BOTS		// bots only, however many players join
+} botFillMode_t;
+
+#define BOT_FILL_INTERVAL	1000	// one bot in or out per check, same as QL
+
+
+/*
+===============
+G_BotInfoInUse
+
+Whether this bot is already playing on the team, or anywhere if team is -1.
+===============
+*/
+static qboolean G_BotInfoInUse( const char *botinfo, int team ) {
+	char		botname[MAX_NETNAME], nm[MAX_NETNAME];
+	gclient_t	*cl;
+	int			i;
+
+	Q_strncpyz( nm, Info_ValueForKey( botinfo, "funname" ), sizeof( nm ) );
+	if ( !nm[0] ) {
+		Q_strncpyz( nm, Info_ValueForKey( botinfo, "name" ), sizeof( nm ) );
+	}
+	BG_CleanName( nm, botname, sizeof( botname ), "unnamed bot" );
+
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		cl = level.clients + i;
+		if ( cl->pers.connected == CON_DISCONNECTED || !(g_entities[i].r.svFlags & SVF_BOT) ) {
+			continue;
+		}
+		if ( team >= 0 && cl->sess.sessionTeam != team ) {
+			continue;
+		}
+		if ( !Q_stricmp( botname, cl->pers.netname ) ) {
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+
+
+/*
+===============
+G_NextSpawnListBot
+
+Takes the next known bot off g_botSpawnList.
+===============
+*/
+static char *G_NextSpawnListBot( void ) {
+	char	list[MAX_CVAR_VALUE_STRING];
+	char	*p, *token, *botinfo;
+
+	trap_Cvar_Update( &g_botSpawnList );
+	if ( !g_botSpawnList.string[0] ) {
+		return NULL;
+	}
+
+	Q_strncpyz( list, g_botSpawnList.string, sizeof( list ) );
+	p = list;
+	botinfo = NULL;
+	while ( !botinfo ) {
+		token = COM_Parse( &p );
+		if ( !token[0] ) {
+			break;
+		}
+		botinfo = G_GetBotInfoByName( token );
+		if ( !botinfo ) {
+			G_Printf( S_COLOR_YELLOW "g_botSpawnList: bot '%s' not defined\n", token );
+		}
+	}
+
+	while ( p && *p == ' ' ) {
+		p++;
+	}
+	trap_Cvar_Set( "g_botSpawnList", p ? p : "" );
+	return botinfo;
+}
+
+
+/*
+===============
+G_NextMapBot
+
+First bot the map's arena entry suggests that isn't playing yet.
+===============
+*/
+static char *G_NextMapBot( void ) {
+	char		list[MAX_INFO_VALUE];
+	char		*p, *token, *botinfo;
+	const char	*arenainfo;
+
+	arenainfo = G_GetArenaInfoByMap( g_mapname.string );
+	if ( !arenainfo ) {
+		return NULL;
+	}
+
+	Q_strncpyz( list, Info_ValueForKey( arenainfo, "bots" ), sizeof( list ) );
+	p = list;
+	for ( token = COM_Parse( &p ) ; token[0] ; token = COM_Parse( &p ) ) {
+		botinfo = G_GetBotInfoByName( token );
+		if ( botinfo && !G_BotInfoInUse( botinfo, -1 ) ) {
+			return botinfo;
+		}
+	}
+	return NULL;
+}
+
+
+/*
+===============
+G_RandomBotInfo
+
+Random bot nobody is playing as yet, or failing that one new to the team.
+===============
+*/
+static char *G_RandomBotInfo( int team ) {
+	int		n, num, pass, scope;
+
+	for ( pass = 0 ; pass < 2 ; pass++ ) {
+		scope = pass ? team : -1;
+		num = 0;
+		for ( n = 0 ; n < g_numBots ; n++ ) {
+			if ( !G_BotInfoInUse( g_botInfos[n], scope ) ) {
+				num++;
+			}
+		}
+		if ( !num ) {
+			continue;
+		}
+		num = (int)( random() * num ) % num;	// the vm's rand() has weak low bits
+		for ( n = 0 ; n < g_numBots ; n++ ) {
+			if ( !G_BotInfoInUse( g_botInfos[n], scope ) && num-- == 0 ) {
+				return g_botInfos[n];
+			}
+		}
+	}
+	return NULL;
+}
+
+
+/*
+===============
+G_AddRandomBot
+
+Picks from g_botSpawnList, then the map's own bots, then at random.
+===============
+*/
+static void G_AddRandomBot( team_t team ) {
+	char	*botinfo, *skillstr, *teamstr;
+	char	name[MAX_NETNAME];
+	float	skill;
+
+	botinfo = G_NextSpawnListBot();
+	if ( !botinfo ) {
+		botinfo = G_NextMapBot();
+	}
+	if ( !botinfo ) {
+		botinfo = G_RandomBotInfo( team );
+	}
+	if ( !botinfo ) {
+		return;
+	}
+
+	skillstr = Info_ValueForKey( botinfo, "skill" );
+	if ( *skillstr )
+		skill = atof( skillstr );
+	else
+		skill = trap_Cvar_VariableValue( "g_spSkill" );
+
+	if ( team == TEAM_RED ) teamstr = "red";
+	else if ( team == TEAM_BLUE ) teamstr = "blue";
+	else teamstr = "free";
+
+	Q_strncpyz( name, Info_ValueForKey( botinfo, "name" ), sizeof( name ) );
+	trap_SendConsoleCommand( EXEC_INSERT, va( "addbot \"%s\" %1.2f %s 0\n", name, skill, teamstr ) );
+}
+// END Dimmskii
 
 
 /*
@@ -294,6 +477,7 @@ void G_AddRandomBot( team_t team ) {
 G_RemoveRandomBot
 ===============
 */
+/*
 int G_RemoveRandomBot( int team ) {
 	int i;
 	char netname[36];
@@ -317,6 +501,32 @@ int G_RemoveRandomBot( int team ) {
 	}
 	return qfalse;
 }
+*/
+// ~Dimmskii - last bot in is first out, and by slot since names can repeat
+static qboolean G_RemoveRandomBot( int team ) {
+	gclient_t	*cl;
+	int			i, best;
+
+	best = -1;
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		cl = level.clients + i;
+		if ( cl->pers.connected != CON_CONNECTED || !(g_entities[i].r.svFlags & SVF_BOT) ) {
+			continue;
+		}
+		if ( team >= 0 && cl->sess.sessionTeam != team ) {
+			continue;
+		}
+		if ( best < 0 || cl->pers.enterTime >= level.clients[best].pers.enterTime ) {
+			best = i;
+		}
+	}
+	if ( best < 0 ) {
+		return qfalse;
+	}
+	trap_SendConsoleCommand( EXEC_INSERT, va( "clientkick %i\n", best ) );
+	return qtrue;
+}
+// END Dimmskii
 
 
 /*
@@ -324,6 +534,7 @@ int G_RemoveRandomBot( int team ) {
 G_CountHumanPlayers
 ===============
 */
+/*
 static int G_CountHumanPlayers( team_t team ) {
 	int i, num;
 	gclient_t	*cl;
@@ -344,6 +555,24 @@ static int G_CountHumanPlayers( team_t team ) {
 	}
 	return num;
 }
+*/
+// ~Dimmskii - team -1 counts everyone, spectators included
+static int G_CountHumanPlayers( int team ) {
+	int		i, num;
+
+	num = 0;
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		if ( level.clients[i].pers.connected != CON_CONNECTED || (g_entities[i].r.svFlags & SVF_BOT) ) {
+			continue;
+		}
+		if ( team >= 0 && level.clients[i].sess.sessionTeam != team ) {
+			continue;
+		}
+		num++;
+	}
+	return num;
+}
+// END Dimmskii
 
 
 /*
@@ -351,6 +580,7 @@ static int G_CountHumanPlayers( team_t team ) {
 G_CountBotPlayers
 ===============
 */
+/*
 static int G_CountBotPlayers( team_t team ) {
 	int i, n, num;
 	gclient_t	*cl;
@@ -380,6 +610,24 @@ static int G_CountBotPlayers( team_t team ) {
 	}
 	return num;
 }
+*/
+// ~Dimmskii - bots still waiting in the spawn queue count for their own team
+static int G_CountBotPlayers( int team ) {
+	int		i, num;
+
+	num = 0;
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		if ( level.clients[i].pers.connected == CON_DISCONNECTED || !(g_entities[i].r.svFlags & SVF_BOT) ) {
+			continue;
+		}
+		if ( team >= 0 && level.clients[i].sess.sessionTeam != team ) {
+			continue;
+		}
+		num++;
+	}
+	return num;
+}
+// END Dimmskii
 
 
 /*
@@ -387,6 +635,7 @@ static int G_CountBotPlayers( team_t team ) {
 G_CheckMinimumPlayers
 ===============
 */
+/*
 void G_CheckMinimumPlayers( void ) {
 	int minplayers;
 	int humanplayers, botplayers;
@@ -462,6 +711,127 @@ void G_CheckMinimumPlayers( void ) {
 		}
 	}
 }
+*/
+// ~Dimmskii
+/*
+===============
+G_BotFillTeams
+
+Counts both teams together like QL. Mode 1 rounds up to a pair, so the teams
+end up even once everyone is in.
+===============
+*/
+static void G_BotFillTeams( int mode, int target, qboolean canAdd ) {
+	int		bots[2], count[2];	// red, blue
+	int		total, big, add;
+
+	bots[0] = G_CountBotPlayers( TEAM_RED );
+	bots[1] = G_CountBotPlayers( TEAM_BLUE );
+	count[0] = bots[0] + G_CountHumanPlayers( TEAM_RED );
+	count[1] = bots[1] + G_CountHumanPlayers( TEAM_BLUE );
+
+	if ( mode == BOTFILL_TOTAL ) {
+		target += target & 1;
+		total = count[0] + count[1];
+	} else {
+		total = bots[0] + bots[1];
+	}
+
+	if ( total < target ) {
+		add = ( count[0] <= count[1] ) ? 0 : 1;
+		if ( canAdd && ( g_teamsize.integer <= 0 || count[add] < g_teamsize.integer ) ) {
+			G_AddRandomBot( TEAM_RED + add );
+		}
+		return;
+	}
+
+	if ( total > target ) {
+		big = ( count[0] > count[1] ) ? 0 : 1;
+		if ( mode == BOTFILL_TOTAL ) {
+			// only trim where it keeps the teams even
+			if ( !bots[big] || ( count[0] == count[1] && !bots[!big] ) ) {
+				return;
+			}
+		} else if ( !bots[big] ) {
+			big = !big;
+		}
+		G_RemoveRandomBot( TEAM_RED + big );
+	}
+}
+
+
+/*
+===============
+G_CheckMinimumPlayers
+
+bot_minplayers, one bot per second in either direction.
+===============
+*/
+static void G_CheckMinimumPlayers( void ) {
+	static int		checkTime;
+	static qboolean	filling;
+	int				mode, target, bots, total;
+	qboolean		canAdd;
+
+	if ( level.intermissiontime || level.intermissionQueued || level.restarted )
+		return;
+	if ( g_gametype.integer == GT_SINGLE_PLAYER )
+		return;
+	if ( level.time - level.startTime < 2000 && !level.roundNumber )
+		return;
+	if ( checkTime > level.time - BOT_FILL_INTERVAL )
+		return;
+	checkTime = level.time;
+
+	trap_Cvar_Update( &bot_minplayers );
+	trap_Cvar_Update( &bot_minplayers_enforce );
+	mode = bot_minplayers_enforce.integer;
+	target = bot_minplayers.integer;
+
+	if ( mode <= BOTFILL_OFF ) {
+		filling = qfalse;
+		return;
+	}
+	if ( target <= 0 ) {
+		// 0 is off, but clear out what an earlier value filled
+		if ( filling ) {
+			filling = G_RemoveRandomBot( -1 );
+		}
+		return;
+	}
+	filling = qtrue;
+
+	// a full server can't take the player the bots are waiting for
+	bots = G_CountBotPlayers( -1 );
+	canAdd = ( level.numConnectedClients < level.maxclients && bots < level.maxclients - 1 );
+
+	if ( GT_IsTeam( g_gametype.integer ) ) {
+		G_BotFillTeams( mode, target, canAdd );
+		return;
+	}
+
+	if ( g_gametype.integer == GT_TOURNAMENT ) {
+		total = bots + ( mode == BOTFILL_TOTAL ? G_CountHumanPlayers( -1 ) : 0 );
+	} else {
+		bots = G_CountBotPlayers( TEAM_FREE );
+		total = bots + ( mode == BOTFILL_TOTAL ? G_CountHumanPlayers( TEAM_FREE ) : 0 );
+		if ( G_ArenaIsFull() ) {
+			canAdd = qfalse;
+		}
+	}
+
+	if ( total < target ) {
+		if ( canAdd ) {
+			G_AddRandomBot( TEAM_FREE );
+		}
+	} else if ( total > target && bots ) {
+		// spare duel bots waiting in line go first
+		if ( g_gametype.integer != GT_TOURNAMENT || !G_RemoveRandomBot( TEAM_SPECTATOR ) ) {
+			G_RemoveRandomBot( TEAM_FREE );
+		}
+	}
+}
+// END Dimmskii
 
 
 /*
@@ -671,6 +1041,19 @@ static void G_AddBot( const char *name, float skill, const char *team, int delay
 		trap_Print( S_COLOR_RED "Error: bot has no aifile specified\n" );
 		return;
 	}
+
+// ~Dimmskii - teamsize holds for bots too
+	if ( GT_IsTeam( g_gametype.integer ) ) {
+		if ( G_TeamIsFull( team[0] == 'r' || team[0] == 'R' ? TEAM_RED
+			: team[0] == 'b' || team[0] == 'B' ? TEAM_BLUE : PickTeam( -1 ), -1 ) ) {
+			G_Printf( "Unable to add bot. Team size is currently set to %i.\n", g_teamsize.integer );
+			return;
+		}
+	} else if ( G_ArenaIsFull() ) {
+		G_Printf( "Unable to add bot. Team size is currently set to %i.\n", g_teamsize.integer );
+		return;
+	}
+// END Dimmskii
 
 	// have the server allocate a client slot
 	clientNum = trap_BotAllocateClient();
@@ -988,6 +1371,7 @@ void G_InitBots( qboolean restart ) {
 	G_LoadArenas();
 
 	trap_Cvar_Register( &bot_minplayers, "bot_minplayers", "0", CVAR_SERVERINFO );
+	trap_Cvar_Register( &bot_minplayers_enforce, "bot_minplayers_enforce", "1", 0 ); // ~Dimmskii
 
 	if( g_gametype.integer == GT_SINGLE_PLAYER ) {
 		arenainfo = G_GetArenaInfoByMap( mapname );

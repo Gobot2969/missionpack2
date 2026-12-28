@@ -768,17 +768,19 @@ qboolean ClientUserinfoChanged( int clientNum ) {
 //			client->pers.maxHealth, client->sess.wins, client->sess.losses,
 //			Info_ValueForKey( userinfo, "skill" ), teamTask, teamLeader );
 		// ~Dimmskii -- relay the part colors and hex effect colors too
-		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\mh\\%s\\mu\\%s\\ml\\%s\\e1\\%s\\e2\\%s\\hc\\%i\\w\\%i\\l\\%i\\skill\\%s\\tt\\%d\\tl\\%d",
+		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\mh\\%s\\mu\\%s\\ml\\%s\\e1\\%s\\e2\\%s\\hc\\%i\\w\\%i\\l\\%i\\skill\\%s\\tt\\%d\\tl\\%d\\so\\%i\\pq\\%i",
 			client->pers.netname, client->sess.sessionTeam, model, headModel, c1, c2, mh, mu, ml, e1, e2,
 			client->pers.maxHealth, client->sess.wins, client->sess.losses,
-			Info_ValueForKey( userinfo, "skill" ), teamTask, teamLeader );
+			Info_ValueForKey( userinfo, "skill" ), teamTask, teamLeader,
+			client->sess.spectateOnly, client->sess.queuePosition );
 	} else {
 //		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\tt\\%d\\tl\\%d",
 //			client->pers.netname, client->sess.sessionTeam, model, headModel, c1, c2,
 //			client->pers.maxHealth, client->sess.wins, client->sess.losses, teamTask, teamLeader );
-		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\mh\\%s\\mu\\%s\\ml\\%s\\e1\\%s\\e2\\%s\\hc\\%i\\w\\%i\\l\\%i\\tt\\%d\\tl\\%d",
+		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\mh\\%s\\mu\\%s\\ml\\%s\\e1\\%s\\e2\\%s\\hc\\%i\\w\\%i\\l\\%i\\tt\\%d\\tl\\%d\\so\\%i\\pq\\%i",
 			client->pers.netname, client->sess.sessionTeam, model, headModel, c1, c2, mh, mu, ml, e1, e2,
-			client->pers.maxHealth, client->sess.wins, client->sess.losses, teamTask, teamLeader );
+			client->pers.maxHealth, client->sess.wins, client->sess.losses, teamTask, teamLeader,
+			client->sess.spectateOnly, client->sess.queuePosition );
 		// END Dimmskii
 	}
 

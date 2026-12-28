@@ -617,6 +617,7 @@ void BroadcastTeamChange( gclient_t *client, team_t oldTeam )
 }
 
 
+/*
 static qboolean AllowTeamSwitch( int clientNum, team_t newTeam ) {
 
 	if ( g_teamForceBalance.integer  ) {
@@ -641,6 +642,59 @@ static qboolean AllowTeamSwitch( int clientNum, team_t newTeam ) {
 
 	return qtrue;
 }
+*/
+// ~Dimmskii
+typedef enum {
+	SETTEAM_REQUEST,	// the player asked
+	SETTEAM_FORCE,		// admin or shuffle, skips the team limits
+	SETTEAM_REQUEUE		// off the duel floor and to the back of the line
+} setTeamMode_t;
+
+static setTeamMode_t	setTeamMode = SETTEAM_REQUEST;
+
+
+/*
+=================
+AllowTeamSwitch
+
+QL's rules: teamsize is a hard limit. g_teamForceBalance refuses the bigger team
+once it is two ahead, and a switch that would leave the teams uneven.
+=================
+*/
+static qboolean AllowTeamSwitch( int clientNum, team_t newTeam ) {
+	int		counts[TEAM_NUM_TEAMS];
+	team_t	oldTeam, otherTeam;
+	const char	*name;
+
+	if ( setTeamMode != SETTEAM_REQUEST ) {
+		return qtrue;
+	}
+
+	if ( G_TeamIsFull( newTeam, clientNum ) ) {
+		trap_SendServerCommand( clientNum, va( "print \"" S_COLOR_RED "Team is full. Team size is currently set to %i.\n\"", g_teamsize.integer ) );
+		return qfalse;
+	}
+
+	oldTeam = level.clients[ clientNum ].sess.sessionTeam;
+	if ( !g_teamForceBalance.integer || newTeam == oldTeam ) {
+		return qtrue;
+	}
+
+	// without the player who is moving
+	counts[TEAM_RED] = TeamCount( clientNum, TEAM_RED );
+	counts[TEAM_BLUE] = TeamCount( clientNum, TEAM_BLUE );
+	otherTeam = ( newTeam == TEAM_RED ) ? TEAM_BLUE : TEAM_RED;
+
+	if ( counts[newTeam] > counts[otherTeam] + 1
+		|| ( oldTeam == otherTeam && counts[newTeam] > counts[otherTeam] ) ) {
+		name = ( newTeam == TEAM_RED ) ? "Red" : "Blue";
+		trap_SendServerCommand( clientNum, va( "cp \"%s team has too many players.\n\"", name ) );
+		return qfalse;
+	}
+
+	return qtrue;
+}
+// END Dimmskii
 
 
 /*
@@ -719,12 +773,22 @@ qboolean SetTeam( gentity_t *ent, const char *s ) {
 		}
 
 		if ( !AllowTeamSwitch( clientNum, team ) ) {
-			return qtrue;
+//			return qtrue;
+			return qfalse; // ~Dimmskii - a refused request doesn't start the switch delay
 		}
 
 	} else {
 		// force them to spectators if there aren't any spots free
 		team = TEAM_FREE;
+// ~Dimmskii
+		if ( client->sess.sessionTeam == TEAM_FREE ) {
+			return qfalse; // already playing
+		}
+		if ( setTeamMode == SETTEAM_REQUEST && G_ArenaIsFull() ) {
+			trap_SendServerCommand( clientNum, va( "print \"" S_COLOR_RED "Arena is full. Team size is currently set to %i.\n\"", g_teamsize.integer ) );
+			return qfalse;
+		}
+// END Dimmskii
 	}
 
 	// override decision if limiting the players
@@ -740,6 +804,27 @@ qboolean SetTeam( gentity_t *ent, const char *s ) {
 	// decide if we will allow the change
 	//
 	oldTeam = client->sess.sessionTeam;
+// ~Dimmskii - asking to play a full duel means waiting in line, asking to spectate means leaving it
+	if ( g_gametype.integer == GT_TOURNAMENT ) {
+		qboolean	wasSpectateOnly = client->sess.spectateOnly;
+
+		client->sess.spectateOnly = ( specState != SPECTATOR_NOT && setTeamMode != SETTEAM_REQUEUE );
+		if ( team == TEAM_SPECTATOR && oldTeam == TEAM_SPECTATOR ) {
+			if ( client->sess.spectateOnly != wasSpectateOnly ) {
+				client->sess.spectatorTime = 0;
+				CalculateRanks();
+			}
+			if ( specState == SPECTATOR_NOT ) {
+				trap_SendServerCommand( clientNum, "cp \"You are in the queue to play\n\"" );
+				return qfalse;
+			}
+			if ( !wasSpectateOnly ) {
+				trap_SendServerCommand( clientNum, "cp \"You are set to spectate only\n\"" );
+				return qfalse;
+			}
+		}
+	}
+// END Dimmskii
 	if ( team == oldTeam ) {
 		if ( team != TEAM_SPECTATOR )
 			return qfalse;
@@ -822,6 +907,39 @@ qboolean SetTeam( gentity_t *ent, const char *s ) {
 
 	return qtrue;
 }
+
+
+// ~Dimmskii
+/*
+=================
+G_ForceTeam
+
+SetTeam without the team limits, for admins and shuffles.
+=================
+*/
+qboolean G_ForceTeam( gentity_t *ent, const char *s ) {
+	qboolean	changed;
+
+	setTeamMode = SETTEAM_FORCE;
+	changed = SetTeam( ent, s );
+	setTeamMode = SETTEAM_REQUEST;
+	return changed;
+}
+
+
+/*
+=================
+G_RequeueClient
+
+Sends a duelist to the back of the line.
+=================
+*/
+void G_RequeueClient( gentity_t *ent ) {
+	setTeamMode = SETTEAM_REQUEUE;
+	SetTeam( ent, "s" );
+	setTeamMode = SETTEAM_REQUEST;
+}
+// END Dimmskii
 
 
 /*
@@ -1499,7 +1617,12 @@ static const char *voteCommands[] = {
 	"g_warmup",
 	"timelimit",
 	"fraglimit",
-	"capturelimit"
+//	"capturelimit"
+// ~Dimmskii
+	"capturelimit",
+	"teamsize",
+	"shuffle"
+// END Dimmskii
 };
 
 
@@ -1546,7 +1669,9 @@ static qboolean ValidVoteCommand( int clientNum, char *command )
 			" map_restart, map <mapname>, rotate [round], nextmap\n"
 			" kick <player>, clientkick <clientnum>\n"
 			" g_unlagged <0|1>, g_warmup <-1|0|seconds>\n"
-			" timelimit <time>, fraglimit <frags>, capturelimit <captures>.\n\"" );
+//			" timelimit <time>, fraglimit <frags>, capturelimit <captures>.\n\"" );
+			" timelimit <time>, fraglimit <frags>, capturelimit <captures>,\n" // ~Dimmskii
+			" teamsize <players>, shuffle.\n\"" ); // ~Dimmskii
 		return qfalse;
 	}
 
@@ -1571,6 +1696,17 @@ static qboolean ValidVoteCommand( int clientNum, char *command )
 
 		return qtrue;
 	}
+
+// ~Dimmskii
+	if ( Q_stricmp( buf, "teamsize" ) == 0 ) {
+		return G_ValidTeamsizeVote( clientNum, command );
+	}
+
+	if ( Q_stricmp( buf, "shuffle" ) == 0 && !GT_IsTeam( g_gametype.integer ) ) {
+		trap_SendServerCommand( clientNum, "print \"Shuffle is only available in team gametypes.\n\"" );
+		return qfalse;
+	}
+// END Dimmskii
 
 	if ( Q_stricmp( buf, "map" ) == 0 ) {
 		if ( !G_MapExist( command ) ) {

@@ -1121,7 +1121,8 @@ void AddTournamentPlayer( void ) {
 	gclient_t	*client;
 	gclient_t	*nextInLine;
 
-	if ( level.numPlayingClients >= 2 ) {
+//	if ( level.numPlayingClients >= 2 ) {
+	if ( level.numNonSpectatorClients >= 2 ) { // ~Dimmskii - a duelist still loading keeps the spot
 		return;
 	}
 
@@ -1145,6 +1146,11 @@ void AddTournamentPlayer( void ) {
 			client->sess.spectatorClient < 0  ) {
 			continue;
 		}
+// ~Dimmskii
+		if ( client->sess.spectateOnly ) {
+			continue;
+		}
+// END Dimmskii
 
 		if ( !nextInLine || client->sess.spectatorTime > nextInLine->sess.spectatorTime ) {
 			nextInLine = client;
@@ -1183,7 +1189,8 @@ void RemoveTournamentLoser( void ) {
 	}
 
 	// make them a spectator
-	SetTeam( &g_entities[ clientNum ], "s" );
+//	SetTeam( &g_entities[ clientNum ], "s" );
+	G_RequeueClient( &g_entities[ clientNum ] ); // ~Dimmskii
 }
 
 
@@ -1206,7 +1213,8 @@ void RemoveTournamentWinner( void ) {
 	}
 
 	// make them a spectator
-	SetTeam( &g_entities[ clientNum ], "s" );
+//	SetTeam( &g_entities[ clientNum ], "s" );
+	G_RequeueClient( &g_entities[ clientNum ] ); // ~Dimmskii
 }
 
 
@@ -1362,6 +1370,8 @@ void CalculateRanks( void ) {
 
 	qsort( level.sortedClients, level.numConnectedClients, 
 		sizeof(level.sortedClients[0]), SortRanks );
+
+	G_NumberDuelQueue(); // ~Dimmskii
 
 	// set the rank value for all clients that are connected and not spectators
 //	if ( g_gametype.integer >= GT_TEAM ) {
@@ -2240,6 +2250,11 @@ static void CheckTournament( void ) {
 	// check because we run 3 game frames before calling Connect and/or ClientBegin
 	// for clients on a map_restart
 	if ( level.numPlayingClients == 0 ) {
+// ~Dimmskii - both duelists left, the line still moves up
+		if ( g_gametype.integer == GT_TOURNAMENT && level.numNonSpectatorClients == 0 ) {
+			AddTournamentPlayer();
+		}
+// END Dimmskii
 		return;
 	}
 
@@ -2302,7 +2317,8 @@ static void CheckTournament( void ) {
 			counts[TEAM_BLUE] = TeamConnectedCount( -1, TEAM_BLUE );
 			counts[TEAM_RED] = TeamConnectedCount( -1, TEAM_RED );
 
-			if (counts[TEAM_RED] < 1 || counts[TEAM_BLUE] < 1) {
+//			if (counts[TEAM_RED] < 1 || counts[TEAM_BLUE] < 1) {
+			if ( !G_TeamsReadyForMatch( counts[TEAM_RED], counts[TEAM_BLUE] ) ) { // ~Dimmskii
 				notEnough = qtrue;
 			}
 		} else if ( level.numPlayingClients < 2 ) {
@@ -2747,8 +2763,10 @@ static void G_RunFrame( int levelTime ) {
 	}
 	// see if it is time to end the level
 	CheckExitRules();
+	G_RunShuffle();
 	// see if it is time to do a tournement round restart
 	CheckTournament();
+	G_RefreshDuelQueue();
 // End Dimmskii
 
 

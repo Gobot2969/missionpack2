@@ -55,3 +55,15 @@ qboolean	G_FreezeResetClientsForRound( void );
 void		G_FreezeCheckTeamWipe( void );
 
 int getHealthSoftLimit( void );
+
+
+// TEAM LIMITS, SHUFFLE AND DUEL QUEUE
+
+qboolean	G_TeamIsFull( team_t team, int ignoreClientNum );
+qboolean	G_ArenaIsFull( void );
+qboolean	G_TeamsReadyForMatch( int red, int blue );
+qboolean	G_ValidTeamsizeVote( int clientNum, const char *arg );
+void		G_QueueShuffle( void );
+void		G_RunShuffle( void );
+void		G_NumberDuelQueue( void );
+void		G_RefreshDuelQueue( void );

@@ -35,6 +35,11 @@ G_CVAR( g_synchronousClients, "g_synchronousClients", "0", CVAR_SYSTEMINFO, 0, q
 
 G_CVAR( g_autoJoin, "g_autoJoin", "1", CVAR_ARCHIVE, 0, qfalse, qfalse )
 G_CVAR( g_teamForceBalance, "g_teamForceBalance", "0", CVAR_ARCHIVE, 0, qfalse, qfalse )
+// ~Dimmskii - QL team limits and bot list, none of them factory cvars
+G_CVAR( g_teamsize, "teamsize", "0", CVAR_SERVERINFO, 0, qtrue, qfalse )
+G_CVAR( g_teamSizeMin, "g_teamSizeMin", "1", CVAR_SERVERINFO, 0, qtrue, qfalse )
+G_CVAR( g_botSpawnList, "g_botSpawnList", "", 0, 0, qfalse, qfalse )
+// END Dimmskii
 
 //G_CVAR( g_warmup, "g_warmup", "20", CVAR_ARCHIVE, 0, qtrue, qfalse )
 G_CVAR( g_log, "g_log", "games.log", CVAR_ARCHIVE, 0, qfalse, qfalse )

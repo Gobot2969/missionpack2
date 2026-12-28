@@ -1529,6 +1529,13 @@ void CG_NewClientInfo( int clientNum ) {
 	v = Info_ValueForKey( configstring, "l" );
 	newInfo.losses = atoi( v );
 
+// ~Dimmskii - QL duel queue
+	v = Info_ValueForKey( configstring, "so" );
+	newInfo.spectateOnly = ( atoi( v ) != 0 );
+	v = Info_ValueForKey( configstring, "pq" );
+	newInfo.queuePosition = atoi( v );
+// END Dimmskii
+
 	// ~Dimmskii -- retired with the packed color cvars; color1/color2 stay on the vanilla c1/c2 path
 	// always apply team colors [4] and [5] if specified, this will work in non-team games too
 //	if ( cg_teamColors.string[0] && team != TEAM_SPECTATOR ) {

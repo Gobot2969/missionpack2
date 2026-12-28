@@ -241,10 +241,36 @@ Powerup spawn filters.
 
 Everything documented above is settable via a [factory preset](#1-ql-compatible-factories)
 (see `GFACTORY_CVARS` in `bg_newgame.h` if you want the exact permitted
-list). These two are not - a factory can't set them, so they always need
+list). These are not - a factory can't set them, so they always need
 to be configured directly (server.cfg, command line, or console):
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `g_unlagged` | `1` | Enables unlagged code. `0` = Off `1` = On |
 | `g_loadCustomEnts` | `0` | Whether or not to load .ent override file corresponding to the map's file name. `0` = Off. `1` = Load custom .ent files. |
+| `teamsize` | `0` | Maximum players per team, bots included. `0` = No limit. A full team can't be joined. Also caps the players in FFA and Arena; Duel ignores it. Can be voted on with `callvote teamsize <players>`. |
+| `g_teamSizeMin` | `1` | Players each team needs before a match can start. |
+| `g_teamForceBalance` | `0` | `1` = Players can't join a team that is two or more ahead, or switch when it would leave the teams uneven, and a match won't start while the teams are two or more apart. |
+
+### Bots
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `bot_minplayers` | `0` | Fills the server up with bots, one per second, and removes them the same way when lowered. In team gametypes this is the total for both teams, rounded up to an even number. `0` = Off; also clears out the bots a previous value filled in. |
+| `bot_minplayers_enforce` | `1` | How `bot_minplayers` counts. `0` = Ignore it and leave all bots alone; Create Server and skirmish set this so your chosen bots stay put. `1` = Players and bots together, as in Quake Live. `2` = Bots only, so there are always that many however many players join (not rounded). |
+| `g_botSpawnList` | ` ` | Space-separated bot names for `bot_minplayers` to use first, e.g. `"sarge visor"`. Names are taken off the list as they are used. After that it picks the bots the map suggests, then random ones. |
+
+While `bot_minplayers` is active it manages every bot, including ones added with
+`addbot`. One slot is always kept free of bots so a player can join.
+
+### Commands
+
+| Command | Description |
+| --- | --- |
+| `shuffle` | Deals players out to the teams by score. In round-based gametypes it waits for the round to end. Can be voted on with `callvote shuffle`. |
+
+### Duel queue
+
+Players who ask to join a full duel wait in line and get their turn by how long
+they have waited. The scoreboard shows each player's place. Choosing to spectate
+leaves the line.

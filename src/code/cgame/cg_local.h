@@ -353,6 +353,10 @@ typedef struct {
 
 	int				handicap;
 	int				wins, losses;	// in tourney mode
+// ~Dimmskii - QL duel queue
+	qboolean		spectateOnly;	// not waiting for a turn to play
+	int				queuePosition;	// place in line, 0 for none
+// END Dimmskii
 
 	int				teamTask;		// task in teamplay (offence/defence)
 	qboolean		teamLeader;		// true when this is a team leader

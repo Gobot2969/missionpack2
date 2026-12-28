@@ -547,3 +547,254 @@ int getHealthSoftLimit( void ) {
 	}
 	return g_startingHealth.integer;
 }
+
+
+/*
+=======================================================================
+
+  TEAM LIMITS, SHUFFLE AND DUEL QUEUE
+
+=======================================================================
+*/
+
+/*
+=================
+G_TeamIsFull
+
+Whether teamsize leaves no room on a team, not counting ignoreClientNum.
+=================
+*/
+qboolean G_TeamIsFull( team_t team, int ignoreClientNum ) {
+	if ( g_teamsize.integer <= 0 || !GT_IsTeam( g_gametype.integer ) ) {
+		return qfalse;
+	}
+	if ( team != TEAM_RED && team != TEAM_BLUE ) {
+		return qfalse;
+	}
+	return ( TeamCount( ignoreClientNum, team ) >= g_teamsize.integer );
+}
+
+/*
+=================
+G_ArenaIsFull
+
+teamsize also caps the players in non-team gametypes. Duel has its own limit.
+=================
+*/
+qboolean G_ArenaIsFull( void ) {
+	if ( g_teamsize.integer <= 0 || GT_IsTeam( g_gametype.integer )
+		|| g_gametype.integer == GT_TOURNAMENT || g_gametype.integer == GT_SINGLE_PLAYER ) {
+		return qfalse;
+	}
+	return ( level.numNonSpectatorClients >= g_teamsize.integer );
+}
+
+/*
+=================
+G_TeamsReadyForMatch
+
+Whether both teams have the players a match needs. g_teamSizeMin and
+g_teamForceBalance only hold up the start; once under way a match goes on
+until a team is empty.
+=================
+*/
+qboolean G_TeamsReadyForMatch( int red, int blue ) {
+	int		minimum = 1;
+
+	if ( level.warmupTime != 0 && level.roundNumber == 0 ) {
+		minimum = g_teamSizeMin.integer;
+		if ( g_teamsize.integer > 0 && minimum > g_teamsize.integer ) {
+			minimum = g_teamsize.integer;
+		}
+		if ( minimum < 1 ) {
+			minimum = 1;
+		}
+		if ( g_teamForceBalance.integer && ( red > blue + 1 || blue > red + 1 ) ) {
+			return qfalse;
+		}
+	}
+	return ( red >= minimum && blue >= minimum );
+}
+
+/*
+=================
+G_ValidTeamsizeVote
+
+Checks a "callvote teamsize <players>", telling the caller what is wrong.
+=================
+*/
+qboolean G_ValidTeamsizeVote( int clientNum, const char *arg ) {
+	int			i, size, minimum, maximum, most;
+	qboolean	isTeam = GT_IsTeam( g_gametype.integer );
+
+	if ( g_gametype.integer == GT_TOURNAMENT ) {
+		trap_SendServerCommand( clientNum, "print \"Teamsize is not available in Duel.\n\"" );
+		return qfalse;
+	}
+	if ( !arg[0] ) {
+		trap_SendServerCommand( clientNum, "print \"Missing desired teamsize.\n\"" );
+		return qfalse;
+	}
+	for ( i = 0; arg[i]; i++ ) {
+		if ( arg[i] < '0' || arg[i] > '9' ) {
+			trap_SendServerCommand( clientNum, "print \"Invalid desired teamsize, parameter must be an integer.\n\"" );
+			return qfalse;
+		}
+	}
+
+	// 0 lifts the limit
+	size = atoi( arg );
+	if ( size == 0 && i < 4 ) {
+		return qtrue;
+	}
+
+	minimum = isTeam && g_teamSizeMin.integer > 1 ? g_teamSizeMin.integer : 1;
+	maximum = isTeam ? level.maxclients / 2 : level.maxclients;
+	if ( i > 3 || size < minimum || size > maximum ) {
+		trap_SendServerCommand( clientNum, va( "print \"Invalid team size. (Valid Range: %i - %i)\n\"", minimum, maximum ) );
+		return qfalse;
+	}
+
+	if ( isTeam ) {
+		most = TeamCount( -1, TEAM_RED );
+		if ( TeamCount( -1, TEAM_BLUE ) > most ) {
+			most = TeamCount( -1, TEAM_BLUE );
+		}
+	} else {
+		most = level.numNonSpectatorClients;
+	}
+	if ( most > size ) {
+		trap_SendServerCommand( clientNum, va( "print \"" S_COLOR_RED "There are more than %i players. Players must leave before this teamsize can be set.\n\"", size ) );
+		return qfalse;
+	}
+	return qtrue;
+}
+
+static qboolean	shuffleQueued;
+
+/*
+=================
+G_ShuffleSort
+
+Best score first.
+=================
+*/
+static int QDECL G_ShuffleSort( const void *a, const void *b ) {
+	return level.clients[*(const int *)b].ps.persistant[PERS_SCORE]
+		- level.clients[*(const int *)a].ps.persistant[PERS_SCORE];
+}
+
+/*
+=================
+G_ShuffleTeams
+
+Deals the players out by score, one to each team in turn.
+=================
+*/
+static void G_ShuffleTeams( void ) {
+	int			slots[MAX_CLIENTS];
+	int			i, count, moved;
+	team_t		team;
+	gclient_t	*client;
+
+	count = 0;
+	for ( i = 0; i < level.maxclients; i++ ) {
+		client = &level.clients[i];
+		if ( client->pers.connected == CON_CONNECTED
+			&& ( client->sess.sessionTeam == TEAM_RED || client->sess.sessionTeam == TEAM_BLUE ) ) {
+			slots[count++] = i;
+		}
+	}
+	qsort( slots, count, sizeof( slots[0] ), G_ShuffleSort );
+
+	moved = 0;
+	team = ( random() < 0.5f ) ? TEAM_RED : TEAM_BLUE;
+	for ( i = 0; i < count; i++ ) {
+		client = &level.clients[slots[i]];
+		if ( client->sess.sessionTeam != team ) {
+			G_ForceTeam( &g_entities[slots[i]], team == TEAM_RED ? "red" : "blue" );
+			client->switchTeamTime = level.time + 5000;
+			moved++;
+		}
+		team = ( team == TEAM_RED ) ? TEAM_BLUE : TEAM_RED;
+	}
+
+	trap_SendServerCommand( -1, moved ? "print \"Shuffling Teams.\n\"" : "print \"No players shuffled.\n\"" );
+}
+
+/*
+=================
+G_QueueShuffle
+=================
+*/
+void G_QueueShuffle( void ) {
+	if ( !GT_IsTeam( g_gametype.integer ) ) {
+		G_Printf( "Shuffle is only available in team gametypes.\n" );
+		return;
+	}
+	shuffleQueued = qtrue;
+}
+
+/*
+=================
+G_RunShuffle
+
+Switching teams costs a life, so a live round is left to finish first.
+=================
+*/
+void G_RunShuffle( void ) {
+	if ( !shuffleQueued || level.intermissiontime ) {
+		return;
+	}
+	if ( GT_IsRoundBased( g_gametype.integer ) && !level.warmupTime && !level.arenaRoundQueued ) {
+		return;
+	}
+	shuffleQueued = qfalse;
+	G_ShuffleTeams();
+}
+
+/*
+=================
+G_NumberDuelQueue
+
+Hands out places in line. CalculateRanks has the spectators sorted by how long
+they've waited, which is also the order AddTournamentPlayer picks them in.
+=================
+*/
+void G_NumberDuelQueue( void ) {
+	int			i, place, position;
+	gclient_t	*client;
+
+	place = 0;
+	for ( i = 0; i < level.numConnectedClients; i++ ) {
+		client = &level.clients[ level.sortedClients[i] ];
+		position = 0;
+		if ( g_gametype.integer == GT_TOURNAMENT && client->sess.sessionTeam == TEAM_SPECTATOR
+			&& !client->sess.spectateOnly ) {
+			position = ++place;
+		}
+		if ( client->sess.queuePosition != position ) {
+			client->sess.queuePosition = position;
+			client->sess.queueChanged = qtrue;
+		}
+	}
+}
+
+/*
+=================
+G_RefreshDuelQueue
+
+Sends out changed places. Kept out of CalculateRanks, which runs in the middle
+of connects and team changes.
+=================
+*/
+void G_RefreshDuelQueue( void ) {
+	int		i;
+
+	for ( i = 0; i < level.maxclients; i++ ) {
+		if ( level.clients[i].pers.connected == CON_CONNECTED && level.clients[i].sess.queueChanged ) {
+			level.clients[i].sess.queueChanged = qfalse;
+			ClientUserinfoChanged( i );
+		}
+	}
+}

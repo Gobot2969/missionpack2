@@ -1115,7 +1115,13 @@ void CG_BuildSpectatorString( void ) {
 	cg.spectatorList[0] = 0;
 	for (i = 0; i < MAX_CLIENTS; i++) {
 		if (cgs.clientinfo[i].infoValid && cgs.clientinfo[i].team == TEAM_SPECTATOR ) {
+//			Q_strcat(cg.spectatorList, sizeof(cg.spectatorList), va("%s     ", cgs.clientinfo[i].name));
+// ~Dimmskii - place in the duel queue goes before the name, like QL
+			if ( cgs.gametype == GT_TOURNAMENT && cgs.clientinfo[i].queuePosition > 0 ) {
+				Q_strcat(cg.spectatorList, sizeof(cg.spectatorList), va("(%i)", cgs.clientinfo[i].queuePosition));
+			}
 			Q_strcat(cg.spectatorList, sizeof(cg.spectatorList), va("%s     ", cgs.clientinfo[i].name));
+// END Dimmskii
 		}
 	}
 	i = strlen(cg.spectatorList);

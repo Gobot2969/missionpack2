@@ -155,6 +155,10 @@ static void CG_DrawClientScore( int y, score_t *score, float *color, float fade,
 	// draw the score line
 	if ( score->ping == -1 ) {
 		BG_sprintf( string, " connecting" );
+// ~Dimmskii - place in the duel queue
+	} else if ( ci->team == TEAM_SPECTATOR && cgs.gametype == GT_TOURNAMENT && ci->queuePosition > 0 ) {
+		BG_sprintf( string, ci->queuePosition < 10 ? "   (%i) %3i %4i" : "  (%i) %3i %4i", ci->queuePosition, score->ping, score->time );
+// END Dimmskii
 	} else if ( ci->team == TEAM_SPECTATOR ) {
 		BG_sprintf( string, " SPECT %3i %4i", score->ping, score->time );
 	} else {
