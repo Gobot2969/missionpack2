@@ -2,11 +2,32 @@
 
 Written after chasing two separate "the warmup text never appeared" bugs that
 both turned out to be the same structural problem. This is an assessment and a
-staging plan, not a record of work done - nothing here is implemented yet unless
-a section says so. See `FREEZE_TAG.md` for the same treatment of the freeze
+staging plan. **All three stages are now done, along with the round state** - see
+"What was built" right below. The rest is kept as the reasoning behind it. See `FREEZE_TAG.md` for the same treatment of the freeze
 mechanic itself.
 
 QL-SRP source referenced throughout is `/opt/openclaw/QL-SRP/src/code/`.
+
+## What was built
+
+- `G_SetWarmupTime()` is the only writer of `level.warmupTime`, and
+  `G_SetRoundState()` of `level.roundState`. Never assign either directly.
+- `level.warmupTime` is the match only. Rounds have their own state
+  (`ROUND_INACTIVE` / `WARMUP` / `ACTIVE` / `COMPLETE`) and timer, sent in
+  `CS_MATCH_STATE`. Round 1 starts through `Arena_BeginRound` like every other.
+- Ask `G_InWarmup()`, not `!level.warmupTime`, whether play counts: during a round
+  countdown `warmupTime` is already 0.
+- `G_CheckWarmup()` is the whole flow, for every gametype.
+- Clients get readiness as `rp` in the player configstring. `EF_READY` can't work
+  here: `playerState_t` only sends 16 bits of `eFlags`.
+
+Bots, settled from the retail disassembly (`qagamex86.dll` 0x100577a0), which
+QL-SRP's source leaves out: retail does count bots as ready (`bot_autoReady 1`) and
+also requires one human to be. We add one exception: a dedicated server with
+nobody on it starts by itself.
+
+Still different from QL: `level.startTime` restarts each round, since
+`roundtimelimit` and the HUD timers read it, and warmup ends in place.
 
 ## The thing we're actually missing is a single mutator
 

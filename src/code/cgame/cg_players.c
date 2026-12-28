@@ -1534,6 +1534,8 @@ void CG_NewClientInfo( int clientNum ) {
 	newInfo.spectateOnly = ( atoi( v ) != 0 );
 	v = Info_ValueForKey( configstring, "pq" );
 	newInfo.queuePosition = atoi( v );
+	v = Info_ValueForKey( configstring, "rp" );
+	newInfo.ready = ( atoi( v ) != 0 );
 // END Dimmskii
 
 	// ~Dimmskii -- retired with the packed color cvars; color1/color2 stay on the vanilla c1/c2 path

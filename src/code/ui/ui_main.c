@@ -3857,6 +3857,34 @@ static void UI_SetFactoryCvarsFromCustom( void ) {
 }
 // END Dimmskii
 
+// ~Dimmskii
+/*
+=================
+UI_SetTeamSizeMin
+
+Holds the match until the bots picked for both teams are in.
+=================
+*/
+static void UI_SetTeamSizeMin( void ) {
+	int		i, red, blue;
+
+	red = blue = 0;
+	for ( i = 0; i < PLAYERS_PER_TEAM; i++ ) {
+		if ( trap_Cvar_VariableValue( va( "ui_redteam%i", i + 1 ) ) > 1 ) {
+			red++;
+		}
+		if ( trap_Cvar_VariableValue( va( "ui_blueteam%i", i + 1 ) ) > 1 ) {
+			blue++;
+		}
+	}
+	if ( blue < red ) {
+		red = blue;
+	}
+	trap_Cvar_Set( "g_teamSizeMin", va( "%i", red > 1 ? red : 1 ) );
+}
+// END Dimmskii
+
+
 static void UI_RunMenuScript(char **args) {
 	const char *name, *name2;
 	char buff[1024];
@@ -3913,6 +3941,7 @@ static void UI_RunMenuScript(char **args) {
 
 			trap_Cvar_Set("sv_maxClients", va("%d",clients));
 // ~DIMMSKII
+			UI_SetTeamSizeMin();
 			for (i = 0; i < PLAYERS_PER_TEAM; i++) {
 				int bot = trap_Cvar_VariableValue( va("ui_blueteam%i", i+1));
 				if (bot > 1) {
@@ -5985,6 +6014,33 @@ static void UI_BuildQ3Model_List( void )
 
 
 
+// ~Dimmskii
+/*
+=================
+UI_BindReadyKey
+
+F3 readies up, as in QL. id's default.cfg has it on ui_teamorders, which does
+nothing any more, so take it over unless the player has put something else there.
+=================
+*/
+static void UI_BindReadyKey( void ) {
+	char	binding[MAX_STRING_CHARS];
+	int		i;
+
+	for ( i = 0; i < 256; i++ ) {
+		trap_Key_GetBindingBuf( i, binding, sizeof( binding ) );
+		if ( !Q_stricmp( binding, "readyup" ) ) {
+			return;
+		}
+	}
+	trap_Key_GetBindingBuf( K_F3, binding, sizeof( binding ) );
+	if ( !binding[0] || !Q_stricmp( binding, "ui_teamorders" ) ) {
+		trap_Key_SetBinding( K_F3, "readyup" );
+	}
+}
+// END Dimmskii
+
+
 /*
 =================
 UI_Init
@@ -5998,6 +6054,7 @@ void _UI_Init( qboolean inGameLoad ) {
 
 	UI_RegisterCvars();
 	UI_InitMemory();
+	UI_BindReadyKey(); // ~Dimmskii
 
 	// cache redundant calulations
 	UI_VideoCheck( -99999 );

@@ -504,6 +504,11 @@ qboolean	ConsoleCommand( void ) {
 	}
 
 // ~Dimmskii
+	if (Q_stricmp (cmd, "allready") == 0) {
+		G_ReadyEveryone();
+		return qtrue;
+	}
+
 	if (Q_stricmp (cmd, "shuffle") == 0) {
 		G_QueueShuffle();
 		return qtrue;

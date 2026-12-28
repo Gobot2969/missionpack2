@@ -322,7 +322,8 @@ qboolean CG_DrawOldScoreboard( void ) {
 	}
 
 	// don't draw scoreboard during death while warmup up
-	if ( cg.warmup && !cg.showScores ) {
+//	if ( cg.warmup && !cg.showScores ) {
+	if ( ( cg.warmup || cg.roundWarmup ) && !cg.showScores ) { // ~Dimmskii
 		return qfalse;
 	}
 

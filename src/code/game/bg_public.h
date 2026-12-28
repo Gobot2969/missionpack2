@@ -67,10 +67,11 @@
 #define CS_SHADERSTATE			24
 #define CS_BOTINFO				25
 // ~Dimmskii
-#define CS_ROUND_NUMBER			26		// current round number for round-based gametypes (Arena_BeginRound), 0 if none played yet
+#define CS_MATCH_STATE			26		// round-based gametypes: \\time\\<round countdown end>\\round\\<number>, round 0 if no match is on
 // END Dimmskii
 
 #define	CS_ITEMS				27		// string of 0's and 1's that tell which items are present
+#define CS_READY_UP				28		// ~Dimmskii - time the last duelist has to ready up by, 0 for none
 
 #define	CS_MODELS				32
 #define	CS_SOUNDS				(CS_MODELS+MAX_MODELS)

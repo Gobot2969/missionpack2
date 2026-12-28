@@ -303,9 +303,9 @@ void G_RegisterCvars( void ) {
 
 	level.warmupModificationCount = g_warmup.modificationCount;
 
-	// force g_doWarmup to 1
-	trap_Cvar_Register( NULL, "g_doWarmup", "1", CVAR_ROM );
-	trap_Cvar_Set( "g_doWarmup", "1" );
+//	// force g_doWarmup to 1
+//	trap_Cvar_Register( NULL, "g_doWarmup", "1", CVAR_ROM );
+//	trap_Cvar_Set( "g_doWarmup", "1" );
 }
 
 /*
@@ -984,15 +984,6 @@ static void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	trap_LocateGameData( level.gentities, level.num_entities, sizeof( gentity_t ), 
 		&level.clients[0].ps, sizeof( level.clients[0] ) );
 
-// ~Dimmskii -- A fresh level memsets warmupTime to 0, which CheckTournament reads
-// as "round already running" and returns on before it can ever start a warmup.
-// Empty teams normally rescue it through the notEnough path, but a map reload
-// keeps everyone's team, so the round layer never starts. Begin waiting instead.
-	if ( GT_IsRoundBased( g_gametype.integer ) ) {
-		level.warmupTime = -1;
-	}
-// END Dimmskii
-
 	// reserve some spots for dead player bodies
 	InitBodyQue();
 
@@ -1161,7 +1152,8 @@ void AddTournamentPlayer( void ) {
 		return;
 	}
 
-	level.warmupTime = -1;
+//	level.warmupTime = -1;
+	G_SetWarmupTime( -1 ); // ~Dimmskii
 
 	// set them to free-for-all team
 	SetTeam( &g_entities[ nextInLine - level.clients ], "f" );
@@ -1941,7 +1933,7 @@ static void CheckExitRules_old( void ) { // ~Dimmskii
 	}
 	
 // ~Dimmskii
-	if ( GT_IsRoundBased(g_gametype.integer) && g_roundtimelimit.integer && !level.warmupTime && !level.arenaRoundQueued && !Arena_MatchDecided() ) {
+	if ( GT_IsRoundBased(g_gametype.integer) && g_roundtimelimit.integer && level.roundState == ROUND_ACTIVE && !Arena_MatchDecided() ) {
 		if ( level.time - level.startTime >= g_roundtimelimit.integer*1000 ) {
 			G_BroadcastServerCommand( -1, "print \"Round timelimit hit.\n\"");
 			Arena_TimeoutRound();
@@ -2075,103 +2067,23 @@ static void ClearBodyQue( void ) {
 }
 
 
-static void G_WarmupEnd( void ) 
-{
-	gclient_t *client;
-	gentity_t *ent;
-	int i, t;
-	qboolean isArena = qfalse;
-	
-// ~Dimmskii
-	if ( GT_IsRoundBased(g_gametype.integer) ) {
-		isArena = qtrue;
-	}
+// ~Dimmskii - split out of G_WarmupEnd so every round can start on a clean map
+/*
+=============
+G_ResetMapEntities
 
-	// Freeze has item pickups during the wait, so it starts from spawn points; the
-	// arena modes only top up the dead. Must run before warmupTime is zeroed below.
-	if ( isArena ) {
-		if ( G_FreezeIsNativeGametype() ) {
-			respawnAll();
-		} else {
-			Arena_ForceRespawnDead();
-		}
-	}
-// END Dimmskii
+Corpses, flags, items and projectiles.
+=============
+*/
+void G_ResetMapEntities( void ) {
+	gentity_t	*ent;
+	int			i, t;
 
 	// remove corpses
 	ClearBodyQue();
 
 	// return flags
 	Team_ResetFlags();
-
-	if (!isArena) {
-		memset( level.teamScores, 0, sizeof( level.teamScores ) );
-	}
-
-	level.warmupTime = 0;
-	level.startTime = level.time;
-	
-	if (isArena) {
-		trap_SetConfigstring( CS_SCORES1, va("%i", level.teamScores[TEAM_RED]) );
-		trap_SetConfigstring( CS_SCORES2, va("%i", level.teamScores[TEAM_BLUE]) );
-	} else {
-		trap_SetConfigstring( CS_SCORES1, "0" );
-		trap_SetConfigstring( CS_SCORES2, "0" );
-	}
-	trap_SetConfigstring( CS_WARMUP, "" );
-	trap_SetConfigstring( CS_LEVEL_START_TIME, va( "%i", level.startTime ) );
-// ~Dimmskii
-	// Round 1 begins here, but this runs at the end of EVERY round's warmup, so
-	// only claim round 1 when no round has begun in this match segment - zero
-	// means map load/restart or a "Waiting for players" reset. Non-arena stays 0
-	// so CG_ROUND/CG_ROUNDTIMER's cgs.roundNumber <= 0 guard keeps them hidden.
-	if ( isArena && level.roundNumber == 0 ) {
-		level.roundNumber = 1;
-		trap_SetConfigstring( CS_ROUND_NUMBER, "1" );
-	}
-// END Dimmskii
-	
-	client = level.clients;
-	for ( i = 0; i < level.maxclients; i++, client++ ) {
-		
-		if ( client->pers.connected != CON_CONNECTED )
-			continue;
-		
-		if (isArena) {
-			client->ps.pm_flags &= ~PMF_NOSHOOT;
-			if ( client->sess.sessionTeam != TEAM_SPECTATOR ) {
-				client->sess.spectatorState = SPECTATOR_NOT;
-				client->ps.pm_flags &= ~PMF_FOLLOW;
-			}
-		} else {
-			// reset player awards
-			client->ps.persistant[PERS_IMPRESSIVE_COUNT] = 0;
-			client->ps.persistant[PERS_EXCELLENT_COUNT] = 0;
-			client->ps.persistant[PERS_DEFEND_COUNT] = 0;
-			client->ps.persistant[PERS_ASSIST_COUNT] = 0;
-			client->ps.persistant[PERS_GAUNTLET_FRAG_COUNT] = 0;
-
-			client->ps.persistant[PERS_SCORE] = 0;
-			client->ps.persistant[PERS_CAPTURES] = 0;
-
-			client->ps.persistant[PERS_ATTACKER] = ENTITYNUM_NONE;
-			client->ps.persistant[PERS_ATTACKEE_ARMOR] = 0;
-			client->damage.enemy = client->damage.team = 0;
-
-			client->ps.stats[STAT_CLIENTS_READY] = 0;
-			client->ps.stats[STAT_HOLDABLE_ITEM] = 0;
-
-			memset( &client->ps.powerups, 0, sizeof( client->ps.powerups ) );
-
-			ClientUserinfoChanged( i ); // set max.health etc.
-
-			if ( client->sess.sessionTeam != TEAM_SPECTATOR ) {
-				ClientSpawn( level.gentities + i );
-			}
-
-			trap_SendServerCommand( i, "map_restart" );
-		}
-	}
 
 	// respawn items, remove projectiles, etc.
 	ent = level.gentities + MAX_CLIENTS;
@@ -2230,6 +2142,78 @@ static void G_WarmupEnd( void )
 
 
 /*
+=============
+G_WarmupEnd
+
+The match goes live.
+=============
+*/
+//static void G_WarmupEnd( void ) 
+void G_WarmupEnd( void )
+{
+	gclient_t *client;
+//	gentity_t *ent;
+//	int i, t;
+	int i;
+
+//	trap_SetConfigstring( CS_WARMUP, "" );
+	G_SetWarmupTime( 0 );
+	G_ClearReady();
+	G_ThawWeapons();
+
+	level.startTime = level.time;
+	trap_SetConfigstring( CS_LEVEL_START_TIME, va( "%i", level.startTime ) );
+
+	if ( GT_IsRoundBased( g_gametype.integer ) ) {
+		Arena_ResetMatchScores();
+		Arena_BeginRound();
+		return;
+	}
+
+	memset( level.teamScores, 0, sizeof( level.teamScores ) );
+	trap_SetConfigstring( CS_SCORES1, "0" );
+	trap_SetConfigstring( CS_SCORES2, "0" );
+// END Dimmskii
+
+	client = level.clients;
+	for ( i = 0; i < level.maxclients; i++, client++ ) {
+		
+		if ( client->pers.connected != CON_CONNECTED )
+			continue;
+
+		// reset player awards
+		client->ps.persistant[PERS_IMPRESSIVE_COUNT] = 0;
+		client->ps.persistant[PERS_EXCELLENT_COUNT] = 0;
+		client->ps.persistant[PERS_DEFEND_COUNT] = 0;
+		client->ps.persistant[PERS_ASSIST_COUNT] = 0;
+		client->ps.persistant[PERS_GAUNTLET_FRAG_COUNT] = 0;
+
+		client->ps.persistant[PERS_SCORE] = 0;
+		client->ps.persistant[PERS_CAPTURES] = 0;
+
+		client->ps.persistant[PERS_ATTACKER] = ENTITYNUM_NONE;
+		client->ps.persistant[PERS_ATTACKEE_ARMOR] = 0;
+		client->damage.enemy = client->damage.team = 0;
+
+		client->ps.stats[STAT_CLIENTS_READY] = 0;
+		client->ps.stats[STAT_HOLDABLE_ITEM] = 0;
+
+		memset( &client->ps.powerups, 0, sizeof( client->ps.powerups ) );
+
+		ClientUserinfoChanged( i ); // set max.health etc.
+
+		if ( client->sess.sessionTeam != TEAM_SPECTATOR ) {
+			ClientSpawn( level.gentities + i );
+		}
+
+		trap_SendServerCommand( i, "map_restart" );
+	}
+
+	G_ResetMapEntities(); // ~Dimmskii
+}
+
+
+/*
 ========================================================================
 
 FUNCTIONS CALLED EVERY FRAME
@@ -2245,6 +2229,7 @@ CheckTournament
 Once a frame, check for changes in tournement player state
 =============
 */
+/*
 static void CheckTournament( void ) {
 
 	// check because we run 3 game frames before calling Connect and/or ClientBegin
@@ -2382,6 +2367,36 @@ static void CheckTournament( void ) {
 		}
 	}
 }
+*/
+// ~Dimmskii - every gametype waits, readies up and counts down the same way now
+static void CheckTournament( void ) {
+
+	// check because we run 3 game frames before calling Connect and/or ClientBegin
+	// for clients on a map_restart
+	if ( level.numPlayingClients == 0 ) {
+		// both duelists left, the line still moves up
+		if ( g_gametype.integer == GT_TOURNAMENT && level.numNonSpectatorClients == 0 ) {
+			AddTournamentPlayer();
+		}
+		// nor does an abandoned duel or round go on without anyone in it
+		if ( level.warmupTime == 0 && level.framenum > 10 ) {
+			G_CheckWarmup();
+		}
+		return;
+	}
+
+	if ( g_gametype.integer == GT_SINGLE_PLAYER ) {
+		return;
+	}
+
+	// pull in a spectator if needed
+	if ( g_gametype.integer == GT_TOURNAMENT && level.numPlayingClients < 2 ) {
+		AddTournamentPlayer();
+	}
+
+	G_CheckWarmup();
+}
+// END Dimmskii
 
 
 /*

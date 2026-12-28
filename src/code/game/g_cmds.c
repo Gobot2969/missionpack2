@@ -875,6 +875,11 @@ qboolean SetTeam( gentity_t *ent, const char *s ) {
 	}
 
 	client->sess.sessionTeam = team;
+// ~Dimmskii
+	if ( team == TEAM_SPECTATOR ) {
+		client->pers.ready = qfalse;
+	}
+// END Dimmskii
 	client->sess.spectatorState = specState;
 	client->sess.spectatorClient = specClient;
 
@@ -972,6 +977,45 @@ void StopFollowing( gentity_t *ent, qboolean release ) {
 
 	client->ps.clientNum = ent - g_entities;
 }
+
+
+// ~Dimmskii
+/*
+=================
+Cmd_ReadyUp_f
+
+readyup toggles, ready and notready set it outright.
+=================
+*/
+static void Cmd_ReadyUp_f( gentity_t *ent, qboolean ready ) {
+	int			clientNum = ent - g_entities;
+	const char	*blocked;
+
+	if ( ent->client->sess.sessionTeam == TEAM_SPECTATOR ) {
+		trap_SendServerCommand( clientNum, "print \"Spectators cannot ready up.\n\"" );
+		return;
+	}
+	if ( level.warmupTime >= 0 ) {
+		if ( !level.intermissiontime ) {
+			trap_SendServerCommand( clientNum, "print \"The match has already started.\n\"" );
+		}
+		return;
+	}
+	if ( ready == ent->client->pers.ready ) {
+		return;
+	}
+	if ( ready ) {
+		blocked = G_ReadyUpBlockedReason();
+		if ( blocked ) {
+			trap_SendServerCommand( clientNum, va( "print \"%s\n\"", blocked ) );
+			return;
+		}
+	}
+
+	G_SetClientReady( clientNum, ready );
+	trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " is %s\n\"", ent->client->pers.netname, ready ? "Ready" : "Not Ready" ) );
+}
+// END Dimmskii
 
 
 /*
@@ -1145,7 +1189,7 @@ void Cmd_FollowCycle_f( gentity_t *ent, int dir ) {
 	client = ent->client;
 
 	isDeadThisRound = ( GT_IsRoundBased(g_gametype.integer)
-		&& !level.warmupTime
+		&& !G_InWarmup()
 		&& client->sess.sessionTeam != TEAM_SPECTATOR
 		&& ( client->sess.spectatorState == SPECTATOR_FOLLOW
 			|| client->ps.stats[STAT_HEALTH] <= 0 ) );
@@ -2242,6 +2286,14 @@ void ClientCommand( int clientNum ) {
 		Cmd_Team_f (ent);
 	else if (Q_stricmp (cmd, "where") == 0)
 		Cmd_Where_f (ent);
+// ~Dimmskii
+	else if (Q_stricmp (cmd, "readyup") == 0)
+		Cmd_ReadyUp_f( ent, !ent->client->pers.ready );
+	else if (Q_stricmp (cmd, "ready") == 0)
+		Cmd_ReadyUp_f( ent, qtrue );
+	else if (Q_stricmp (cmd, "notready") == 0 || Q_stricmp (cmd, "unready") == 0)
+		Cmd_ReadyUp_f( ent, qfalse );
+// END Dimmskii
 	else if (Q_stricmp (cmd, "callvote") == 0)
 		Cmd_CallVote_f (ent);
 	else if (Q_stricmp (cmd, "vote") == 0)

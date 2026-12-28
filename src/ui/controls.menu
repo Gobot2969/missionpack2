@@ -1305,6 +1305,23 @@ itemDef {
 		mouseexit { hide keyBindStatus }
     		}
 
+	itemDef {
+      		name chat
+		group grpControls
+      		type ITEM_TYPE_BIND
+		text "Ready Up:"
+		cvar "readyup"
+		rect 99 200 256 20
+      		textalign ITEM_ALIGN_RIGHT
+      		textalignx 128
+      		textaligny 20
+		textscale .333            
+      		forecolor 1 1 1 1
+      		visible 0 
+		mouseenter { show keyBindStatus }
+		mouseexit { hide keyBindStatus }
+    		}
+
 
 
 //	TOOLS 	MESSAGE	//

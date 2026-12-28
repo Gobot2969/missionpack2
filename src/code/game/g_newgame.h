@@ -30,7 +30,6 @@ void 		Arena_CheckRules(void);
 void 		Arena_ForceRespawnDead(void);
 void 		Arena_FreezeSurvivorWeapons(void);
 void 		Arena_ResetMatchScores(void);
-void 		Arena_ThawWeapons(void);
 
 qboolean	Arena_MatchDecided(void);
 
@@ -67,3 +66,16 @@ void		G_QueueShuffle( void );
 void		G_RunShuffle( void );
 void		G_NumberDuelQueue( void );
 void		G_RefreshDuelQueue( void );
+
+
+// WARMUP, READY-UP AND ROUND STATE
+
+void		G_SetWarmupTime( int warmupTime );
+void		G_SetRoundState( roundState_t state, int transitionTime );
+qboolean	G_InWarmup( void );
+void		G_ThawWeapons( void );
+const char	*G_ReadyUpBlockedReason( void );
+void		G_SetClientReady( int clientNum, qboolean ready );
+void		G_ClearReady( void );
+void		G_ReadyEveryone( void );
+void		G_CheckWarmup( void );

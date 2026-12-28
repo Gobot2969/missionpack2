@@ -34,11 +34,21 @@ G_CVAR( g_synchronousClients, "g_synchronousClients", "0", CVAR_SYSTEMINFO, 0, q
 //G_CVAR( g_friendlyFire, "g_friendlyFire", "0", CVAR_ARCHIVE, 0, qtrue, qfalse )
 
 G_CVAR( g_autoJoin, "g_autoJoin", "1", CVAR_ARCHIVE, 0, qfalse, qfalse )
-G_CVAR( g_teamForceBalance, "g_teamForceBalance", "0", CVAR_ARCHIVE, 0, qfalse, qfalse )
+//G_CVAR( g_teamForceBalance, "g_teamForceBalance", "0", CVAR_ARCHIVE, 0, qfalse, qfalse )
+G_CVAR( g_teamForceBalance, "g_teamForceBalance", "1", CVAR_SERVERINFO | CVAR_ARCHIVE, 0, qfalse, qfalse ) // ~Dimmskii
 // ~Dimmskii - QL team limits and bot list, none of them factory cvars
 G_CVAR( g_teamsize, "teamsize", "0", CVAR_SERVERINFO, 0, qtrue, qfalse )
 G_CVAR( g_teamSizeMin, "g_teamSizeMin", "1", CVAR_SERVERINFO, 0, qtrue, qfalse )
 G_CVAR( g_botSpawnList, "g_botSpawnList", "", 0, 0, qfalse, qfalse )
+// QL warmup and ready-up, none of them factory cvars either
+G_CVAR( g_doWarmup, "g_doWarmup", "1", CVAR_ARCHIVE, 0, qtrue, qfalse )
+G_CVAR( g_warmupDelay, "g_warmupDelay", "15", 0, 0, qfalse, qfalse )
+G_CVAR( g_warmupReadyDelay, "g_warmupReadyDelay", "0", 0, 0, qfalse, qfalse )
+G_CVAR( g_warmupReadyDelayAction, "g_warmupReadyDelayAction", "1", 0, 0, qfalse, qfalse )
+G_CVAR( sv_warmupReadyPercentage, "sv_warmupReadyPercentage", "0.51", CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse, qfalse )
+G_CVAR( g_teamForcePresent, "g_teamForcePresent", "1", 0, 0, qfalse, qfalse )
+G_CVAR( bot_autoReady, "bot_autoReady", "1", 0, 0, qfalse, qfalse )
+G_CVAR( g_roundWarmupDelay, "g_roundWarmupDelay", "10000", 0, 0, qtrue, qfalse )
 // END Dimmskii
 
 //G_CVAR( g_warmup, "g_warmup", "20", CVAR_ARCHIVE, 0, qtrue, qfalse )
@@ -241,7 +251,7 @@ G_CVAR( g_startingHealthBonus, "g_startingHealthBonus", "0", 0, 0, qtrue, qfalse
 G_CVAR( g_friendlyFire, "g_friendlyFire", "0", 0, 0, qtrue, qfalse )
 G_CVAR( g_noSelfDamage, "g_noSelfDamage", "0", 0, 0, qtrue, qfalse )
 
-G_CVAR( g_warmup, "g_warmup", "20", 0, 0, qtrue, qfalse )
+G_CVAR( g_warmup, "g_warmup", "10", 0, 0, qtrue, qfalse )
 
 G_CVAR( g_startingWeapons, "g_startingWeapons", "3", 0, 0, qtrue, qfalse )
 G_CVAR( g_startingWeapon, "g_startingWeapon", "", 0, 0, qtrue, qfalse )

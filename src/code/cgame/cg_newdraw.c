@@ -1394,11 +1394,8 @@ static void CG_DrawOvertime(rectDef_t *rect, float scale, vec4_t color, int text
 }
 
 // ql def CG_ROUND
-// cgs.roundNumber is synced generically via CS_ROUND_NUMBER, bumped once in
-// G_WarmupEnd (round 1) and once per Arena_BeginRound call (round 2+) - both
-// are the shared entry points for any round-based gametype, arena or
-// otherwise, so this keeps working for round-based gametypes added later
-// without needing any client-side changes.
+// cgs.roundNumber comes from CS_MATCH_STATE for every round-based gametype, 0
+// while no match is on.
 static void CG_DrawRound(rectDef_t *rect, float scale, vec4_t color, int textStyle) {
 	if ( cgs.roundNumber <= 0 ) {
 		return;
@@ -1407,21 +1404,15 @@ static void CG_DrawRound(rectDef_t *rect, float scale, vec4_t color, int textSty
 }
 
 // ql def CG_ROUNDTIMER
-// Round start time: cg.warmup (CS_WARMUP) holds the target start of the most
-// recently begun round for round 2+ (Arena_BeginRound sets it and it's never
-// cleared again mid-round), but round 1 begins in G_WarmupEnd, which clears
-// CS_WARMUP to "" instead - cgs.levelStartTime covers that case, since round
-// 1's start coincides with the level/match start. Hidden until the round is
-// actually live (past its warmup countdown), same as CG_DrawOvertime hiding
-// until overtime actually starts.
+// levelStartTime restarts with every round. Hidden during the countdown.
 static void CG_DrawRoundTimer(rectDef_t *rect, float scale, vec4_t color, int textStyle) {
 	int roundStart, msec, mins, seconds;
 
-	if ( cgs.roundNumber <= 0 ) {
+	if ( cgs.roundNumber <= 0 || cg.warmup || cg.roundWarmup > cg.time ) {
 		return;
 	}
 
-	roundStart = ( cg.warmup > 0 ) ? cg.warmup : cgs.levelStartTime;
+	roundStart = cgs.levelStartTime;
 	if ( cg.time < roundStart ) {
 		return;
 	}

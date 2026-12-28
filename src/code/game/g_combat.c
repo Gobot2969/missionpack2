@@ -34,7 +34,8 @@ void AddScore( gentity_t *ent, vec3_t origin, int score ) {
 		return;
 	}
 	// no scoring during pre-match warmup
-	if ( level.warmupTime ) {
+//	if ( level.warmupTime ) {
+	if ( G_InWarmup() ) { // ~Dimmskii
 		return;
 	}
 	// show score plum
