@@ -481,6 +481,7 @@ typedef struct {
 	int			roundTransitionTime;	// when the state is due to change, 0 if nothing is scheduled
 	int			roundNumber;			// counted up by Arena_BeginRound, 0 while no match is on
 	int			readyUpDeadline;		// for the last duelist, see G_CheckReadyDelay
+	qboolean	teamLocked[TEAM_NUM_TEAMS];	// by the lock command, until the map changes
 	qboolean	freezeTeamWipeScored[TEAM_NUM_TEAMS];	// latch so a full-team freeze scores once, not once per frame, when g_freezeTeamWipeRespawn leaves the team frozen
 // END ~DIMMSKII
 	

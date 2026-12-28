@@ -60,6 +60,8 @@ int getHealthSoftLimit( void );
 
 qboolean	G_TeamIsFull( team_t team, int ignoreClientNum );
 qboolean	G_ArenaIsFull( void );
+qboolean	G_PlacesPlayers( void );
+void		G_LockTeams( qboolean lock );
 qboolean	G_TeamsReadyForMatch( int red, int blue );
 qboolean	G_ValidTeamsizeVote( int clientNum, const char *arg );
 void		G_QueueShuffle( void );

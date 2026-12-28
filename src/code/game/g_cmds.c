@@ -655,6 +655,28 @@ static setTeamMode_t	setTeamMode = SETTEAM_REQUEST;
 
 /*
 =================
+PlaceOnTeam
+
+The team a player gets for asking to join one, see G_PlacesPlayers.
+=================
+*/
+static team_t PlaceOnTeam( int clientNum, team_t wanted ) {
+	team_t	team;
+
+	if ( setTeamMode != SETTEAM_REQUEST || ( g_entities[ clientNum ].r.svFlags & SVF_BOT ) || !G_PlacesPlayers() ) {
+		return wanted;
+	}
+
+	team = PickTeam( clientNum );
+	if ( team != wanted ) {
+		trap_SendServerCommand( clientNum, va( "print \"Teams are kept even during a match. You are on the %s team.\n\"", team == TEAM_RED ? "Red" : "Blue" ) );
+	}
+	return team;
+}
+
+
+/*
+=================
 AllowTeamSwitch
 
 QL's rules: teamsize is a hard limit. g_teamForceBalance refuses the bigger team
@@ -666,8 +688,14 @@ static qboolean AllowTeamSwitch( int clientNum, team_t newTeam ) {
 	team_t	oldTeam, otherTeam;
 	const char	*name;
 
-	if ( setTeamMode != SETTEAM_REQUEST ) {
+	// the server puts bots where it wants them
+	if ( setTeamMode != SETTEAM_REQUEST || ( g_entities[ clientNum ].r.svFlags & SVF_BOT ) ) {
 		return qtrue;
+	}
+
+	if ( level.teamLocked[ newTeam ] && newTeam != level.clients[ clientNum ].sess.sessionTeam ) {
+		trap_SendServerCommand( clientNum, va( "print \"The %s team is locked!\n\"", newTeam == TEAM_RED ? "Red" : "Blue" ) );
+		return qfalse;
 	}
 
 	if ( G_TeamIsFull( newTeam, clientNum ) ) {
@@ -733,6 +761,11 @@ qboolean SetTeam( gentity_t *ent, const char *s ) {
 		} else {
 			team = -1;
 		}
+// ~Dimmskii
+		if ( team != -1 ) {
+			team = PlaceOnTeam( clientNum, team );
+		}
+// END Dimmskii
 		if ( team != -1 && AllowTeamSwitch( clientNum, team ) ) {
 			client->sess.sessionTeam = team;
 			client->pers.teamState.state = TEAM_BEGIN;
@@ -771,6 +804,7 @@ qboolean SetTeam( gentity_t *ent, const char *s ) {
 			// pick the team with the least number of players
 			team = PickTeam( clientNum );
 		}
+		team = PlaceOnTeam( clientNum, team ); // ~Dimmskii
 
 		if ( !AllowTeamSwitch( clientNum, team ) ) {
 //			return qtrue;

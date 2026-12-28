@@ -138,7 +138,7 @@ void G_InitSessionData( gclient_t *client, const char *team, qboolean isBot ) {
 				}
 			}
 // ~Dimmskii
-			if ( G_TeamIsFull( sess->sessionTeam, -1 ) ) {
+			if ( G_TeamIsFull( sess->sessionTeam, -1 ) || ( !isBot && level.teamLocked[ sess->sessionTeam ] ) ) {
 				sess->sessionTeam = TEAM_SPECTATOR;
 			}
 // END Dimmskii

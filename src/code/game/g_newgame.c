@@ -596,6 +596,51 @@ qboolean G_ArenaIsFull( void ) {
 
 /*
 =================
+G_PlacesPlayers
+
+Whether joining players go to the smaller team whichever one they ask for. QL
+always does this once the countdown starts; here g_teamForceBalance turns it off.
+The one place that decides, should it get a cvar of its own.
+=================
+*/
+qboolean G_PlacesPlayers( void ) {
+	return ( g_teamForceBalance.integer && level.warmupTime >= 0 );
+}
+
+/*
+=================
+G_LockTeams
+
+lock and unlock [red|blue], both teams if not given.
+=================
+*/
+void G_LockTeams( qboolean lock ) {
+	char	arg[MAX_TOKEN_CHARS];
+	int		team;
+
+	if ( !GT_IsTeam( g_gametype.integer ) ) {
+		G_Printf( "Only team gametypes have teams to lock.\n" );
+		return;
+	}
+	trap_Argv( 1, arg, sizeof( arg ) );
+	if ( arg[0] && tolower( arg[0] ) != 'r' && tolower( arg[0] ) != 'b' ) {
+		G_Printf( "Usage: %s [red|blue]\n", lock ? "lock" : "unlock" );
+		return;
+	}
+
+	for ( team = TEAM_RED; team <= TEAM_BLUE; team++ ) {
+		if ( arg[0] && ( tolower( arg[0] ) == 'r' ) != ( team == TEAM_RED ) ) {
+			continue;
+		}
+		if ( level.teamLocked[team] != lock ) {
+			level.teamLocked[team] = lock;
+			trap_SendServerCommand( -1, va( "print \"The %s team is now %slocked\n\"", team == TEAM_RED ? "Red" : "Blue", lock ? "" : "un" ) );
+		}
+	}
+}
+
+/*
+=================
 G_TeamsReadyForMatch
 
 Whether both teams have the players a match needs. g_teamSizeMin and

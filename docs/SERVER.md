@@ -250,7 +250,7 @@ to be configured directly (server.cfg, command line, or console):
 | `g_loadCustomEnts` | `0` | Whether or not to load .ent override file corresponding to the map's file name. `0` = Off. `1` = Load custom .ent files. |
 | `teamsize` | `0` | Maximum players per team, bots included. `0` = No limit. A full team can't be joined. Also caps the players in FFA and Arena; Duel ignores it. Can be voted on with `callvote teamsize <players>`. |
 | `g_teamSizeMin` | `1` | Players each team needs before a match can start. |
-| `g_teamForceBalance` | `1` | `1` = Players can't join a team that is two or more ahead, or switch when it would leave the teams uneven, and a match won't start while the teams are two or more apart. |
+| `g_teamForceBalance` | `1` | `1` = Players can't join a team that is two or more ahead, or switch when it would leave the teams uneven, and a match won't start while the teams are two or more apart. Once the countdown has started, anyone joining goes to the smaller team whichever they pick. `0` = Players choose freely. Bots are never moved. |
 
 ### Bots
 
@@ -267,6 +267,7 @@ While `bot_minplayers` is active it manages every bot, including ones added with
 
 | Command | Description |
 | --- | --- |
+| `lock [red\|blue]`, `unlock [red\|blue]` | Stops players from joining a team, or both teams if none is given. Lasts until the map changes. Bots and `forceteam` still get in. |
 | `shuffle` | Deals players out to the teams by score. In round-based gametypes it waits for the round to end. Can be voted on with `callvote shuffle`. |
 
 ### Warmup and ready-up

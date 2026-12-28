@@ -504,6 +504,16 @@ qboolean	ConsoleCommand( void ) {
 	}
 
 // ~Dimmskii
+	if (Q_stricmp (cmd, "lock") == 0) {
+		G_LockTeams( qtrue );
+		return qtrue;
+	}
+
+	if (Q_stricmp (cmd, "unlock") == 0) {
+		G_LockTeams( qfalse );
+		return qtrue;
+	}
+
 	if (Q_stricmp (cmd, "allready") == 0) {
 		G_ReadyEveryone();
 		return qtrue;
