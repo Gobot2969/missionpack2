@@ -753,6 +753,8 @@ void BotChangeViewAngles(bot_state_t *bs, float thinktime) {
 	float diff, factor, maxchange, anglespeed, disired_speed;
 	int i;
 
+	if (BotIsComp(bs) && BotComp_ChangeViewAngles(bs, thinktime)) return; // ~Dimmskii
+
 	if (bs->ideal_viewangles[PITCH] > 180) bs->ideal_viewangles[PITCH] -= 360;
 	//
 	if (bs->enemy >= 0) {
@@ -1180,7 +1182,8 @@ qboolean BotAISetupClient( int client, struct bot_settings_s *settings, qboolean
 	}
 
 	//load the bot character
-	bs->character = trap_BotLoadCharacter(settings->characterfile, settings->skill);
+//	bs->character = trap_BotLoadCharacter(settings->characterfile, settings->skill);
+	bs->character = trap_BotLoadCharacter(settings->characterfile, settings->skill > 5 ? 5 : settings->skill); // ~Dimmskii - the files stop at 5
 	if (!bs->character) {
 		BotAI_Print(PRT_FATAL, "couldn't load skill %f from %s\n", settings->skill, settings->characterfile);
 		return qfalse;
@@ -1411,6 +1414,7 @@ int BotAIStartFrame(int time) {
 	trap_Cvar_Update(&bot_saveroutingcache);
 	trap_Cvar_Update(&bot_pause);
 	trap_Cvar_Update(&bot_report);
+	BotComp_UpdateCvars(); // ~Dimmskii
 
 	if (bot_report.integer) {
 //		BotTeamplayReport();

@@ -1516,6 +1516,7 @@ void CG_NewClientInfo( int clientNum ) {
 	// bot skill
 	v = Info_ValueForKey( configstring, "skill" );
 	newInfo.botSkill = atoi( v );
+	if ( newInfo.botSkill > 5 ) newInfo.botSkill = 5; // ~Dimmskii - competitive bots wear the nightmare icon
 
 	// handicap
 	v = Info_ValueForKey( configstring, "hc" );

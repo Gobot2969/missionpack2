@@ -38,6 +38,7 @@ rem @if errorlevel 1 goto errorquit
 %cc% ../ai_team.c
 @if errorlevel 1 goto errorquit
 %cc% ../ai_vcmd.c
+%cc% ../ai_comp.c
 @if errorlevel 1 goto errorquit
 %cc% ../bg_lib.c
 @if errorlevel 1 goto errorquit
