@@ -262,6 +262,12 @@ BotGetItemLongTermGoal
 ==================
 */
 int BotGetItemLongTermGoal(bot_state_t *bs, int tfl, bot_goal_t *goal) {
+// ~Dimmskii
+	if (BotIsComp(bs)) {
+		compGoal_t comp = BotComp_ItemGoal(bs, tfl, goal);
+		if (comp != COMP_GOAL_NONE) return comp == COMP_GOAL_MOVE;
+	}
+// END Dimmskii
 	//if the bot has no goal
 	if (!trap_BotGetTopGoal(bs->gs, goal)) {
 		//BotAI_Print(PRT_MESSAGE, "no ltg on stack\n");

@@ -23,10 +23,13 @@
 #include "be_ai_weap.h"
 #include "ai_main.h"
 #include "ai_dmq3.h"
+#include "ai_dmnet.h"
 #include "chars.h"
 #include "inv.h"
 
 static vmCvar_t	bot_comp_strength;
+
+extern bot_state_t	*botstates[MAX_CLIENTS];
 
 /*
 =================
@@ -534,4 +537,480 @@ qboolean BotComp_OnTarget( bot_state_t *bs ) {
 
 	return ( fabs( AngleSubtract( bs->ideal_viewangles[YAW], bs->viewangles[YAW] ) ) < limit
 		&& fabs( AngleSubtract( bs->ideal_viewangles[PITCH], bs->viewangles[PITCH] ) ) < limit );
+}
+
+
+/*
+=======================================================================
+
+  ITEMS
+
+  Which item to go for next, and when to set off so as to be there when it
+  comes back. Bots play by the players' rules: they get exact times only for
+  what the server shows everybody a timer for. The rest they have to see or
+  hear being taken, or find missing.
+
+=======================================================================
+*/
+
+typedef struct {
+	gentity_t	*ent;
+	bot_goal_t	goal;
+	qboolean	there;			// as of the last look
+	int			takenTime;
+} compItem_t;
+
+static compItem_t	compItems[MAX_COMP_ITEMS];
+static int			numCompItems;
+static int			compItemsTime;		// level.time of the last look
+
+/*
+=================
+BotComp_ItemMajor
+
+Armor, mega and powerups are worth standing around for.
+=================
+*/
+static qboolean BotComp_ItemMajor( const gentity_t *ent ) {
+	return ( ent->item->giType == IT_POWERUP || ent->item->giType == IT_ARMOR
+		|| ( ent->item->giType == IT_HEALTH && ent->item->quantity >= 100 ) );
+}
+
+/*
+=================
+BotComp_ItemThere
+=================
+*/
+static qboolean BotComp_ItemThere( const gentity_t *ent ) {
+	return !( ent->s.eFlags & EF_NODRAW ) && !( ent->r.svFlags & SVF_NOCLIENT );
+}
+
+/*
+=================
+BotComp_ItemTimed
+
+Whether players get to see a respawn timer for it, as in CheckItemPositions.
+=================
+*/
+static qboolean BotComp_ItemTimed( const gentity_t *ent ) {
+	if ( !g_itemVisibility.integer || !g_itemTimers.integer || GT_IsRoundBased( g_gametype.integer ) ) {
+		return qfalse;
+	}
+	return ( ent->item->giType == IT_POWERUP || ent->item->giType == IT_HOLDABLE
+		|| !strcmp( ent->item->classname, "item_armor_body" )
+		|| !strcmp( ent->item->classname, "item_health_mega" ) );
+}
+
+/*
+=================
+BotComp_FindItemArea
+
+An area bots can walk to that touches the item.
+=================
+*/
+static int BotComp_FindItemArea( const vec3_t origin ) {
+	static const float	offsets[5][2] = { { 0, 0 }, { 20, 0 }, { -20, 0 }, { 0, 20 }, { 0, -20 } };
+	vec3_t	spot;
+	int		i, z, area;
+
+	for ( z = 0 ; z <= 24 ; z += 12 ) {
+		for ( i = 0 ; i < 5 ; i++ ) {
+			VectorSet( spot, origin[0] + offsets[i][0], origin[1] + offsets[i][1], origin[2] + z );
+			area = trap_AAS_PointAreaNum( spot );
+			if ( area && trap_AAS_AreaReachability( area ) ) {
+				return area;
+			}
+		}
+	}
+	return 0;
+}
+
+/*
+=================
+BotComp_FindItems
+
+Lists what is worth planning for. Ammo and shards get picked up in passing.
+=================
+*/
+static void BotComp_FindItems( void ) {
+	gentity_t	*ent;
+	compItem_t	*item;
+	int			i;
+
+	numCompItems = 0;
+	for ( i = MAX_CLIENTS ; i < level.num_entities && numCompItems < MAX_COMP_ITEMS ; i++ ) {
+		ent = &g_entities[i];
+		if ( !ent->inuse || ent->s.eType != ET_ITEM || !ent->item || ( ent->flags & FL_DROPPED_ITEM ) ) {
+			continue;
+		}
+		switch ( ent->item->giType ) {
+		case IT_WEAPON:
+		case IT_POWERUP:
+			break;
+		case IT_ARMOR:
+		case IT_HEALTH:
+			if ( ent->item->quantity < 25 ) {
+				continue;
+			}
+			break;
+		default:
+			continue;
+		}
+
+		item = &compItems[numCompItems];
+		memset( item, 0, sizeof( *item ) );
+		item->goal.areanum = BotComp_FindItemArea( ent->r.currentOrigin );
+		if ( !item->goal.areanum ) {
+			continue;
+		}
+		item->ent = ent;
+		item->there = BotComp_ItemThere( ent );
+		VectorCopy( ent->r.currentOrigin, item->goal.origin );
+		VectorSet( item->goal.mins, -15, -15, -15 );
+		VectorSet( item->goal.maxs, 15, 15, 15 );
+		item->goal.entitynum = i;
+		numCompItems++;
+	}
+}
+
+/*
+=================
+BotComp_WatchItems
+
+Notes what was taken since the last frame, once for all the bots.
+=================
+*/
+static void BotComp_WatchItems( void ) {
+	compItem_t	*item;
+	qboolean	there;
+	int			i;
+
+	if ( compItemsTime == level.time ) {
+		return;
+	}
+	// items drop into place in the first moments of a map
+	if ( !numCompItems && level.framenum > 20 && ( level.framenum & 31 ) == 0 ) {
+		BotComp_FindItems();
+	}
+	compItemsTime = level.time;
+
+	for ( i = 0, item = compItems ; i < numCompItems ; i++, item++ ) {
+		there = BotComp_ItemThere( item->ent );
+		if ( item->there && !there ) {
+			item->takenTime = level.time;
+		}
+		item->there = there;
+	}
+}
+
+/*
+=================
+BotComp_ItemReturns
+
+When it really comes back, as closely as this bot can keep count.
+=================
+*/
+static int BotComp_ItemReturns( const compItem_t *item, qboolean exact ) {
+	int		when = item->ent->nextthink;
+
+	if ( when <= level.time ) {
+		return level.time + 60000;		// not on a timer
+	}
+	if ( !exact ) {
+		when += crandom() * BotComp_Scale( 6000, 300 );
+	}
+	return when;
+}
+
+/*
+=================
+BotComp_ItemGone
+
+A guess for something found missing. It went some time in the last respawn's
+length, so half of that is left on average.
+=================
+*/
+static int BotComp_ItemGone( const compItem_t *item ) {
+	int		length = SpawnTime( item->ent, qfalse );
+
+	if ( length < 4000 ) {
+		length = 4000;
+	}
+	return level.time + length / 2;
+}
+
+/*
+=================
+BotComp_Think
+
+Called every think, fighting or not: keeps up with what happens to the items.
+=================
+*/
+void BotComp_Think( bot_state_t *bs ) {
+	compItem_t	*item;
+	vec3_t		dir;
+	float		dist;
+	int			i, last;
+	int			*back;
+
+	BotComp_WatchItems();
+	last = bs->comp.itemThinkTime;
+	bs->comp.itemThinkTime = level.time;
+
+	for ( i = 0, item = compItems ; i < numCompItems ; i++, item++ ) {
+		back = &bs->comp.itemBack[i];
+
+		if ( BotComp_ItemTimed( item->ent ) ) {
+			*back = item->there ? 0 : BotComp_ItemReturns( item, qtrue );
+			continue;
+		}
+
+		// everybody knows what starts out missing, like the powerups
+		if ( !last && !item->there ) {
+			*back = BotComp_ItemReturns( item, qfalse );
+			continue;
+		}
+
+		VectorSubtract( item->goal.origin, bs->eye, dir );
+		dist = VectorLength( dir );
+
+		// heard it go; powerups everybody hears
+		if ( !item->there && item->takenTime > last
+			&& ( dist < 700 || item->ent->item->giType == IT_POWERUP ) ) {
+			*back = BotComp_ItemReturns( item, qfalse );
+			continue;
+		}
+
+		// looking right at the place
+		if ( dist < 1200 && ( ( level.framenum + i ) & 3 ) == 0 ) {
+			vec3_t		angles;
+			bsp_trace_t	trace;
+
+			vectoangles( dir, angles );
+			if ( InFieldOfVision( bs->viewangles, 90, angles ) ) {
+				BotAI_Trace( &trace, bs->eye, NULL, NULL, item->goal.origin, bs->client, MASK_SOLID );
+				if ( trace.fraction >= 1 ) {
+					if ( item->there ) {
+						*back = 0;
+					} else if ( *back <= level.time ) {
+						// gone, for who knows how long
+						*back = BotComp_ItemGone( item );
+					}
+				}
+			}
+		}
+	}
+}
+
+/*
+=================
+BotComp_WeaponWorth
+
+What a weapon is good for in general, up close and further off.
+=================
+*/
+static float BotComp_WeaponWorth( int weapon ) {
+	compWeapon_t	info;
+
+	if ( !BotComp_WeaponInfo( weapon, &info ) ) {
+		return 0;
+	}
+	return ( BotComp_WeaponScore( &info, 250 ) + BotComp_WeaponScore( &info, 600 ) ) * 0.5f;
+}
+
+/*
+=================
+BotComp_ItemValue
+
+How much this bot could do with it right now.
+=================
+*/
+static float BotComp_ItemValue( bot_state_t *bs, const gentity_t *ent, float bestWeapon ) {
+	const gitem_t	*item = ent->item;
+	float			have, most, gain;
+
+	switch ( item->giType ) {
+	case IT_WEAPON:
+		if ( bs->cur_ps.stats[STAT_WEAPONS] & ( 1 << item->giTag ) ) {
+			return 0;
+		}
+		return Com_Clamp( 0, 70, 10 + ( BotComp_WeaponWorth( item->giTag ) - bestWeapon ) * 1.2f );
+	case IT_POWERUP:
+		return item->giTag == PW_QUAD ? 160 : 90;
+	case IT_ARMOR:
+		if ( !BG_CanItemBeGrabbed( g_gametype.integer, &ent->s, &bs->cur_ps ) ) {
+			return 0;
+		}
+		have = bs->cur_ps.stats[STAT_ARMOR];
+		most = bs->cur_ps.stats[STAT_MAX_HEALTH] * 2;
+		gain = most - have < item->quantity ? most - have : item->quantity;
+		// the big ones are worth keeping from the others too
+		return gain * 0.9f + ( item->quantity >= 100 ? 20 : 0 );
+	case IT_HEALTH:
+		have = bs->cur_ps.stats[STAT_HEALTH];
+		most = bs->cur_ps.stats[STAT_MAX_HEALTH] * ( item->quantity >= 100 ? 2 : 1 );
+		gain = most - have < item->quantity ? most - have : item->quantity;
+		if ( gain <= 0 ) {
+			return 0;
+		}
+		return gain * ( have < 60 ? 1.6f : 0.9f ) + ( item->quantity >= 100 ? 20 : 0 );
+	default:
+		return 0;
+	}
+}
+
+/*
+=================
+BotComp_TeammateHeading
+
+Whether a team mate is already on the way there and closer.
+=================
+*/
+static qboolean BotComp_TeammateHeading( bot_state_t *bs, int index, float travel ) {
+	bot_state_t	*other;
+	vec3_t		dir;
+	int			i;
+
+	if ( !GT_IsTeam( g_gametype.integer ) ) {
+		return qfalse;
+	}
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		other = botstates[i];
+		if ( !other || other == bs || !other->inuse || other->comp.itemGoal != index + 1 || !BotSameTeam( bs, i ) ) {
+			continue;
+		}
+		VectorSubtract( compItems[index].goal.origin, other->origin, dir );
+		if ( VectorLength( dir ) / 320.0f < travel ) {
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+
+/*
+=================
+BotComp_PickItem
+=================
+*/
+static void BotComp_PickItem( bot_state_t *bs, int tfl ) {
+	compItem_t	*item;
+	float		travel, wait, value, score, bestScore, bestTravel, bestWait, bestWeapon, worth;
+	int			i, best, time;
+
+	bestWeapon = 0;
+	for ( i = WP_GAUNTLET ; i < WP_NUM_WEAPONS ; i++ ) {
+		if ( ( bs->cur_ps.stats[STAT_WEAPONS] & ( 1 << i ) ) && bs->cur_ps.ammo[i] ) {
+			worth = BotComp_WeaponWorth( i );
+			if ( worth > bestWeapon ) {
+				bestWeapon = worth;
+			}
+		}
+	}
+
+	best = -1;
+	bestScore = bestTravel = bestWait = 0;
+	for ( i = 0, item = compItems ; i < numCompItems ; i++, item++ ) {
+		if ( bs->comp.itemShun[i] > level.time ) {
+			continue;
+		}
+		wait = ( bs->comp.itemBack[i] - level.time ) / 1000.0f;
+		if ( wait > 25 ) {
+			continue;
+		}
+		value = BotComp_ItemValue( bs, item->ent, bestWeapon );
+		if ( value <= 0 ) {
+			continue;
+		}
+		time = trap_AAS_AreaTravelTimeToGoalArea( bs->areanum, bs->origin, item->goal.areanum, tfl );
+		if ( !time ) {
+			continue;
+		}
+		travel = time / 100.0f;
+		// how long it would have to stand around there
+		wait = wait > travel ? wait - travel : 0;
+		if ( wait > ( BotComp_ItemMajor( item->ent ) ? BotComp_Scale( 0, 8 ) : 0.5f ) ) {
+			continue;
+		}
+
+		score = value / ( travel + wait * 1.5f + 4 );
+		if ( bs->comp.itemGoal == i + 1 ) {
+			score *= 1.4f;		// don't dither
+		}
+		if ( BotComp_TeammateHeading( bs, i, travel ) ) {
+			score *= 0.3f;
+		}
+		if ( score > bestScore ) {
+			bestScore = score;
+			bestTravel = travel;
+			bestWait = wait;
+			best = i;
+		}
+	}
+
+	// not worth a trip of its own
+	if ( bestScore < 2 ) {
+		best = -1;
+	}
+	if ( best + 1 != bs->comp.itemGoal ) {
+		bs->comp.itemGoal = best + 1;
+		bs->comp.itemGoalTime = level.time;
+		bs->comp.itemGoalLimit = level.time + 8000 + (int)( ( bestTravel * 2 + bestWait ) * 1000 );
+		trap_BotResetLastAvoidReach( bs->ms );
+	}
+}
+
+/*
+=================
+BotComp_ItemGoal
+
+Stands in for id's choice of a long term item goal.
+=================
+*/
+compGoal_t BotComp_ItemGoal( bot_state_t *bs, int tfl, bot_goal_t *goal ) {
+	compItem_t	*item;
+	vec3_t		dir;
+	int			index;
+
+	if ( !numCompItems || !bs->areanum ) {
+		return COMP_GOAL_NONE;
+	}
+
+	index = bs->comp.itemGoal - 1;
+	if ( index >= 0 && level.time > bs->comp.itemGoalLimit ) {
+		bs->comp.itemShun[index] = level.time + 15000;
+		bs->comp.itemPickTime = 0;
+	}
+	if ( level.time >= bs->comp.itemPickTime ) {
+		bs->comp.itemPickTime = level.time + 500;
+		BotComp_PickItem( bs, tfl );
+		index = bs->comp.itemGoal - 1;
+	}
+	if ( index < 0 ) {
+		return COMP_GOAL_NONE;
+	}
+
+	item = &compItems[index];
+	memcpy( goal, &item->goal, sizeof( *goal ) );
+
+	VectorSubtract( item->goal.origin, bs->origin, dir );
+	if ( fabs( dir[0] ) < 24 && fabs( dir[1] ) < 24 && fabs( dir[2] ) < 48 ) {
+		if ( item->there ) {
+			// it should be ours already, so something is in the way
+			bs->comp.itemShun[index] = level.time + 5000;
+			bs->comp.itemPickTime = 0;
+		} else if ( bs->comp.itemBack[index] <= level.time - 2000 ) {
+			// counted wrong, or somebody was quicker
+			bs->comp.itemBack[index] = BotComp_ItemGone( item );
+			bs->comp.itemPickTime = 0;
+		}
+		// look around meanwhile
+		if ( random() < bs->thinktime * 0.8f ) {
+			BotRoamGoal( bs, dir );
+			VectorSubtract( dir, bs->origin, dir );
+			vectoangles( dir, bs->ideal_viewangles );
+			bs->ideal_viewangles[PITCH] = 0;
+		}
+		return COMP_GOAL_WAIT;
+	}
+	return COMP_GOAL_MOVE;
 }

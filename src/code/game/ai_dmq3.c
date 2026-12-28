@@ -5405,6 +5405,7 @@ void BotDeathmatchAI(bot_state_t *bs, float thinktime) {
 		BotUpdateInventory(bs);
 		//check out the snapshot
 		BotCheckSnapshot(bs);
+		if (BotIsComp(bs)) BotComp_Think(bs); // ~Dimmskii
 		//check for air
 		BotCheckAir(bs);
 	}
