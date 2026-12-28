@@ -155,6 +155,10 @@ static void CG_DrawClientScore( int y, score_t *score, float *color, float fade,
 	// draw the score line
 	if ( score->ping == -1 ) {
 		BG_sprintf( string, " connecting" );
+// ~Dimmskii - place in the duel queue
+	} else if ( ci->team == TEAM_SPECTATOR && cgs.gametype == GT_TOURNAMENT && ci->queuePosition > 0 ) {
+		BG_sprintf( string, ci->queuePosition < 10 ? "   (%i) %3i %4i" : "  (%i) %3i %4i", ci->queuePosition, score->ping, score->time );
+// END Dimmskii
 	} else if ( ci->team == TEAM_SPECTATOR ) {
 		BG_sprintf( string, " SPECT %3i %4i", score->ping, score->time );
 	} else {
@@ -318,7 +322,8 @@ qboolean CG_DrawOldScoreboard( void ) {
 	}
 
 	// don't draw scoreboard during death while warmup up
-	if ( cg.warmup && !cg.showScores ) {
+//	if ( cg.warmup && !cg.showScores ) {
+	if ( ( cg.warmup || cg.roundWarmup ) && !cg.showScores ) { // ~Dimmskii
 		return qfalse;
 	}
 
@@ -362,6 +367,11 @@ qboolean CG_DrawOldScoreboard( void ) {
 			CG_DrawString( 320, 60, s, fadeColor, BIGCHAR_WIDTH, BIGCHAR_HEIGHT, 0, DS_SHADOW | DS_CENTER | DS_PROPORTIONAL );
 		}
 	} else {
+// ~Dimmskii
+		if ( cg.teamScores[0] == SCORE_FORFEIT || cg.teamScores[1] == SCORE_FORFEIT ) {
+			s = va( "%s wins by forfeit", cg.teamScores[0] == SCORE_FORFEIT ? "Blue" : "Red" );
+		} else
+// END Dimmskii
 		if ( cg.teamScores[0] == cg.teamScores[1] ) {
 			s = va("Teams are tied at %i", cg.teamScores[0] );
 		} else if ( cg.teamScores[0] >= cg.teamScores[1] ) {

@@ -184,20 +184,43 @@ void Arena_BeginRound( void ) {
 		client->ps.pm_flags &= ~PMF_FOLLOW;
 	}
 
-	// Begin new round code
-	level.warmupTime = level.time + g_warmup.integer * 1000;
-	trap_SetConfigstring( CS_WARMUP, va("%i", level.warmupTime) );
-// ~Dimmskii
 	level.roundNumber++;
-	trap_SetConfigstring( CS_ROUND_NUMBER, va("%i", level.roundNumber) );
-// END Dimmskii
+	G_SetRoundState( ROUND_WARMUP, level.time + ( g_roundWarmupDelay.integer > 0 ? g_roundWarmupDelay.integer : 0 ) );
+
+	G_ResetMapEntities();
 
 	// Freeze can restart a round in place instead of respawning everyone; it
 	// returns qfalse at the stock defaults, which is the normal respawnAll path.
 	if ( !G_FreezeResetClientsForRound() ) {
 		respawnAll();
 	}
+	Arena_FreezeSurvivorWeapons();
 	CalculateRanks(); // Make sure scoreboard is sorted immediately? -- AKA Fix my scores please fresh out of spec mod
+}
+
+/*
+=============
+Arena_StartRound
+
+The countdown is over and the round goes live.
+=============
+*/
+static void Arena_StartRound( void ) {
+	// Freeze has item pickups during the countdown, so it starts over from spawn
+	// points; the arena modes only bring back anyone who managed to die.
+	if ( G_FreezeIsNativeGametype() ) {
+		G_ResetMapEntities();
+		respawnAll();
+	} else {
+		Arena_ForceRespawnDead();
+	}
+
+	G_SetRoundState( ROUND_ACTIVE, 0 );
+	G_ThawWeapons();
+
+	// round clock, for roundtimelimit and the HUD timers
+	level.startTime = level.time;
+	trap_SetConfigstring( CS_LEVEL_START_TIME, va( "%i", level.startTime ) );
 }
 
 /*
@@ -244,26 +267,18 @@ void Arena_ResetMatchScores( void ) {
 
 /*
 =============
-Arena_ThawWeapons
+G_ThawWeapons
 
-Lifts the weapon freeze while no round is running. Counterpart to
-Arena_FreezeSurvivorWeapons - see the call in Arena_CheckRules for why it runs
-per frame instead of once.
+Lifts the countdown's weapon freeze from everyone.
 =============
 */
-void Arena_ThawWeapons( void ) {
+void G_ThawWeapons( void ) {
 	int			i;
-	gclient_t	*client;
 
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
-		client = level.clients + i;
-		if ( client->pers.connected != CON_CONNECTED ) {
-			continue;
+		if ( level.clients[i].pers.connected == CON_CONNECTED ) {
+			level.clients[i].ps.pm_flags &= ~PMF_NOSHOOT;
 		}
-		if ( client->sess.sessionTeam == TEAM_SPECTATOR ) {
-			continue;
-		}
-		client->ps.pm_flags &= ~PMF_NOSHOOT;
 	}
 }
 
@@ -271,9 +286,8 @@ void Arena_ThawWeapons( void ) {
 =============
 Arena_FreezeSurvivorWeapons
 
-Round decided: take weapons away from everyone still alive so nobody can shoot
-during the ARENA_ROUND_DELAY_TIME gap before the next round starts. Cleared
-again by G_WarmupEnd when the new round goes live.
+Takes weapons away from everyone alive, for countdowns and for the
+ARENA_ROUND_DELAY_TIME gap after a decided round. G_ThawWeapons undoes it.
 =============
 */
 void Arena_FreezeSurvivorWeapons( void ) {
@@ -300,6 +314,15 @@ void Arena_FreezeSurvivorWeapons( void ) {
 
 vec3_t zeroVec3 = {0, 0, 0};
 void Arena_EndRound( team_t winningTeam ) {
+	int		delay;
+
+	// Freeze runs a longer gap between rounds than the arena modes do.
+	delay = ARENA_ROUND_DELAY_TIME;
+	if ( G_FreezeEnabled() && g_freezeRoundDelay.integer > 0 ) {
+		delay = g_freezeRoundDelay.integer;
+	}
+	// First, so nothing below can end the same round twice.
+	G_SetRoundState( ROUND_COMPLETE, level.time + delay );
 
 	Arena_FreezeSurvivorWeapons();
 
@@ -341,22 +364,11 @@ void Arena_EndRound( team_t winningTeam ) {
 			CalculateRanks(); // Make sure FFA arena scoreboard is sorted immediately
 			if ( g_roundlimit.integer ) {
 				if ( clientEntWon->client->ps.persistant[PERS_ROUNDWINS] >= g_roundlimit.integer ) {
-					level.arenaRoundQueued = level.time; // Stops CheckExitRules from re-triggering the round timeout every frame
-					return; // Round enqueue after winning preventative measure
+					return;
 				}
 			}
 		}
 	}
-	
-	if ( g_roundlimit.integer ) {
-		if ( level.teamScores[TEAM_RED] >= g_roundlimit.integer || level.teamScores[TEAM_BLUE] >= g_roundlimit.integer ) {
-			level.arenaRoundQueued = level.time; // Stops CheckExitRules from re-triggering the round timeout every frame
-			return; // Round enqueue after winning preventative measure
-		}
-	}
-	
-	level.arenaRoundQueued = level.time;
-	
 }
 
 /*
@@ -473,40 +485,33 @@ void Arena_ForceRespawnDead( void ) {
 }
 
 void Arena_CheckRules( void ) {
-	// "Waiting for players": no round is running, so nothing should be holding a
-	// weapon freeze. ClientSpawn re-sets PMF_NOSHOOT on every spawn and
-	// G_WarmupEnd - the only place it is cleared - is unreachable while waiting,
-	// so this has to run per frame rather than once on the transition.
-	if ( level.warmupTime < 0 ) {
-		Arena_ThawWeapons();
-	}
-
 	if ( level.warmupTime || level.intermissiontime || level.intermissionQueued ) {
 		return;
 	}
-	
+
 	if ( level.numPlayingClients < 2 ) {
 		return;
 	}
-	
-	if ( level.arenaRoundQueued ) {
-		// Freeze runs a longer gap between rounds than the arena modes do.
-		int roundDelay = ARENA_ROUND_DELAY_TIME;
-		if ( G_FreezeEnabled() && g_freezeRoundDelay.integer > 0 ) {
-			roundDelay = g_freezeRoundDelay.integer;
+
+	switch ( level.roundState ) {
+	case ROUND_INACTIVE:
+		Arena_BeginRound();
+		return;
+	case ROUND_WARMUP:
+		if ( level.time >= level.roundTransitionTime ) {
+			Arena_StartRound();
 		}
-		if ( level.time - level.arenaRoundQueued >= roundDelay ) {
-			// Don't spin up a new round once the match is already decided;
-			// CheckExitRules will queue the intermission shortly.
-			if ( Arena_MatchDecided() ) {
-				return;
-			}
-			level.arenaRoundQueued = 0;
+		return;
+	case ROUND_COMPLETE:
+		// CheckExitRules queues the intermission once the match is decided
+		if ( level.time >= level.roundTransitionTime && !Arena_MatchDecided() ) {
 			Arena_BeginRound();
 		}
 		return;
+	default:
+		break;
 	}
-	
+
 	// Team_PlayerCountFighting, not ...Alive: a frozen player sits at health 1 and
 	// would otherwise keep the round open forever. Identical to the alive count
 	// when freeze is off, so this needs no gating.
@@ -546,4 +551,742 @@ int getHealthSoftLimit( void ) {
 		return DEFAULT_HEALTH_SOFT_LIMIT;
 	}
 	return g_startingHealth.integer;
+}
+
+
+/*
+=======================================================================
+
+  TEAM LIMITS, SHUFFLE AND DUEL QUEUE
+
+=======================================================================
+*/
+
+/*
+=================
+G_TeamIsFull
+
+Whether teamsize leaves no room on a team, not counting ignoreClientNum.
+=================
+*/
+qboolean G_TeamIsFull( team_t team, int ignoreClientNum ) {
+	if ( g_teamsize.integer <= 0 || !GT_IsTeam( g_gametype.integer ) ) {
+		return qfalse;
+	}
+	if ( team != TEAM_RED && team != TEAM_BLUE ) {
+		return qfalse;
+	}
+	return ( TeamCount( ignoreClientNum, team ) >= g_teamsize.integer );
+}
+
+/*
+=================
+G_ArenaIsFull
+
+teamsize also caps the players in non-team gametypes. Duel has its own limit.
+=================
+*/
+qboolean G_ArenaIsFull( void ) {
+	if ( g_teamsize.integer <= 0 || GT_IsTeam( g_gametype.integer )
+		|| g_gametype.integer == GT_TOURNAMENT || g_gametype.integer == GT_SINGLE_PLAYER ) {
+		return qfalse;
+	}
+	return ( level.numNonSpectatorClients >= g_teamsize.integer );
+}
+
+/*
+=================
+G_PlacesPlayers
+
+Whether joining players go to the smaller team whichever one they ask for. QL
+always does this once the countdown starts; here g_teamForceBalance turns it off.
+The one place that decides, should it get a cvar of its own.
+=================
+*/
+qboolean G_PlacesPlayers( void ) {
+	return ( g_teamForceBalance.integer && level.warmupTime >= 0 );
+}
+
+/*
+=================
+G_LockTeams
+
+lock and unlock [red|blue], both teams if not given.
+=================
+*/
+void G_LockTeams( qboolean lock ) {
+	char	arg[MAX_TOKEN_CHARS];
+	int		team;
+
+	if ( !GT_IsTeam( g_gametype.integer ) ) {
+		G_Printf( "Only team gametypes have teams to lock.\n" );
+		return;
+	}
+	trap_Argv( 1, arg, sizeof( arg ) );
+	if ( arg[0] && tolower( arg[0] ) != 'r' && tolower( arg[0] ) != 'b' ) {
+		G_Printf( "Usage: %s [red|blue]\n", lock ? "lock" : "unlock" );
+		return;
+	}
+
+	for ( team = TEAM_RED; team <= TEAM_BLUE; team++ ) {
+		if ( arg[0] && ( tolower( arg[0] ) == 'r' ) != ( team == TEAM_RED ) ) {
+			continue;
+		}
+		if ( level.teamLocked[team] != lock ) {
+			level.teamLocked[team] = lock;
+			trap_SendServerCommand( -1, va( "print \"The %s team is now %slocked\n\"", team == TEAM_RED ? "Red" : "Blue", lock ? "" : "un" ) );
+		}
+	}
+}
+
+/*
+=================
+G_TeamsReadyForMatch
+
+Whether both teams have the players a match needs. g_teamSizeMin and
+g_teamForceBalance only hold up the start; once under way a match goes on
+until a team is empty.
+=================
+*/
+qboolean G_TeamsReadyForMatch( int red, int blue ) {
+	int		minimum = 1;
+
+	if ( level.warmupTime != 0 ) {
+		if ( g_teamForcePresent.integer ) {
+			minimum = g_teamSizeMin.integer;
+		}
+		if ( g_teamsize.integer > 0 && minimum > g_teamsize.integer ) {
+			minimum = g_teamsize.integer;
+		}
+		if ( minimum < 1 ) {
+			minimum = 1;
+		}
+		if ( g_teamForceBalance.integer && ( red > blue + 1 || blue > red + 1 ) ) {
+			return qfalse;
+		}
+	}
+	return ( red >= minimum && blue >= minimum );
+}
+
+/*
+=================
+G_ValidTeamsizeVote
+
+Checks a "callvote teamsize <players>", telling the caller what is wrong.
+=================
+*/
+qboolean G_ValidTeamsizeVote( int clientNum, const char *arg ) {
+	int			i, size, minimum, maximum, most;
+	qboolean	isTeam = GT_IsTeam( g_gametype.integer );
+
+	if ( g_gametype.integer == GT_TOURNAMENT ) {
+		trap_SendServerCommand( clientNum, "print \"Teamsize is not available in Duel.\n\"" );
+		return qfalse;
+	}
+	if ( !arg[0] ) {
+		trap_SendServerCommand( clientNum, "print \"Missing desired teamsize.\n\"" );
+		return qfalse;
+	}
+	for ( i = 0; arg[i]; i++ ) {
+		if ( arg[i] < '0' || arg[i] > '9' ) {
+			trap_SendServerCommand( clientNum, "print \"Invalid desired teamsize, parameter must be an integer.\n\"" );
+			return qfalse;
+		}
+	}
+
+	// 0 lifts the limit
+	size = atoi( arg );
+	if ( size == 0 && i < 4 ) {
+		return qtrue;
+	}
+
+	minimum = isTeam && g_teamSizeMin.integer > 1 ? g_teamSizeMin.integer : 1;
+	maximum = isTeam ? level.maxclients / 2 : level.maxclients;
+	if ( i > 3 || size < minimum || size > maximum ) {
+		trap_SendServerCommand( clientNum, va( "print \"Invalid team size. (Valid Range: %i - %i)\n\"", minimum, maximum ) );
+		return qfalse;
+	}
+
+	if ( isTeam ) {
+		most = TeamCount( -1, TEAM_RED );
+		if ( TeamCount( -1, TEAM_BLUE ) > most ) {
+			most = TeamCount( -1, TEAM_BLUE );
+		}
+	} else {
+		most = level.numNonSpectatorClients;
+	}
+	if ( most > size ) {
+		trap_SendServerCommand( clientNum, va( "print \"" S_COLOR_RED "There are more than %i players. Players must leave before this teamsize can be set.\n\"", size ) );
+		return qfalse;
+	}
+	return qtrue;
+}
+
+static qboolean	shuffleQueued;
+
+/*
+=================
+G_ShuffleSort
+
+Best score first.
+=================
+*/
+static int QDECL G_ShuffleSort( const void *a, const void *b ) {
+	return level.clients[*(const int *)b].ps.persistant[PERS_SCORE]
+		- level.clients[*(const int *)a].ps.persistant[PERS_SCORE];
+}
+
+/*
+=================
+G_ShuffleTeams
+
+Deals the players out by score, one to each team in turn.
+=================
+*/
+static void G_ShuffleTeams( void ) {
+	int			slots[MAX_CLIENTS];
+	int			i, count, moved;
+	team_t		team;
+	gclient_t	*client;
+
+	count = 0;
+	for ( i = 0; i < level.maxclients; i++ ) {
+		client = &level.clients[i];
+		if ( client->pers.connected == CON_CONNECTED
+			&& ( client->sess.sessionTeam == TEAM_RED || client->sess.sessionTeam == TEAM_BLUE ) ) {
+			slots[count++] = i;
+		}
+	}
+	qsort( slots, count, sizeof( slots[0] ), G_ShuffleSort );
+
+	moved = 0;
+	team = ( random() < 0.5f ) ? TEAM_RED : TEAM_BLUE;
+	for ( i = 0; i < count; i++ ) {
+		client = &level.clients[slots[i]];
+		if ( client->sess.sessionTeam != team ) {
+			G_ForceTeam( &g_entities[slots[i]], team == TEAM_RED ? "red" : "blue" );
+			client->switchTeamTime = level.time + 5000;
+			moved++;
+		}
+		team = ( team == TEAM_RED ) ? TEAM_BLUE : TEAM_RED;
+	}
+
+	trap_SendServerCommand( -1, moved ? "print \"Shuffling Teams.\n\"" : "print \"No players shuffled.\n\"" );
+}
+
+/*
+=================
+G_QueueShuffle
+=================
+*/
+void G_QueueShuffle( void ) {
+	if ( !GT_IsTeam( g_gametype.integer ) ) {
+		G_Printf( "Shuffle is only available in team gametypes.\n" );
+		return;
+	}
+	shuffleQueued = qtrue;
+}
+
+/*
+=================
+G_RunShuffle
+
+Switching teams costs a life, so a live round is left to finish first.
+=================
+*/
+void G_RunShuffle( void ) {
+	if ( !shuffleQueued || level.intermissiontime ) {
+		return;
+	}
+	if ( level.roundState == ROUND_ACTIVE ) {
+		return;
+	}
+	shuffleQueued = qfalse;
+	G_ShuffleTeams();
+}
+
+/*
+=================
+G_NumberDuelQueue
+
+Hands out places in line. CalculateRanks has the spectators sorted by how long
+they've waited, which is also the order AddTournamentPlayer picks them in.
+=================
+*/
+void G_NumberDuelQueue( void ) {
+	int			i, place, position;
+	gclient_t	*client;
+
+	place = 0;
+	for ( i = 0; i < level.numConnectedClients; i++ ) {
+		client = &level.clients[ level.sortedClients[i] ];
+		position = 0;
+		if ( g_gametype.integer == GT_TOURNAMENT && client->sess.sessionTeam == TEAM_SPECTATOR
+			&& !client->sess.spectateOnly ) {
+			position = ++place;
+		}
+		if ( client->sess.queuePosition != position ) {
+			client->sess.queuePosition = position;
+			client->sess.queueChanged = qtrue;
+		}
+	}
+}
+
+/*
+=================
+G_RefreshDuelQueue
+
+Sends out changed places. Kept out of CalculateRanks, which runs in the middle
+of connects and team changes.
+=================
+*/
+void G_RefreshDuelQueue( void ) {
+	int		i;
+
+	for ( i = 0; i < level.maxclients; i++ ) {
+		if ( level.clients[i].pers.connected == CON_CONNECTED && level.clients[i].sess.queueChanged ) {
+			level.clients[i].sess.queueChanged = qfalse;
+			ClientUserinfoChanged( i );
+		}
+	}
+}
+
+
+/*
+=======================================================================
+
+  WARMUP, READY-UP AND ROUND STATE
+
+  See docs/devmemos/WARMUP_READYUP.md.
+
+=======================================================================
+*/
+
+/*
+=================
+G_SetWarmupTime
+
+The only place level.warmupTime changes, so clients always hear about it.
+-1 waits for players, 0 is a live match, anything else is when it goes live.
+=================
+*/
+void G_SetWarmupTime( int warmupTime ) {
+	level.warmupTime = warmupTime;
+	trap_SetConfigstring( CS_WARMUP, warmupTime ? va( "%i", warmupTime ) : "" );
+}
+
+/*
+=================
+G_SetRoundState
+
+The only place level.roundState changes. Clients get the round number and, while
+it counts down, when the round starts.
+=================
+*/
+void G_SetRoundState( roundState_t state, int transitionTime ) {
+	level.roundState = state;
+	level.roundTransitionTime = transitionTime;
+	trap_SetConfigstring( CS_MATCH_STATE, va( "\\time\\%i\\round\\%i",
+		state == ROUND_WARMUP ? transitionTime : 0, level.roundNumber ) );
+}
+
+/*
+=================
+G_InWarmup
+
+Whether nothing counts yet: waiting, or counting down to a match or a round.
+=================
+*/
+qboolean G_InWarmup( void ) {
+	if ( level.warmupTime ) {
+		return qtrue;
+	}
+	return ( GT_IsRoundBased( g_gametype.integer )
+		&& ( level.roundState == ROUND_INACTIVE || level.roundState == ROUND_WARMUP ) );
+}
+
+/*
+=================
+G_EnoughPlayers
+=================
+*/
+static qboolean G_EnoughPlayers( void ) {
+	if ( g_gametype.integer == GT_TOURNAMENT ) {
+		return ( level.numPlayingClients == 2 );
+	}
+	if ( GT_IsTeam( g_gametype.integer ) ) {
+		return G_TeamsReadyForMatch( TeamConnectedCount( -1, TEAM_RED ), TeamConnectedCount( -1, TEAM_BLUE ) );
+	}
+	return ( level.numPlayingClients >= 2 );
+}
+
+/*
+=================
+G_ReadyUpBlockedReason
+
+Why nobody can ready up right now, or NULL if they can.
+=================
+*/
+const char *G_ReadyUpBlockedReason( void ) {
+	if ( G_EnoughPlayers() ) {
+		return NULL;
+	}
+	if ( !GT_IsTeam( g_gametype.integer ) ) {
+		return "Cannot ready up until more players are present.";
+	}
+	if ( !TeamConnectedCount( -1, TEAM_RED ) || !TeamConnectedCount( -1, TEAM_BLUE ) ) {
+		return "Players cannot ready up until both teams are present.";
+	}
+	return "Players cannot ready up until both teams are fully present.";
+}
+
+/*
+=================
+G_SetClientReady
+=================
+*/
+void G_SetClientReady( int clientNum, qboolean ready ) {
+	if ( level.clients[clientNum].pers.ready != ready ) {
+		level.clients[clientNum].pers.ready = ready;
+		ClientUserinfoChanged( clientNum );
+	}
+}
+
+/*
+=================
+G_ClearReady
+=================
+*/
+void G_ClearReady( void ) {
+	int		i;
+
+	for ( i = 0; i < level.maxclients; i++ ) {
+		if ( level.clients[i].pers.connected != CON_CONNECTED ) {
+			continue;
+		}
+		G_SetClientReady( i, qfalse );
+		level.clients[i].ps.stats[STAT_CLIENTS_READY] = 0;
+	}
+}
+
+/*
+=================
+G_ReadyEveryone
+
+The allready command.
+=================
+*/
+void G_ReadyEveryone( void ) {
+	int		i;
+
+	if ( level.warmupTime >= 0 ) {
+		G_Printf( "The match has already started.\n" );
+		return;
+	}
+	for ( i = 0; i < level.maxclients; i++ ) {
+		if ( level.clients[i].pers.connected == CON_CONNECTED && level.clients[i].sess.sessionTeam != TEAM_SPECTATOR ) {
+			G_SetClientReady( i, qtrue );
+		}
+	}
+}
+
+/*
+=================
+G_PlayersReady
+
+Whether enough of the players are ready, the way QL counts it: bots are always
+ready, but at least one human has to be too. Unlike QL, bots start by themselves
+on a dedicated server with no human on it, not even one still choosing a team.
+=================
+*/
+static qboolean G_PlayersReady( void ) {
+	int			i, players, humans, ready, readyHumans, mask;
+	gclient_t	*client;
+
+	players = humans = ready = readyHumans = mask = 0;
+	for ( i = 0; i < level.maxclients; i++ ) {
+		client = &level.clients[i];
+		if ( client->pers.connected == CON_DISCONNECTED ) {
+			continue;
+		}
+		if ( !( g_entities[i].r.svFlags & SVF_BOT ) ) {
+			humans++;
+		}
+		if ( client->pers.connected != CON_CONNECTED || client->sess.sessionTeam == TEAM_SPECTATOR ) {
+			continue;
+		}
+		players++;
+		if ( g_entities[i].r.svFlags & SVF_BOT ) {
+			if ( !bot_autoReady.integer && !client->pers.ready ) {
+				continue;
+			}
+		} else {
+			if ( !client->pers.ready ) {
+				continue;
+			}
+			readyHumans++;
+		}
+		ready++;
+		if ( i < 16 ) {
+			mask |= 1 << i;
+		}
+	}
+
+	// the scoreboard marks who is ready
+	for ( i = 0; i < level.maxclients; i++ ) {
+		if ( level.clients[i].pers.connected == CON_CONNECTED ) {
+			level.clients[i].ps.stats[STAT_CLIENTS_READY] = mask;
+		}
+	}
+
+	if ( ( !humans && g_dedicated.integer ) || !g_doWarmup.integer || sv_warmupReadyPercentage.value <= 0 ) {
+		return qtrue;
+	}
+	if ( g_gametype.integer == GT_TOURNAMENT ) {
+		return ( ready == players );
+	}
+	return ( readyHumans && (float)ready / players >= sv_warmupReadyPercentage.value );
+}
+
+/*
+=================
+G_SetReadyUpDeadline
+=================
+*/
+static void G_SetReadyUpDeadline( int deadline ) {
+	if ( level.readyUpDeadline != deadline ) {
+		level.readyUpDeadline = deadline;
+		trap_SetConfigstring( CS_READY_UP, va( "%i", deadline ) );
+	}
+}
+
+/*
+=================
+G_CheckReadyDelay
+
+g_warmupReadyDelay: once one duelist is ready, the other has that many seconds
+before they are sent to spectate (action 1) or readied anyway (action 2).
+=================
+*/
+static void G_CheckReadyDelay( void ) {
+	int			i, unready, ready;
+	gclient_t	*client;
+
+	unready = -1;
+	ready = 0;
+	if ( g_gametype.integer == GT_TOURNAMENT && g_doWarmup.integer && g_warmupReadyDelay.integer > 0
+		&& level.numPlayingClients == 2 ) {
+		for ( i = 0; i < level.maxclients; i++ ) {
+			client = &level.clients[i];
+			if ( client->pers.connected != CON_CONNECTED || client->sess.sessionTeam == TEAM_SPECTATOR ) {
+				continue;
+			}
+			if ( client->pers.ready || ( ( g_entities[i].r.svFlags & SVF_BOT ) && bot_autoReady.integer ) ) {
+				ready++;
+			} else {
+				unready = i;
+			}
+		}
+	}
+
+	if ( ready != 1 || unready < 0 ) {
+		G_SetReadyUpDeadline( 0 );
+		return;
+	}
+	if ( !level.readyUpDeadline ) {
+		G_SetReadyUpDeadline( level.time + g_warmupReadyDelay.integer * 1000 );
+		return;
+	}
+	if ( level.time <= level.readyUpDeadline ) {
+		return;
+	}
+
+	G_SetReadyUpDeadline( 0 );
+	if ( g_warmupReadyDelayAction.integer == 2 ) {
+		G_SetClientReady( unready, qtrue );
+	} else {
+		G_ForceTeam( &g_entities[unready], "s" );
+	}
+}
+
+/*
+=================
+G_WaitForPlayers
+
+Back to waiting, from a countdown or a match that can't go on.
+=================
+*/
+static void G_WaitForPlayers( void ) {
+	qboolean	wasLive = ( level.warmupTime == 0 );
+
+	G_SetWarmupTime( -1 );
+	G_ClearReady();
+	G_ThawWeapons();
+
+	if ( GT_IsRoundBased( g_gametype.integer ) ) {
+		level.roundNumber = 0;
+		G_SetRoundState( ROUND_INACTIVE, 0 );
+		// an abandoned match must not bleed into the next one
+		if ( wasLive ) {
+			Arena_ResetMatchScores();
+		}
+	}
+	G_LogPrintf( "Warmup:\n" );
+}
+
+/*
+=================
+G_ShouldForfeit
+
+Whether a live match has nobody left to play against. Checked once a frame, never
+from inside a team change or a shuffle, where a team can be empty for a moment.
+=================
+*/
+static qboolean G_ShouldForfeit( void ) {
+	if ( level.warmupTime || level.time - level.startTime < 2000 ) {
+		return qfalse;
+	}
+	// a round that hasn't started goes back to waiting instead
+	if ( G_InWarmup() ) {
+		return qfalse;
+	}
+	if ( GT_IsTeam( g_gametype.integer ) ) {
+		return ( TeamCount( -1, TEAM_RED ) < 1 || TeamCount( -1, TEAM_BLUE ) < 1 );
+	}
+	// not numPlayingClients, so somebody still loading counts
+	return ( level.numNonSpectatorClients < 2 );
+}
+
+/*
+=================
+G_Forfeit
+
+Ends the match. Empty teams have forfeited, and so has forfeitTeam if given.
+=================
+*/
+static void G_Forfeit( team_t forfeitTeam ) {
+	int		team;
+
+	if ( GT_IsTeam( g_gametype.integer ) ) {
+		for ( team = TEAM_RED; team <= TEAM_BLUE; team++ ) {
+			if ( team == forfeitTeam || TeamCount( -1, team ) < 1 ) {
+				level.teamScores[team] = SCORE_FORFEIT;
+			}
+		}
+	}
+
+	trap_SendServerCommand( -1, "print \"Game has been forfeited.\n\"" );
+	LogExit( "Players have forfeited." );
+	CalculateRanks();
+}
+
+/*
+=================
+G_ClientForfeit
+
+The forfeit command. In Duel only from behind, in team gametypes only as the last
+player of the losing team.
+=================
+*/
+void G_ClientForfeit( gentity_t *ent ) {
+	int			clientNum = ent - g_entities;
+	team_t		team = ent->client->sess.sessionTeam;
+	const char	*refusal;
+
+	if ( team == TEAM_SPECTATOR || level.intermissiontime || level.intermissionQueued ) {
+		return;
+	}
+
+	refusal = NULL;
+	if ( !g_allowForfeit.integer ) {
+		refusal = "Forfeits are not enabled on this server.";
+	} else if ( level.warmupTime ) {
+		refusal = "Forfeit is not available in warmup.";
+	} else if ( G_InWarmup() ) {
+		refusal = "Forfeit is not available during a round countdown.";
+	} else if ( g_gametype.integer == GT_TOURNAMENT ) {
+		if ( ent->client->ps.persistant[PERS_SCORE] >= level.clients[ level.sortedClients[0] ].ps.persistant[PERS_SCORE] ) {
+			refusal = "Forfeit is only available to the losing player.";
+		}
+	} else if ( !GT_IsTeam( g_gametype.integer ) ) {
+		refusal = "Forfeit is only available in Duel and team gametypes.";
+	} else if ( level.teamScores[team] >= level.teamScores[ team == TEAM_RED ? TEAM_BLUE : TEAM_RED ] ) {
+		refusal = "Forfeit is only available to members of the losing team.";
+	} else if ( TeamCount( -1, team ) > 1 ) {
+		refusal = "Forfeit is only available to the last remaining player on the losing team.";
+	}
+
+	if ( refusal ) {
+		trap_SendServerCommand( clientNum, va( "print \"%s\n\"", refusal ) );
+		return;
+	}
+	if ( g_gametype.integer == GT_TOURNAMENT ) {
+		ent->client->ps.persistant[PERS_SCORE] = SCORE_FORFEIT;
+	}
+	G_Forfeit( team );
+}
+
+/*
+=================
+G_CheckWarmup
+
+Runs every frame: wait for players, wait for them to ready up, count down, go.
+=================
+*/
+void G_CheckWarmup( void ) {
+	qboolean	ready;
+
+	if ( level.intermissiontime || level.intermissionQueued || level.exiting ) {
+		return;
+	}
+
+	if ( G_ShouldForfeit() ) {
+		G_Forfeit( TEAM_FREE );
+		return;
+	}
+
+	if ( level.warmupTime == 0 ) {
+		// barely begun, or between rounds: just wait for someone else
+		if ( ( g_gametype.integer == GT_TOURNAMENT || GT_IsRoundBased( g_gametype.integer ) ) && !G_EnoughPlayers() ) {
+			G_WaitForPlayers();
+		}
+		return;
+	}
+
+	// if the warmup is changed at the console, restart it
+	if ( g_warmup.modificationCount != level.warmupModificationCount ) {
+		level.warmupModificationCount = g_warmup.modificationCount;
+		if ( level.warmupTime > 0 ) {
+			G_SetWarmupTime( level.time + g_warmup.integer * 1000 );
+		}
+	}
+
+	if ( level.warmupTime > 0 ) {
+		if ( !G_EnoughPlayers() ) {
+			G_WaitForPlayers();
+		} else if ( level.time >= level.warmupTime ) {
+			G_WarmupEnd();
+		}
+		return;
+	}
+
+	// keep the ready marks current even when something else is missing
+	ready = G_PlayersReady();
+	G_CheckReadyDelay();
+	if ( !ready || !G_EnoughPlayers() ) {
+		return;
+	}
+	// give a dedicated server's players time to load the map
+	if ( g_dedicated.integer && g_doWarmup.integer && g_gametype.integer != GT_TOURNAMENT
+		&& level.time - level.startTime < g_warmupDelay.integer * 1000 ) {
+		return;
+	}
+
+	G_SetReadyUpDeadline( 0 );
+	if ( g_warmup.integer <= 0 ) {
+		G_WarmupEnd();
+		return;
+	}
+	G_SetWarmupTime( level.time + g_warmup.integer * 1000 );
+	Arena_FreezeSurvivorWeapons();
 }

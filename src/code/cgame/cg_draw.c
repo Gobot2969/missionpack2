@@ -2276,10 +2276,12 @@ CG_DrawSpectator
 */
 static void CG_DrawSpectator( void ) {
 	CG_DrawString( 320, cgs.screenYmax - 40 + 1, "SPECTATOR", colorWhite, BIGCHAR_WIDTH, BIGCHAR_HEIGHT, 0, DS_SHADOW | DS_CENTER | DS_PROPORTIONAL );
-	if ( cgs.gametype == GT_TOURNAMENT ) {
+//	if ( cgs.gametype == GT_TOURNAMENT ) {
+	if ( cgs.gametype == GT_TOURNAMENT && !cgs.clientinfo[ cg.clientNum ].spectateOnly ) { // ~Dimmskii
 		CG_DrawString( 320, cgs.screenYmax - 20 + 1, "waiting to play", colorWhite, BIGCHAR_WIDTH, BIGCHAR_HEIGHT, 0, DS_SHADOW | DS_CENTER | DS_PROPORTIONAL );
 //	} else if ( cgs.gametype >= GT_TEAM ) {
-	} else if ( GT_IsTeam(cgs.gametype) ) { // ~Dimmskii
+//	} else if ( GT_IsTeam(cgs.gametype) ) { // ~Dimmskii
+	} else if ( GT_IsTeam(cgs.gametype) || cgs.gametype == GT_TOURNAMENT ) { // ~Dimmskii
 		CG_DrawString( 320, cgs.screenYmax - 20 + 1, "press ESC and use the JOIN menu to play", colorWhite, BIGCHAR_WIDTH, BIGCHAR_HEIGHT, 0, DS_SHADOW | DS_CENTER | DS_PROPORTIONAL );
 	}
 }
@@ -2379,7 +2381,8 @@ static qboolean CG_DrawScoreboard( void ) {
 	}
 
 	// don't draw scoreboard during death while warmup up
-	if ( cg.warmup && !cg.showScores ) {
+//	if ( cg.warmup && !cg.showScores ) {
+	if ( ( cg.warmup || cg.roundWarmup ) && !cg.showScores ) { // ~Dimmskii
 		return qfalse;
 	}
 
@@ -2561,6 +2564,95 @@ static void CG_DrawProxWarning( void ) {
 //#endif
 
 
+// ~Dimmskii
+/*
+=================
+CG_ReadyKeyName
+=================
+*/
+static const char *CG_ReadyKeyName( void ) {
+	int		key = trap_Key_GetKey( "readyup" );
+
+	if ( key >= K_F1 && key <= K_F12 ) {
+		return va( "F%i", key - K_F1 + 1 );
+	}
+	if ( key > ' ' && key < 127 ) {
+		return va( "%c", toupper( key ) );
+	}
+	return NULL;
+}
+
+
+/*
+=================
+CG_DrawWaiting
+
+What the match is waiting for, worded like QL.
+=================
+*/
+static void CG_DrawWaiting( void ) {
+	char			line1[64], line2[64];
+	const char		*s, *key;
+	clientInfo_t	*ci;
+	int				counts[TEAM_NUM_TEAMS];
+	int				i, minimum, missing, seconds;
+	qboolean		enough;
+
+	memset( counts, 0, sizeof( counts ) );
+	for ( i = 0 ; i < cgs.maxclients ; i++ ) {
+		if ( cgs.clientinfo[i].infoValid ) {
+			counts[ cgs.clientinfo[i].team ]++;
+		}
+	}
+
+	Q_strncpyz( line1, "The match will begin", sizeof( line1 ) );
+	Q_strncpyz( line2, "when more players are ready.", sizeof( line2 ) );
+	enough = qtrue;
+
+	if ( GT_IsTeam( cgs.gametype ) ) {
+		minimum = cgs.teamSizeMin > 1 ? cgs.teamSizeMin : 1;
+		if ( counts[TEAM_RED] < minimum && counts[TEAM_BLUE] < minimum ) {
+			enough = qfalse;
+			Q_strncpyz( line1, "Waiting for more players.", sizeof( line1 ) );
+			Com_sprintf( line2, sizeof( line2 ), "The match requires %i player%s per team.", minimum, minimum == 1 ? "" : "s" );
+		} else if ( counts[TEAM_RED] < minimum || counts[TEAM_BLUE] < minimum ) {
+			enough = qfalse;
+			i = ( counts[TEAM_RED] < minimum ) ? TEAM_RED : TEAM_BLUE;
+			missing = minimum - counts[i];
+			Com_sprintf( line1, sizeof( line1 ), "Waiting for %i more player%s", missing, missing == 1 ? "" : "s" );
+			Com_sprintf( line2, sizeof( line2 ), "to join the %s Team.", i == TEAM_RED ? "Red" : "Blue" );
+		} else if ( cgs.teamForceBalance && abs( counts[TEAM_RED] - counts[TEAM_BLUE] ) > 1 ) {
+			enough = qfalse;
+			Q_strncpyz( line1, "The teams must be balanced", sizeof( line1 ) );
+			Q_strncpyz( line2, "before the match can begin.", sizeof( line2 ) );
+		}
+	} else if ( counts[TEAM_FREE] < 2 ) {
+		enough = qfalse;
+		Q_strncpyz( line2, "when more players join.", sizeof( line2 ) );
+	} else if ( cgs.readyUpDeadline > cg.time ) {
+		seconds = ( cgs.readyUpDeadline - cg.time + 999 ) / 1000;
+		Q_strncpyz( line1, "Players must ready", sizeof( line1 ) );
+		Com_sprintf( line2, sizeof( line2 ), "within %i second%s.", seconds, seconds == 1 ? "" : "s" );
+	}
+
+	CG_Text_Paint( 320 - CG_Text_Width( line1, 0.35f, 0 ) / 2, 88, 0.35f, colorWhite, line1, 0, 0, ITEM_TEXTSTYLE_SHADOWED );
+	CG_Text_Paint( 320 - CG_Text_Width( line2, 0.35f, 0 ) / 2, 108, 0.35f, colorWhite, line2, 0, 0, ITEM_TEXTSTYLE_SHADOWED );
+
+	ci = &cgs.clientinfo[ cg.clientNum ];
+	if ( !enough || ci->team == TEAM_SPECTATOR || cg.demoPlayback ) {
+		return;
+	}
+	key = CG_ReadyKeyName();
+	if ( key ) {
+		s = va( "Press %s to %s yourself", key, ci->ready ? "unready" : "ready" );
+	} else {
+		s = va( "Use \\readyup to %s yourself", ci->ready ? "unready" : "ready" );
+	}
+	CG_Text_Paint( 320 - CG_Text_Width( s, 0.25f, 0 ) / 2, 124, 0.25f, colorWhite, s, 0, 0, ITEM_TEXTSTYLE_SHADOWED );
+}
+// END Dimmskii
+
+
 /*
 =================
 CG_DrawWarmup
@@ -2576,15 +2668,25 @@ static void CG_DrawWarmup( void ) {
 	int			cw;
 	const char	*s;
 
-	if ( !cg.warmup ) {
+//	if ( !cg.warmup ) {
+	if ( !cg.warmup && !cg.roundWarmup ) { // ~Dimmskii
 		return;
 	}
 
 	if ( cg.warmup < 0 ) {
-		CG_DrawString( 320,24, "Waiting for players", colorWhite, BIGCHAR_WIDTH, BIGCHAR_HEIGHT, 0,
-			DS_PROPORTIONAL | DS_CENTER | DS_SHADOW );
+//		CG_DrawString( 320,24, "Waiting for players", colorWhite, BIGCHAR_WIDTH, BIGCHAR_HEIGHT, 0,
+//			DS_PROPORTIONAL | DS_CENTER | DS_SHADOW );
+		CG_DrawWaiting(); // ~Dimmskii
 		return;
 	}
+
+// ~Dimmskii
+	if ( !cg.warmup ) {
+		s = "Round Begins in";
+		w = CG_Text_Width(s, 0.6f, 0);
+		CG_Text_Paint(320 - w / 2, 90, 0.6f, colorWhite, s, 0, 0, ITEM_TEXTSTYLE_SHADOWEDMORE);
+	} else
+// END Dimmskii
 
 	if ( cgs.gametype == GT_TOURNAMENT ) {
 		// find the two active players
@@ -2666,7 +2768,8 @@ static void CG_DrawWarmup( void ) {
 	if ( cg.warmupCount <= 0 )
 		return;
 
-	s = va( "Starts in: %i", cg.warmupCount );
+//	s = va( "Starts in: %i", cg.warmupCount );
+	s = va( cg.warmup ? "Starts in: %i" : "%i", cg.warmupCount ); // ~Dimmskii
 
 	switch ( cg.warmupCount ) {
 	case 1:
@@ -2934,20 +3037,29 @@ static void CG_CalculatePing( void ) {
 static void CG_WarmupEvents( void ) {
 
 	int	count;
+	int	*warmup; // ~Dimmskii
 
-	if ( !cg.warmup )
+//	if ( !cg.warmup )
+//		return;
+// ~Dimmskii - the match countdown, or else the round's
+	warmup = cg.warmup ? &cg.warmup : &cg.roundWarmup;
+	if ( !*warmup )
 		return;
+// END Dimmskii
 
 	if ( cg.warmup < 0 ) {
 		cg.warmupCount = -1;
 		return;
 	}
 
-	if ( cg.warmup < cg.time ) {
-		cg.warmup = 0;
+//	if ( cg.warmup < cg.time ) {
+//		cg.warmup = 0;
+	if ( *warmup < cg.time ) { // ~Dimmskii
+		*warmup = 0; // ~Dimmskii
 		count = 0;
 	} else {
-		count = ( cg.warmup - cg.time + 999 ) / 1000;
+//		count = ( cg.warmup - cg.time + 999 ) / 1000;
+		count = ( *warmup - cg.time + 999 ) / 1000; // ~Dimmskii
 	}
 
 	if ( cg.warmupCount == -2 && cg.demoPlayback ) {
@@ -2963,6 +3075,11 @@ static void CG_WarmupEvents( void ) {
 
 	switch ( count ) {
 		case 0:
+// ~Dimmskii - round-based matches still have the round countdown to come
+			if ( warmup == &cg.warmup && GT_IsRoundBased( cgs.gametype ) ) {
+				break;
+			}
+// END Dimmskii
 			if ( cg.warmupFightSound <= cg.time ) {
 				trap_S_StartLocalSound( cgs.media.countFightSound, CHAN_ANNOUNCER );
 				cg.warmupFightSound = cg.time + 750;

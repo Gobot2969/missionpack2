@@ -12,6 +12,10 @@ covers.
 
 Confirmed on a live dedicated server with traces, not just by reading code.
 
+**Out of date since rounds got their own state** - `G_WarmupEnd` now runs once per
+match, and `Arena_StartRound` restarts `level.startTime`. See "What was built" in
+`WARMUP_READYUP.md`.
+
 - **`G_WarmupEnd` runs at the end of EVERY round's warmup**, not once per
   match. `Arena_BeginRound` sets `warmupTime` positive, the countdown expires,
   and `CheckTournament` calls `G_WarmupEnd`. Any per-match assumption there is
@@ -107,7 +111,10 @@ and can lag between scoreboard refreshes.
 Both disappear once the server publishes round wins directly in those
 configstrings - again the QL pers-stat work. Until then, keep them in sync.
 
-## 7. Wipe leftover world state between rounds
+## 7. Wipe leftover world state between rounds - DONE
+
+`Arena_BeginRound` calls `G_ResetMapEntities` now. What follows is the original
+note.
 
 Narrower than it first looks - most of the sweep already exists. `G_WarmupEnd`'s
 entity loop (`g_main.c:2141-2193`) runs for arena too and already frees every

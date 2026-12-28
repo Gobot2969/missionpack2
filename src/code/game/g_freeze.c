@@ -605,7 +605,7 @@ void G_FreezeCheckTeamWipe( void ) {
 	if ( !GT_IsTeam( g_gametype.integer ) || GT_IsRoundBased( g_gametype.integer ) ) {
 		return;
 	}
-	if ( level.intermissiontime || level.intermissionQueued || level.warmupTime ) {
+	if ( level.intermissiontime || level.intermissionQueued || G_InWarmup() ) {
 		return;
 	}
 

@@ -768,17 +768,19 @@ qboolean ClientUserinfoChanged( int clientNum ) {
 //			client->pers.maxHealth, client->sess.wins, client->sess.losses,
 //			Info_ValueForKey( userinfo, "skill" ), teamTask, teamLeader );
 		// ~Dimmskii -- relay the part colors and hex effect colors too
-		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\mh\\%s\\mu\\%s\\ml\\%s\\e1\\%s\\e2\\%s\\hc\\%i\\w\\%i\\l\\%i\\skill\\%s\\tt\\%d\\tl\\%d",
+		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\mh\\%s\\mu\\%s\\ml\\%s\\e1\\%s\\e2\\%s\\hc\\%i\\w\\%i\\l\\%i\\skill\\%s\\tt\\%d\\tl\\%d\\so\\%i\\pq\\%i\\rp\\%i",
 			client->pers.netname, client->sess.sessionTeam, model, headModel, c1, c2, mh, mu, ml, e1, e2,
 			client->pers.maxHealth, client->sess.wins, client->sess.losses,
-			Info_ValueForKey( userinfo, "skill" ), teamTask, teamLeader );
+			Info_ValueForKey( userinfo, "skill" ), teamTask, teamLeader,
+			client->sess.spectateOnly, client->sess.queuePosition, client->pers.ready );
 	} else {
 //		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\tt\\%d\\tl\\%d",
 //			client->pers.netname, client->sess.sessionTeam, model, headModel, c1, c2,
 //			client->pers.maxHealth, client->sess.wins, client->sess.losses, teamTask, teamLeader );
-		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\mh\\%s\\mu\\%s\\ml\\%s\\e1\\%s\\e2\\%s\\hc\\%i\\w\\%i\\l\\%i\\tt\\%d\\tl\\%d",
+		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\mh\\%s\\mu\\%s\\ml\\%s\\e1\\%s\\e2\\%s\\hc\\%i\\w\\%i\\l\\%i\\tt\\%d\\tl\\%d\\so\\%i\\pq\\%i\\rp\\%i",
 			client->pers.netname, client->sess.sessionTeam, model, headModel, c1, c2, mh, mu, ml, e1, e2,
-			client->pers.maxHealth, client->sess.wins, client->sess.losses, teamTask, teamLeader );
+			client->pers.maxHealth, client->sess.wins, client->sess.losses, teamTask, teamLeader,
+			client->sess.spectateOnly, client->sess.queuePosition, client->pers.ready );
 		// END Dimmskii
 	}
 
@@ -1113,7 +1115,7 @@ void ClientSpawn(gentity_t *ent) {
 // ~DIMMSKII
 	if ( GT_IsArenaGame(g_gametype.integer) ) {
 		classname = "bodyque";
-		isSpectator = client->sess.sessionTeam == TEAM_SPECTATOR && !level.warmupTime;
+		isSpectator = client->sess.sessionTeam == TEAM_SPECTATOR && !G_InWarmup();
 	} else {
 		classname = "player";
 		isSpectator = client->sess.sessionTeam == TEAM_SPECTATOR;
@@ -1304,15 +1306,9 @@ void ClientSpawn(gentity_t *ent) {
 	client->ps.ammo[WP_GAUNTLET] = -1;				
 	client->ps.ammo[WP_GRAPPLING_HOOK] = -1;
 
-	// Disable shooting upon respawn in Arena or FT gamemodes if there is warmup time (  re-enabled on G_WarmupEnd in g_main.c  )
-	if ( GT_IsRoundBased(g_gametype.integer) ) {
-		// level.warmupTime, not just the cvar: only G_WarmupEnd and Arena_ThawWeapons
-		// ever clear this flag, so a mid-round respawn (FT environmental recovery)
-		// used to stay disarmed for the rest of the round. ~Dimmskii
-//		if (!isSpectator && g_warmup.integer > 0) {
-		if (!isSpectator && g_warmup.integer > 0 && level.warmupTime != 0) {
-			client->ps.pm_flags |= PMF_NOSHOOT;
-		}
+	// Nobody shoots during a countdown. G_ThawWeapons lifts it again.
+	if ( !isSpectator && ( level.warmupTime > 0 || level.roundState == ROUND_WARMUP ) ) {
+		client->ps.pm_flags |= PMF_NOSHOOT;
 	}
 	
 	// health will count down towards max_health
@@ -1389,7 +1385,7 @@ void ClientSpawn(gentity_t *ent) {
 
 	// Set the entity/client hp, etc back to zero (kill again) if spawned mid-round in a round-based game
 	if ( GT_IsRoundBased(g_gametype.integer) ) {
-		if (!level.warmupTime && !level.intermissiontime && client->sess.sessionTeam != TEAM_SPECTATOR) {
+		if (!G_InWarmup() && !level.intermissiontime && client->sess.sessionTeam != TEAM_SPECTATOR) {
 			ent->health = -500;
 			client->ps.stats[STAT_HEALTH] = -500;
 			client->ps.stats[STAT_ARMOR] = -500;
@@ -1420,7 +1416,7 @@ void ClientSpawn(gentity_t *ent) {
 // ~Dimmskii
 	// find someone to follow for mid-round spawns in round-based games
 	if ( GT_IsRoundBased(g_gametype.integer)
-		&& !level.warmupTime
+		&& !G_InWarmup()
 		&& client->sess.sessionTeam != TEAM_SPECTATOR
 		&& client->sess.spectatorState == SPECTATOR_FOLLOW ) {
 		Cmd_FollowCycle_f( ent, 1 );
@@ -1507,13 +1503,14 @@ void ClientDisconnect( int clientNum ) {
 
 	G_LogPrintf( "ClientDisconnect: %i\n", clientNum );
 
-	// if we are playing in tourney mode and losing, give a win to the other player
-	if ( (g_gametype.integer == GT_TOURNAMENT )
-		&& !level.intermissiontime
-		&& !level.warmupTime && level.sortedClients[1] == clientNum ) {
-		level.clients[ level.sortedClients[0] ].sess.wins++;
-		ClientUserinfoChanged( level.sortedClients[0] );
-	}
+// ~Dimmskii - the forfeit gives out the win now
+//	// if we are playing in tourney mode and losing, give a win to the other player
+//	if ( (g_gametype.integer == GT_TOURNAMENT )
+//		&& !level.intermissiontime
+//		&& !level.warmupTime && level.sortedClients[1] == clientNum ) {
+//		level.clients[ level.sortedClients[0] ].sess.wins++;
+//		ClientUserinfoChanged( level.sortedClients[0] );
+//	}
 
 	trap_UnlinkEntity( ent );
 	ent->s.modelindex = 0;

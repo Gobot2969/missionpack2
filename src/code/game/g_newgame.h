@@ -30,7 +30,6 @@ void 		Arena_CheckRules(void);
 void 		Arena_ForceRespawnDead(void);
 void 		Arena_FreezeSurvivorWeapons(void);
 void 		Arena_ResetMatchScores(void);
-void 		Arena_ThawWeapons(void);
 
 qboolean	Arena_MatchDecided(void);
 
@@ -55,3 +54,31 @@ qboolean	G_FreezeResetClientsForRound( void );
 void		G_FreezeCheckTeamWipe( void );
 
 int getHealthSoftLimit( void );
+
+
+// TEAM LIMITS, SHUFFLE AND DUEL QUEUE
+
+qboolean	G_TeamIsFull( team_t team, int ignoreClientNum );
+qboolean	G_ArenaIsFull( void );
+qboolean	G_PlacesPlayers( void );
+void		G_LockTeams( qboolean lock );
+qboolean	G_TeamsReadyForMatch( int red, int blue );
+qboolean	G_ValidTeamsizeVote( int clientNum, const char *arg );
+void		G_QueueShuffle( void );
+void		G_RunShuffle( void );
+void		G_NumberDuelQueue( void );
+void		G_RefreshDuelQueue( void );
+
+
+// WARMUP, READY-UP AND ROUND STATE
+
+void		G_SetWarmupTime( int warmupTime );
+void		G_SetRoundState( roundState_t state, int transitionTime );
+qboolean	G_InWarmup( void );
+void		G_ThawWeapons( void );
+const char	*G_ReadyUpBlockedReason( void );
+void		G_SetClientReady( int clientNum, qboolean ready );
+void		G_ClearReady( void );
+void		G_ReadyEveryone( void );
+void		G_CheckWarmup( void );
+void		G_ClientForfeit( gentity_t *ent );

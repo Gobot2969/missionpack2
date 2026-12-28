@@ -199,6 +199,8 @@ void CG_ParseServerinfo( void ) {
 // ~Dimmskii
 	cgs.roundlimit = atoi( Info_ValueForKey( info, "roundlimit" ) );
 	cgs.roundtimelimit = atoi( Info_ValueForKey( info, "roundtimelimit" ) );
+	cgs.teamSizeMin = atoi( Info_ValueForKey( info, "g_teamSizeMin" ) );
+	cgs.teamForceBalance = ( atoi( Info_ValueForKey( info, "g_teamForceBalance" ) ) != 0 );
 	cgs.g_teamVisibility = atoi( Info_ValueForKey( info, "g_teamVisibility" ) );
 	cgs.g_itemVisibility = atoi( Info_ValueForKey( info, "g_itemVisibility" ) );
 	cgs.g_itemTimers = atoi( Info_ValueForKey( info, "g_itemTimers" ) );
@@ -298,6 +300,31 @@ static void CG_ParseWarmup( void ) {
 }
 
 
+// ~Dimmskii
+/*
+================
+CG_ParseMatchState
+
+Round number, and when the round starts while it is counting down.
+================
+*/
+static void CG_ParseMatchState( void ) {
+	const char	*info;
+
+	info = CG_ConfigString( CS_MATCH_STATE );
+	cgs.roundNumber = atoi( Info_ValueForKey( info, "round" ) );
+	cg.roundWarmup = atoi( Info_ValueForKey( info, "time" ) );
+	cg.warmupCount = -1;
+
+	// the match countdown has just announced round 1
+	if ( cg.roundWarmup > cg.time && cgs.roundNumber > 1 ) {
+		trap_S_StartLocalSound( cgs.gametype == GT_ARENA ? cgs.media.countPrepareSound
+			: cgs.media.countPrepareTeamSound, CHAN_ANNOUNCER );
+	}
+}
+// END Dimmskii
+
+
 // ~Dimmskii - client parsers for the QL-shaped gameplay-cvar configstrings.
 // Scope A: no struct cache - re-materialize values straight into the mirror
 // cvars (weapon_reload_*, which bg_pmove reads) and cgs.* fields. Called both
@@ -370,6 +397,24 @@ static void CG_ParseServerSettingsConfigString( void ) {
 }
 // END Dimmskii
 
+// ~Dimmskii
+/*
+================
+CG_HideForfeitScores
+
+The HUDs already know to draw a missing score as blank.
+================
+*/
+static void CG_HideForfeitScores( void ) {
+	if ( cgs.scores1 == SCORE_FORFEIT ) {
+		cgs.scores1 = SCORE_NOT_PRESENT;
+	}
+	if ( cgs.scores2 == SCORE_FORFEIT ) {
+		cgs.scores2 = SCORE_NOT_PRESENT;
+	}
+}
+// END Dimmskii
+
 /*
 ================
 CG_SetConfigValues
@@ -382,6 +427,7 @@ void CG_SetConfigValues( void ) {
 
 	cgs.scores1 = atoi( CG_ConfigString( CS_SCORES1 ) );
 	cgs.scores2 = atoi( CG_ConfigString( CS_SCORES2 ) );
+	CG_HideForfeitScores(); // ~Dimmskii
 	cgs.levelStartTime = atoi( CG_ConfigString( CS_LEVEL_START_TIME ) );
 	if( cgs.gametype == GT_CTF ) {
 		s = CG_ConfigString( CS_FLAGSTATUS );
@@ -395,6 +441,12 @@ void CG_SetConfigValues( void ) {
 	}
 //#endif
 	CG_ParseWarmup();
+// ~Dimmskii
+	if ( GT_IsRoundBased( cgs.gametype ) ) {
+		CG_ParseMatchState();
+	}
+	cgs.readyUpDeadline = atoi( CG_ConfigString( CS_READY_UP ) );
+// END Dimmskii
 	// ~Dimmskii - seed initial gameplay-cvar values from their configstrings
 	// (the gamestate CS batch on connect isn't dispatched through
 	// CG_ConfigStringModified, so parse them once here).
@@ -475,12 +527,16 @@ static void CG_ConfigStringModified( void ) {
 		CG_ParseWarmup();
 	} else if ( num == CS_SCORES1 ) {
 		cgs.scores1 = atoi( str );
+		CG_HideForfeitScores(); // ~Dimmskii
 	} else if ( num == CS_SCORES2 ) {
 		cgs.scores2 = atoi( str );
+		CG_HideForfeitScores(); // ~Dimmskii
 	} else if ( num == CS_LEVEL_START_TIME ) {
 		cgs.levelStartTime = atoi( str );
-	} else if ( num == CS_ROUND_NUMBER ) { // ~Dimmskii
-		cgs.roundNumber = atoi( str );
+	} else if ( num == CS_MATCH_STATE ) { // ~Dimmskii
+		CG_ParseMatchState();
+	} else if ( num == CS_READY_UP ) { // ~Dimmskii
+		cgs.readyUpDeadline = atoi( str );
 	} else if ( num == CS_VOTE_TIME ) {
 		cgs.voteTime = atoi( str );
 		cgs.voteModified = qtrue;

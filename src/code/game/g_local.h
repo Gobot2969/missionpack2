@@ -211,6 +211,15 @@ typedef struct {
 #define	FOLLOW_ACTIVE1	-1
 #define	FOLLOW_ACTIVE2	-2
 
+// ~Dimmskii
+typedef enum {
+	ROUND_INACTIVE,		// no match on, or not a round-based gametype
+	ROUND_WARMUP,		// counting down to the round
+	ROUND_ACTIVE,
+	ROUND_COMPLETE		// decided, waiting for the next one
+} roundState_t;
+// END Dimmskii
+
 // client data that stays across multiple levels or tournament restarts
 // this is achieved by writing all the data to cvar strings at game shutdown
 // time and reading them back at connection time.  Anything added here
@@ -222,6 +231,11 @@ typedef struct {
 	int			spectatorClient;	// for chasecam and follow mode
 	int			wins, losses;		// tournament stats
 	qboolean	teamLeader;			// true when this client is a team leader
+// ~Dimmskii - QL duel queue
+	qboolean	spectateOnly;		// not waiting for a turn to play
+	int			queuePosition;		// place in line, 0 for none
+	qboolean	queueChanged;		// not saved; the new place still has to go out
+// END Dimmskii
 } clientSession_t;
 
 //
@@ -239,6 +253,7 @@ typedef struct {
 	char		netname[MAX_NETNAME];
 	int			maxHealth;			// for handicapping
 	int			enterTime;			// level.time the client entered the game
+	qboolean	ready;				// ~Dimmskii - readied up for the match
 	playerTeamState_t teamState;	// status in teamplay games
 	int			voteCount;			// to prevent people from constantly calling votes
 	int			teamVoteCount;		// to prevent people from constantly calling votes
@@ -462,8 +477,12 @@ typedef struct {
 	int			exitTime;
 	
 // ~DIMMSKII
-	int			arenaRoundQueued;		// Same as intermission time for ARENA_ROUND_DELAY_TIME (see g_team.c)
-	int			roundNumber;			// current round for round-based gametypes; set to 1 in G_WarmupEnd, incremented in Arena_BeginRound. Broadcast via CS_ROUND_NUMBER for CG_ROUND.
+	roundState_t	roundState;			// only G_SetRoundState changes this
+	int			roundTransitionTime;	// when the state is due to change, 0 if nothing is scheduled
+	int			roundNumber;			// counted up by Arena_BeginRound, 0 while no match is on
+	int			readyUpDeadline;		// for the last duelist, see G_CheckReadyDelay
+	qboolean	teamLocked[TEAM_NUM_TEAMS];	// by the lock command, until the map changes
+	qboolean	exiting;				// ExitLevel has run, the next map is on its way
 	qboolean	freezeTeamWipeScored[TEAM_NUM_TEAMS];	// latch so a full-team freeze scores once, not once per frame, when g_freezeTeamWipeRespawn leaves the team frozen
 // END ~DIMMSKII
 	
@@ -512,6 +531,12 @@ void Cmd_Score_f (gentity_t *ent);
 void StopFollowing( gentity_t *ent, qboolean release );
 void BroadcastTeamChange( gclient_t *client, team_t oldTeam );
 qboolean SetTeam( gentity_t *ent, const char *s );
+// ~Dimmskii
+qboolean G_ForceTeam( gentity_t *ent, const char *s );
+void G_RequeueClient( gentity_t *ent );
+void G_ResetMapEntities( void );
+void G_WarmupEnd( void );
+// END Dimmskii
 void Cmd_FollowCycle_f( gentity_t *ent, int dir );
 void G_RevertVote( gclient_t *client );
 

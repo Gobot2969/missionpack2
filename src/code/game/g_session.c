@@ -24,14 +24,17 @@ void G_WriteClientSessionData( gclient_t *client ) {
 	const char	*s;
 	const char	*var;
 
-	s = va("%i %i %i %i %i %i %i", 
+//	s = va("%i %i %i %i %i %i %i", 
+	s = va("%i %i %i %i %i %i %i %i", // ~Dimmskii
 		client->sess.sessionTeam,
 		client->sess.spectatorTime,
 		client->sess.spectatorState,
 		client->sess.spectatorClient,
 		client->sess.wins,
 		client->sess.losses,
-		client->sess.teamLeader
+//		client->sess.teamLeader
+		client->sess.teamLeader, // ~Dimmskii
+		client->sess.spectateOnly // ~Dimmskii
 		);
 
 	var = va( "session%i", client - level.clients );
@@ -53,23 +56,28 @@ void G_ReadClientSessionData( gclient_t *client ) {
 	int teamLeader;
 	int spectatorState;
 	int sessionTeam;
+	int spectateOnly = 0; // ~Dimmskii
 
 	var = va( "session%i", client - level.clients );
 	trap_Cvar_VariableStringBuffer( var, s, sizeof(s) );
 
-	Q_sscanf( s, "%i %i %i %i %i %i %i",
+//	Q_sscanf( s, "%i %i %i %i %i %i %i",
+	Q_sscanf( s, "%i %i %i %i %i %i %i %i", // ~Dimmskii
 		&sessionTeam,
 		&client->sess.spectatorTime,
 		&spectatorState,
 		&client->sess.spectatorClient,
 		&client->sess.wins,
 		&client->sess.losses,
-		&teamLeader
+//		&teamLeader
+		&teamLeader, // ~Dimmskii
+		&spectateOnly // ~Dimmskii
 		);
 
 	client->sess.sessionTeam = (team_t)sessionTeam;
 	client->sess.spectatorState = (spectatorState_t)spectatorState;
 	client->sess.teamLeader = (qboolean)teamLeader;
+	client->sess.spectateOnly = (qboolean)spectateOnly; // ~Dimmskii
 
 	if ( (unsigned)client->sess.sessionTeam >= TEAM_NUM_TEAMS ) {
 		client->sess.sessionTeam = TEAM_SPECTATOR;
@@ -102,6 +110,7 @@ void G_InitSessionData( gclient_t *client, const char *team, qboolean isBot ) {
 	clientSession_t	*sess;
 	
 	sess = &client->sess;
+	sess->spectateOnly = qfalse; // ~Dimmskii
 
 	// initial team determination
 //	if ( g_gametype.integer >= GT_TEAM )
@@ -128,11 +137,17 @@ void G_InitSessionData( gclient_t *client, const char *team, qboolean isBot ) {
 					}
 				}
 			}
+// ~Dimmskii
+			if ( G_TeamIsFull( sess->sessionTeam, -1 ) || ( !isBot && level.teamLocked[ sess->sessionTeam ] ) ) {
+				sess->sessionTeam = TEAM_SPECTATOR;
+			}
+// END Dimmskii
 		}
 	} else {
 		if ( team[0] == 's' || team[0] == 'S' ) {
 			// a willing spectator, not a waiting-in-line
 			sess->sessionTeam = TEAM_SPECTATOR;
+			sess->spectateOnly = qtrue; // ~Dimmskii
 		} else {
 			switch ( g_gametype.integer ) {
 			default:
@@ -146,6 +161,11 @@ void G_InitSessionData( gclient_t *client, const char *team, qboolean isBot ) {
 					else
 						sess->sessionTeam = TEAM_SPECTATOR;
 				}
+// ~Dimmskii
+				if ( G_ArenaIsFull() ) {
+					sess->sessionTeam = TEAM_SPECTATOR;
+				}
+// END Dimmskii
 				break;
 			case GT_TOURNAMENT:
 				// if the game is full, go into a waiting mode
@@ -157,6 +177,11 @@ void G_InitSessionData( gclient_t *client, const char *team, qboolean isBot ) {
 					else
 						sess->sessionTeam = TEAM_SPECTATOR;
 				}
+// ~Dimmskii - without auto-join nobody waits in line until they ask to
+				if ( !(g_autoJoin.integer & 1) && !isBot ) {
+					sess->spectateOnly = qtrue;
+				}
+// END Dimmskii
 				break;
 			}
 		}

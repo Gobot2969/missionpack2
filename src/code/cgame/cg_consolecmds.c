@@ -612,6 +612,12 @@ void CG_InitConsoleCommands( void ) {
 	trap_AddCommand ("addbot");
 	trap_AddCommand ("setviewpos");
 	trap_AddCommand ("callvote");
+// ~Dimmskii
+	trap_AddCommand ("readyup");
+	trap_AddCommand ("ready");
+	trap_AddCommand ("notready");
+	trap_AddCommand ("forfeit");
+// END Dimmskii
 	trap_AddCommand ("vote");
 	trap_AddCommand ("callteamvote");
 	trap_AddCommand ("teamvote");

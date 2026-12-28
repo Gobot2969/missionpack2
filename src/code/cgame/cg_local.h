@@ -353,6 +353,11 @@ typedef struct {
 
 	int				handicap;
 	int				wins, losses;	// in tourney mode
+// ~Dimmskii - QL duel queue
+	qboolean		spectateOnly;	// not waiting for a turn to play
+	int				queuePosition;	// place in line, 0 for none
+	qboolean		ready;			// readied up for the match
+// END Dimmskii
 
 	int				teamTask;		// task in teamplay (offence/defence)
 	qboolean		teamLeader;		// true when this is a team leader
@@ -644,6 +649,7 @@ typedef struct {
 	// warmup countdown
 	int			warmup;
 	int			warmupCount;
+	int			roundWarmup;		// ~Dimmskii - when the round being counted down to starts, or 0
 	int			warmupFightSound;	// last time "Fight!" sound was played
 
 	//==========================
@@ -1109,7 +1115,10 @@ typedef struct {
 // ~Dimmskii
 	int				roundlimit;
 	int				roundtimelimit;		// serverinfo "roundtimelimit" (g_roundtimelimit), for CG_ROUNDTIMER
-	int				roundNumber;		// CS_ROUND_NUMBER, for CG_ROUND
+	int				roundNumber;		// CS_MATCH_STATE, for CG_ROUND
+	int				teamSizeMin;		// serverinfo, for the waiting messages
+	qboolean		teamForceBalance;	// serverinfo
+	int				readyUpDeadline;	// CS_READY_UP
 	int				g_teamVisibility;
 	int				g_itemVisibility;	// TODO: break up into perhaps g_flagVisibility, g_powerupVisibility, etc.
 	int				g_itemTimers;

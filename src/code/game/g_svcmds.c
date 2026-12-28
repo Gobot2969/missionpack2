@@ -417,7 +417,8 @@ void	Svcmd_ForceTeam_f( void ) {
 
 	// set the team
 	trap_Argv( 2, str, sizeof( str ) );
-	SetTeam( &g_entities[cl - level.clients], str );
+//	SetTeam( &g_entities[cl - level.clients], str );
+	G_ForceTeam( &g_entities[cl - level.clients], str ); // ~Dimmskii
 }
 
 
@@ -501,6 +502,28 @@ qboolean	ConsoleCommand( void ) {
 		trap_SendConsoleCommand( EXEC_NOW, "g_banIPs\n" );
 		return qtrue;
 	}
+
+// ~Dimmskii
+	if (Q_stricmp (cmd, "lock") == 0) {
+		G_LockTeams( qtrue );
+		return qtrue;
+	}
+
+	if (Q_stricmp (cmd, "unlock") == 0) {
+		G_LockTeams( qfalse );
+		return qtrue;
+	}
+
+	if (Q_stricmp (cmd, "allready") == 0) {
+		G_ReadyEveryone();
+		return qtrue;
+	}
+
+	if (Q_stricmp (cmd, "shuffle") == 0) {
+		G_QueueShuffle();
+		return qtrue;
+	}
+// END Dimmskii
 
 	if (Q_stricmp (cmd, "rotate") == 0) {
 		Svcmd_Rotate_f();

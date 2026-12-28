@@ -637,16 +637,18 @@ void SP_worldspawn( void ) {
 	// see if we want a warmup time
 	if ( /*g_restarted.integer ||*/ g_gametype.integer == GT_SINGLE_PLAYER ) {
 		//trap_Cvar_Set( "g_restarted", "0" );
-		level.warmupTime = 0;
-		trap_SetConfigstring( CS_WARMUP, "" );
+//		level.warmupTime = 0;
+//		trap_SetConfigstring( CS_WARMUP, "" );
+		G_SetWarmupTime( 0 ); // ~Dimmskii
 	} else {
-		// assume that g_doWarmup is always 1
-		level.warmupTime = -1;
-		if ( g_warmup.integer > 0 ) {
-			trap_SetConfigstring( CS_WARMUP, va( "%i", level.warmupTime ) );
-		} else {
-			trap_SetConfigstring( CS_WARMUP, "" );
-		}
+//		// assume that g_doWarmup is always 1
+//		level.warmupTime = -1;
+//		if ( g_warmup.integer > 0 ) {
+//			trap_SetConfigstring( CS_WARMUP, va( "%i", level.warmupTime ) );
+//		} else {
+//			trap_SetConfigstring( CS_WARMUP, "" );
+//		}
+		G_SetWarmupTime( -1 ); // ~Dimmskii - everyone waits now, even with no countdown to follow
 		G_LogPrintf( "Warmup:\n" );
 	}
 }

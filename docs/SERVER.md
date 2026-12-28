@@ -100,7 +100,7 @@ These variables adjust general server settings.
 | `roundlimit` | `10` | Number of round wins needed to win the match, for round-based gametypes (e.g. Clan Arena). C global is `g_roundlimit` - like vanilla `fraglimit`/`timelimit`/`capturelimit`, the `g_` is prefixed on the C variable for symbol cleanliness only, not the actual cvar. |
 | `roundtimelimit` | `180` | Maximum duration of a single round in seconds, for round-based gametypes. Same `g_`-prefix-on-C-global-only note as `roundlimit` above. |
 | --- | --- | --- |
-| `g_warmup` | `20` | Warmup countdown length in seconds before a match goes live. |
+| `g_warmup` | `10` | Countdown in seconds once everyone is ready, before the match goes live. See [Warmup and ready-up](#warmup-and-ready-up). |
 | `g_fastWeaponSwitch` | `0` | Instant weapon switching with no raise/lower delay. `1` = On, `0` = Off. |
 | `g_friendlyFire` | `0` | Whether teammates can damage each other. `1` = On, `0` = Off. |
 | `g_forcerespawn` | `20` | Seconds a dead player can wait before being force-respawned. |
@@ -241,10 +241,69 @@ Powerup spawn filters.
 
 Everything documented above is settable via a [factory preset](#1-ql-compatible-factories)
 (see `GFACTORY_CVARS` in `bg_newgame.h` if you want the exact permitted
-list). These two are not - a factory can't set them, so they always need
+list). These are not - a factory can't set them, so they always need
 to be configured directly (server.cfg, command line, or console):
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `g_unlagged` | `1` | Enables unlagged code. `0` = Off `1` = On |
 | `g_loadCustomEnts` | `0` | Whether or not to load .ent override file corresponding to the map's file name. `0` = Off. `1` = Load custom .ent files. |
+| `teamsize` | `0` | Maximum players per team, bots included. `0` = No limit. A full team can't be joined. Also caps the players in FFA and Arena; Duel ignores it. Can be voted on with `callvote teamsize <players>`. |
+| `g_teamSizeMin` | `1` | Players each team needs before a match can start. |
+| `g_teamForceBalance` | `1` | `1` = Players can't join a team that is two or more ahead, or switch when it would leave the teams uneven, and a match won't start while the teams are two or more apart. Once the countdown has started, anyone joining goes to the smaller team whichever they pick. `0` = Players choose freely. Bots are never moved. |
+
+### Bots
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `bot_minplayers` | `0` | Fills the server up with bots, one per second, and removes them the same way when lowered. In team gametypes this is the total for both teams, rounded up to an even number. `0` = Off; also clears out the bots a previous value filled in. |
+| `bot_minplayers_enforce` | `1` | How `bot_minplayers` counts. `0` = Ignore it and leave all bots alone; Create Server and skirmish set this so your chosen bots stay put. `1` = Players and bots together, as in Quake Live. `2` = Bots only, so there are always that many however many players join (not rounded). |
+| `g_botSpawnList` | ` ` | Space-separated bot names for `bot_minplayers` to use first, e.g. `"sarge visor"`. Names are taken off the list as they are used. After that it picks the bots the map suggests, then random ones. |
+
+While `bot_minplayers` is active it manages every bot, including ones added with
+`addbot`. One slot is always kept free of bots so a player can join.
+
+### Commands
+
+| Command | Description |
+| --- | --- |
+| `lock [red\|blue]`, `unlock [red\|blue]` | Stops players from joining a team, or both teams if none is given. Lasts until the map changes. Bots and `forceteam` still get in. |
+| `shuffle` | Deals players out to the teams by score. In round-based gametypes it waits for the round to end. Can be voted on with `callvote shuffle`. |
+
+### Warmup and ready-up
+
+Every gametype waits for enough players, then for them to ready up, then counts
+down. Players ready up with `readyup` (F3 by default). Bots are always ready, but
+at least one human has to be too. Until then it's free fire and nothing scores;
+nobody can shoot during a countdown. A dedicated server with no humans on it
+starts by itself.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `sv_warmupReadyPercentage` | `0.51` | Share of the players who have to be ready. `0` = Start as soon as there are enough players. Duel always needs both. Takes effect on the next map. |
+| `g_doWarmup` | `1` | `0` = Skip ready-up and only wait for enough players. |
+| `g_warmupDelay` | `15` | Dedicated servers wait at least this many seconds after a map loads, so players can finish loading. Not in Duel. |
+| `bot_autoReady` | `1` | Whether bots count as ready. |
+| `g_teamForcePresent` | `1` | `0` = Ignore `g_teamSizeMin`; one player per team is enough. |
+| `g_warmupReadyDelay` | `0` | Duel: seconds the second player has to ready up after the first. `0` = No limit. |
+| `g_warmupReadyDelayAction` | `1` | What happens then. `1` = They are moved to spectators. `2` = They are readied anyway. |
+| `g_roundWarmupDelay` | `10000` | Countdown before each round of Clan Arena, Arena and Freeze Tag, in milliseconds. |
+
+The `allready` server command readies everyone. Create Server sets
+`g_teamSizeMin` so the match waits for the bots you picked.
+
+### Forfeit
+
+A live match ends when a team is empty, or in FFA, Arena and Duel when only one
+player is left. The losing duelist, or the last player on a losing team, can also
+give up with the `forfeit` command.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `g_allowForfeit` | `1` | Whether players can use the `forfeit` command. |
+
+### Duel queue
+
+Players who ask to join a full duel wait in line and get their turn by how long
+they have waited. The scoreboard shows each player's place. Choosing to spectate
+leaves the line.

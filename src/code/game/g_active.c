@@ -902,7 +902,7 @@ void ClientThink_real( gentity_t *ent ) {
 // ~DIMMSKII
 	// dead players in round-based modes act as spectators
 	if ( GT_IsRoundBased(g_gametype.integer)
-		&& !level.warmupTime
+		&& !G_InWarmup()
 		&& client->sess.sessionTeam != TEAM_SPECTATOR
 		&& client->sess.spectatorState == SPECTATOR_FOLLOW ) {
 		SpectatorThink( ent, ucmd );
@@ -1106,7 +1106,7 @@ void ClientThink_real( gentity_t *ent ) {
 // ~DIMMSKII
 		// in round-based modes, transition to spectator follow after death anim plays
 		if ( GT_IsRoundBased(g_gametype.integer)
-			&& !level.warmupTime ) {
+			&& !G_InWarmup() ) {
 			if ( level.time > client->respawnTime ) {
 				BG_PlayerStateToEntityState( &ent->client->ps, &ent->s, qtrue );
 				CopyToBodyQue( ent );
@@ -1190,7 +1190,7 @@ void SpectatorClientEndFrame( gentity_t *ent ) {
 	qboolean	isDeadThisRound;
 
 	isDeadThisRound = ( GT_IsRoundBased(g_gametype.integer)
-		&& !level.warmupTime
+		&& !G_InWarmup()
 		&& ent->client->sess.sessionTeam != TEAM_SPECTATOR
 		&& ent->client->sess.spectatorState == SPECTATOR_FOLLOW );
 // END DIMMSKII
@@ -1294,7 +1294,7 @@ void ClientEndFrame( gentity_t *ent ) {
 // ~DIMMSKII
 	// dead players in round-based modes follow like spectators
 	if ( GT_IsRoundBased(g_gametype.integer)
-		&& !level.warmupTime
+		&& !G_InWarmup()
 		&& ent->client->sess.sessionTeam != TEAM_SPECTATOR
 		&& ent->client->sess.spectatorState == SPECTATOR_FOLLOW ) {
 		SpectatorClientEndFrame( ent );
