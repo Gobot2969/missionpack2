@@ -681,7 +681,7 @@ itemDef {
 	mouseExit { fadeout message_advhost } 
     	}
 
-	itemDef { // TODO BROKEN
+	itemDef {
       	name advhost
 	group grpsettings
       	type ITEM_TYPE_YESNO
