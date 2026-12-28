@@ -22,6 +22,15 @@ in `src/code/game/ai_comp.c`. How good they are is one cvar, `bot_comp_strength`
 Done: weapon choice, aim, turning, when to shoot, item timing, roles. Next: the
 grapple.
 
+## Strength
+
+`bot_comp_strength` is meant to change the feel, not only the results. Towards 0 a bot
+goes by what people on public servers like to have out (`BotComp_WeaponTaste`):
+rockets, rail and shotgun at any distance, its role's favorite above all. Towards 100
+it goes by what works there (`BotComp_WeaponScore`), mostly lightning and plasma up
+close and rail far off, and roles show less in the choice. Reactions, aim, turning,
+item timing and grenade throws tighten along with it.
+
 ## Items
 
 `BotComp_Think` runs every think, fighting or not, and keeps each bot's own idea of
@@ -94,9 +103,9 @@ Nightmare:
 
 | `bot_comp_strength` | 0 | 25 | 50 | 75 | 100 |
 | --- | --- | --- | --- | --- | --- |
-| Share of the kills | 27% | 48% | 66% | 69% | 75% |
+| Share of the kills | 35% | 55% | 60% | 73% | 77% |
 
-290 to 380 kills each, so give or take 5 points. Before item timing, 50 also got 62%
+230 to 370 kills each, so give or take 5 to 6 points. Before item timing, 50 also got 62%
 with Clan Arena weapons.
 
 - **Swap sides.** Identical bots on both teams gave red only 44%. Every comparison

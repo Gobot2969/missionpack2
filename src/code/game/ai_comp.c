@@ -223,6 +223,56 @@ static float BotComp_WeaponScore( const compWeapon_t *info, float dist ) {
 
 /*
 =================
+BotComp_WeaponTaste
+
+What people on a public server like to have out, whatever the distance. On the
+same scale as BotComp_WeaponScore.
+=================
+*/
+static float BotComp_WeaponTaste( int weapon ) {
+	switch ( weapon ) {
+	case WP_BFG:				return 80;
+	case WP_ROCKET_LAUNCHER:	return 60;
+	case WP_RAILGUN:			return 55;
+	case WP_SHOTGUN:
+	case WP_CHAINGUN:			return 38;
+	case WP_PLASMAGUN:
+	case WP_LIGHTNING:
+	case WP_HMG:				return 33;
+	case WP_NAILGUN:			return 30;
+	case WP_GRENADE_LAUNCHER:	return 25;
+	case WP_MACHINEGUN:			return 18;
+	default:					return 5;
+	}
+}
+
+/*
+=================
+BotComp_WeaponAppeal
+
+How much this bot wants to use a weapon at this distance. The weaker it is, the
+more it goes by taste and the less by what works; the strongest only care for that,
+which mostly means lightning up close and rail far off.
+=================
+*/
+static float BotComp_WeaponAppeal( bot_state_t *bs, int weapon, const compWeapon_t *info, float dist ) {
+	float	score, taste, fondness;
+
+	score = BotComp_WeaponScore( info, dist );
+	if ( score <= 0 ) {
+		return 0;		// out of reach
+	}
+	taste = BotComp_Scale( 1, 0 );
+	taste = 0.9f * taste * taste;
+	score += ( BotComp_WeaponTaste( weapon ) - score ) * taste;
+
+	// a role's favorite is an excuse for some and a habit for others
+	fondness = 1 + ( BotComp_RoleFondness( bs, weapon ) - 1 ) * BotComp_Scale( 1.3f, 0.7f );
+	return score * fondness;
+}
+
+/*
+=================
 BotComp_ChooseWeapon
 =================
 */
@@ -256,7 +306,7 @@ qboolean BotComp_ChooseWeapon( bot_state_t *bs ) {
 			continue;
 		}
 
-		score = BotComp_WeaponScore( &info, dist ) * BotComp_RoleFondness( bs, i );
+		score = BotComp_WeaponAppeal( bs, i, &info, dist );
 		// about to run dry
 		seconds = ammo * info.reload / 1000.0f;
 		if ( ammo > 0 && seconds < 1.5f ) {
@@ -312,7 +362,7 @@ Seconds between seeing somebody and shooting at them.
 =================
 */
 float BotComp_ReactionTime( bot_state_t *bs ) {
-	return BotComp_Scale( 0.75f, 0.15f );
+	return BotComp_Scale( 0.75f, 0.1f );
 }
 
 /*
@@ -463,7 +513,7 @@ qboolean BotComp_AimAtEnemy( bot_state_t *bs ) {
 		turn += fabs( bs->comp.aimSpeed[i] );
 	}
 
-	amount = BotComp_Scale( 8.0f, 0.6f ) * ( 1 + turn / BotComp_Scale( 60, 240 ) );
+	amount = BotComp_Scale( 8.0f, 0.45f ) * ( 1 + turn / BotComp_Scale( 60, 240 ) );
 	time = FloatTime() - bs->enemysight_time;
 	if ( time < 1 ) {
 		amount *= 2 - time;
@@ -519,11 +569,11 @@ qboolean BotComp_ChangeViewAngles( bot_state_t *bs, float thinktime ) {
 		return qfalse;
 	}
 
-	most = BotComp_Scale( 270, 900 ) * thinktime;
+	most = BotComp_Scale( 270, 1200 ) * thinktime;
 	for ( i = 0 ; i < 2 ; i++ ) {
 		bs->ideal_viewangles[i] += bs->comp.aimSpeed[i] * thinktime;
 		diff = AngleSubtract( bs->ideal_viewangles[i], bs->viewangles[i] );
-		step = Com_Clamp( 0, 1, BotComp_Scale( 8, 22 ) * thinktime ) * diff;
+		step = Com_Clamp( 0, 1, BotComp_Scale( 8, 27 ) * thinktime ) * diff;
 		bs->viewangles[i] = AngleMod( bs->viewangles[i] + Com_Clamp( -most, most, step ) );
 		bs->ideal_viewangles[i] = AngleMod( bs->ideal_viewangles[i] );
 	}
@@ -828,16 +878,16 @@ void BotComp_Think( bot_state_t *bs ) {
 =================
 BotComp_WeaponWorth
 
-What a weapon is good for in general, up close and further off.
+How much the bot would like to have a weapon, for up close and further off.
 =================
 */
-static float BotComp_WeaponWorth( int weapon ) {
+static float BotComp_WeaponWorth( bot_state_t *bs, int weapon ) {
 	compWeapon_t	info;
 
 	if ( !BotComp_WeaponInfo( weapon, &info ) ) {
 		return 0;
 	}
-	return ( BotComp_WeaponScore( &info, 250 ) + BotComp_WeaponScore( &info, 600 ) ) * 0.5f;
+	return ( BotComp_WeaponAppeal( bs, weapon, &info, 250 ) + BotComp_WeaponAppeal( bs, weapon, &info, 600 ) ) * 0.5f;
 }
 
 /*
@@ -856,7 +906,7 @@ static float BotComp_ItemValue( bot_state_t *bs, const gentity_t *ent, float bes
 		if ( bs->cur_ps.stats[STAT_WEAPONS] & ( 1 << item->giTag ) ) {
 			return 0;
 		}
-		return Com_Clamp( 0, 70, 10 + ( BotComp_WeaponWorth( item->giTag ) * BotComp_RoleFondness( bs, item->giTag ) - bestWeapon ) * 1.2f );
+		return Com_Clamp( 0, 70, 10 + ( BotComp_WeaponWorth( bs, item->giTag ) - bestWeapon ) * 1.2f );
 	case IT_POWERUP:
 		return item->giTag == PW_QUAD ? 160 : 90;
 	case IT_ARMOR:
@@ -922,7 +972,7 @@ static void BotComp_PickItem( bot_state_t *bs, int tfl ) {
 	bestWeapon = 0;
 	for ( i = WP_GAUNTLET ; i < WP_NUM_WEAPONS ; i++ ) {
 		if ( ( bs->cur_ps.stats[STAT_WEAPONS] & ( 1 << i ) ) && bs->cur_ps.ammo[i] ) {
-			worth = BotComp_WeaponWorth( i ) * BotComp_RoleFondness( bs, i );
+			worth = BotComp_WeaponWorth( bs, i );
 			if ( worth > bestWeapon ) {
 				bestWeapon = worth;
 			}

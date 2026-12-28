@@ -271,7 +271,7 @@ adds.
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `bot_comp_strength` | `50` | How good competitive bots are, `0` to `100`. About `25` matches Nightmare; the default is clearly better. Can be changed during a match. |
+| `bot_comp_strength` | `50` | How good competitive bots are, `0` to `100`. Low values play like people on a public server, high ones like a match. A bit below `25` matches Nightmare. Can be changed during a match. |
 
 ### Commands
 
