@@ -1136,6 +1136,98 @@ static void G_WaitForPlayers( void ) {
 
 /*
 =================
+G_ShouldForfeit
+
+Whether a live match has nobody left to play against. Checked once a frame, never
+from inside a team change or a shuffle, where a team can be empty for a moment.
+=================
+*/
+static qboolean G_ShouldForfeit( void ) {
+	if ( level.warmupTime || level.time - level.startTime < 2000 ) {
+		return qfalse;
+	}
+	// a round that hasn't started goes back to waiting instead
+	if ( G_InWarmup() ) {
+		return qfalse;
+	}
+	if ( GT_IsTeam( g_gametype.integer ) ) {
+		return ( TeamCount( -1, TEAM_RED ) < 1 || TeamCount( -1, TEAM_BLUE ) < 1 );
+	}
+	// not numPlayingClients, so somebody still loading counts
+	return ( level.numNonSpectatorClients < 2 );
+}
+
+/*
+=================
+G_Forfeit
+
+Ends the match. Empty teams have forfeited, and so has forfeitTeam if given.
+=================
+*/
+static void G_Forfeit( team_t forfeitTeam ) {
+	int		team;
+
+	if ( GT_IsTeam( g_gametype.integer ) ) {
+		for ( team = TEAM_RED; team <= TEAM_BLUE; team++ ) {
+			if ( team == forfeitTeam || TeamCount( -1, team ) < 1 ) {
+				level.teamScores[team] = SCORE_FORFEIT;
+			}
+		}
+	}
+
+	trap_SendServerCommand( -1, "print \"Game has been forfeited.\n\"" );
+	LogExit( "Players have forfeited." );
+	CalculateRanks();
+}
+
+/*
+=================
+G_ClientForfeit
+
+The forfeit command. In Duel only from behind, in team gametypes only as the last
+player of the losing team.
+=================
+*/
+void G_ClientForfeit( gentity_t *ent ) {
+	int			clientNum = ent - g_entities;
+	team_t		team = ent->client->sess.sessionTeam;
+	const char	*refusal;
+
+	if ( team == TEAM_SPECTATOR || level.intermissiontime || level.intermissionQueued ) {
+		return;
+	}
+
+	refusal = NULL;
+	if ( !g_allowForfeit.integer ) {
+		refusal = "Forfeits are not enabled on this server.";
+	} else if ( level.warmupTime ) {
+		refusal = "Forfeit is not available in warmup.";
+	} else if ( G_InWarmup() ) {
+		refusal = "Forfeit is not available during a round countdown.";
+	} else if ( g_gametype.integer == GT_TOURNAMENT ) {
+		if ( ent->client->ps.persistant[PERS_SCORE] >= level.clients[ level.sortedClients[0] ].ps.persistant[PERS_SCORE] ) {
+			refusal = "Forfeit is only available to the losing player.";
+		}
+	} else if ( !GT_IsTeam( g_gametype.integer ) ) {
+		refusal = "Forfeit is only available in Duel and team gametypes.";
+	} else if ( level.teamScores[team] >= level.teamScores[ team == TEAM_RED ? TEAM_BLUE : TEAM_RED ] ) {
+		refusal = "Forfeit is only available to members of the losing team.";
+	} else if ( TeamCount( -1, team ) > 1 ) {
+		refusal = "Forfeit is only available to the last remaining player on the losing team.";
+	}
+
+	if ( refusal ) {
+		trap_SendServerCommand( clientNum, va( "print \"%s\n\"", refusal ) );
+		return;
+	}
+	if ( g_gametype.integer == GT_TOURNAMENT ) {
+		ent->client->ps.persistant[PERS_SCORE] = SCORE_FORFEIT;
+	}
+	G_Forfeit( team );
+}
+
+/*
+=================
 G_CheckWarmup
 
 Runs every frame: wait for players, wait for them to ready up, count down, go.
@@ -1144,12 +1236,17 @@ Runs every frame: wait for players, wait for them to ready up, count down, go.
 void G_CheckWarmup( void ) {
 	qboolean	ready;
 
-	if ( level.intermissiontime || level.intermissionQueued ) {
+	if ( level.intermissiontime || level.intermissionQueued || level.exiting ) {
+		return;
+	}
+
+	if ( G_ShouldForfeit() ) {
+		G_Forfeit( TEAM_FREE );
 		return;
 	}
 
 	if ( level.warmupTime == 0 ) {
-		// the other gametypes play on however many leave, as they always have
+		// barely begun, or between rounds: just wait for someone else
 		if ( ( g_gametype.integer == GT_TOURNAMENT || GT_IsRoundBased( g_gametype.integer ) ) && !G_EnoughPlayers() ) {
 			G_WaitForPlayers();
 		}

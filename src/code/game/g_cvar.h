@@ -48,6 +48,7 @@ G_CVAR( g_warmupReadyDelayAction, "g_warmupReadyDelayAction", "1", 0, 0, qfalse,
 G_CVAR( sv_warmupReadyPercentage, "sv_warmupReadyPercentage", "0.51", CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse, qfalse )
 G_CVAR( g_teamForcePresent, "g_teamForcePresent", "1", 0, 0, qfalse, qfalse )
 G_CVAR( bot_autoReady, "bot_autoReady", "1", 0, 0, qfalse, qfalse )
+G_CVAR( g_allowForfeit, "g_allowForfeit", "1", 0, 0, qtrue, qfalse )
 G_CVAR( g_roundWarmupDelay, "g_roundWarmupDelay", "10000", 0, 0, qtrue, qfalse )
 // END Dimmskii
 

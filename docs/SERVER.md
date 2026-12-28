@@ -292,6 +292,16 @@ starts by itself.
 The `allready` server command readies everyone. Create Server sets
 `g_teamSizeMin` so the match waits for the bots you picked.
 
+### Forfeit
+
+A live match ends when a team is empty, or in FFA, Arena and Duel when only one
+player is left. The losing duelist, or the last player on a losing team, can also
+give up with the `forfeit` command.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `g_allowForfeit` | `1` | Whether players can use the `forfeit` command. |
+
 ### Duel queue
 
 Players who ask to join a full duel wait in line and get their turn by how long

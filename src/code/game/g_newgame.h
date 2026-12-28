@@ -81,3 +81,4 @@ void		G_SetClientReady( int clientNum, qboolean ready );
 void		G_ClearReady( void );
 void		G_ReadyEveryone( void );
 void		G_CheckWarmup( void );
+void		G_ClientForfeit( gentity_t *ent );

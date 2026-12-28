@@ -2321,6 +2321,8 @@ void ClientCommand( int clientNum ) {
 	else if (Q_stricmp (cmd, "where") == 0)
 		Cmd_Where_f (ent);
 // ~Dimmskii
+	else if (Q_stricmp (cmd, "forfeit") == 0)
+		G_ClientForfeit( ent );
 	else if (Q_stricmp (cmd, "readyup") == 0)
 		Cmd_ReadyUp_f( ent, !ent->client->pers.ready );
 	else if (Q_stricmp (cmd, "ready") == 0)

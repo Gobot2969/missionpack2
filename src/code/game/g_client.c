@@ -1503,13 +1503,14 @@ void ClientDisconnect( int clientNum ) {
 
 	G_LogPrintf( "ClientDisconnect: %i\n", clientNum );
 
-	// if we are playing in tourney mode and losing, give a win to the other player
-	if ( (g_gametype.integer == GT_TOURNAMENT )
-		&& !level.intermissiontime
-		&& !level.warmupTime && level.sortedClients[1] == clientNum ) {
-		level.clients[ level.sortedClients[0] ].sess.wins++;
-		ClientUserinfoChanged( level.sortedClients[0] );
-	}
+// ~Dimmskii - the forfeit gives out the win now
+//	// if we are playing in tourney mode and losing, give a win to the other player
+//	if ( (g_gametype.integer == GT_TOURNAMENT )
+//		&& !level.intermissiontime
+//		&& !level.warmupTime && level.sortedClients[1] == clientNum ) {
+//		level.clients[ level.sortedClients[0] ].sess.wins++;
+//		ClientUserinfoChanged( level.sortedClients[0] );
+//	}
 
 	trap_UnlinkEntity( ent );
 	ent->s.modelindex = 0;

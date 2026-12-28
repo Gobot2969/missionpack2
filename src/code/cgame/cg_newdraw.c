@@ -1503,6 +1503,11 @@ const char *CG_GetGameStatusText() {
 			s = va("%s place with %i",CG_PlaceString( cg.snap->ps.persistant[PERS_RANK] + 1 ),cg.snap->ps.persistant[PERS_SCORE] );
 		}
 	} else {
+// ~Dimmskii
+		if ( cg.teamScores[0] == SCORE_FORFEIT || cg.teamScores[1] == SCORE_FORFEIT ) {
+			s = va( "%s wins by forfeit", cg.teamScores[0] == SCORE_FORFEIT ? "Blue" : "Red" );
+		} else
+// END Dimmskii
 		if ( cg.teamScores[0] == cg.teamScores[1] ) {
 			s = va("Teams are tied at %i", cg.teamScores[0] );
 		} else if ( cg.teamScores[0] >= cg.teamScores[1] ) {

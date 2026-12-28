@@ -397,6 +397,24 @@ static void CG_ParseServerSettingsConfigString( void ) {
 }
 // END Dimmskii
 
+// ~Dimmskii
+/*
+================
+CG_HideForfeitScores
+
+The HUDs already know to draw a missing score as blank.
+================
+*/
+static void CG_HideForfeitScores( void ) {
+	if ( cgs.scores1 == SCORE_FORFEIT ) {
+		cgs.scores1 = SCORE_NOT_PRESENT;
+	}
+	if ( cgs.scores2 == SCORE_FORFEIT ) {
+		cgs.scores2 = SCORE_NOT_PRESENT;
+	}
+}
+// END Dimmskii
+
 /*
 ================
 CG_SetConfigValues
@@ -409,6 +427,7 @@ void CG_SetConfigValues( void ) {
 
 	cgs.scores1 = atoi( CG_ConfigString( CS_SCORES1 ) );
 	cgs.scores2 = atoi( CG_ConfigString( CS_SCORES2 ) );
+	CG_HideForfeitScores(); // ~Dimmskii
 	cgs.levelStartTime = atoi( CG_ConfigString( CS_LEVEL_START_TIME ) );
 	if( cgs.gametype == GT_CTF ) {
 		s = CG_ConfigString( CS_FLAGSTATUS );
@@ -508,8 +527,10 @@ static void CG_ConfigStringModified( void ) {
 		CG_ParseWarmup();
 	} else if ( num == CS_SCORES1 ) {
 		cgs.scores1 = atoi( str );
+		CG_HideForfeitScores(); // ~Dimmskii
 	} else if ( num == CS_SCORES2 ) {
 		cgs.scores2 = atoi( str );
+		CG_HideForfeitScores(); // ~Dimmskii
 	} else if ( num == CS_LEVEL_START_TIME ) {
 		cgs.levelStartTime = atoi( str );
 	} else if ( num == CS_MATCH_STATE ) { // ~Dimmskii

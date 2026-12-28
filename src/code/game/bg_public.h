@@ -26,6 +26,7 @@
 #define	LIGHTNING_RANGE		768
 
 #define	SCORE_NOT_PRESENT	-9999	// for the CS_SCORES[12] when only one player is present
+#define	SCORE_FORFEIT		-999	// ~Dimmskii - score of whoever forfeited the match, as in QL
 
 #define	VOTE_TIME			30000	// 30 seconds before vote times out
 

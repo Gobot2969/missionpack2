@@ -1219,13 +1219,17 @@ void AdjustTournamentScores( void ) {
 	int			clientNum;
 
 	clientNum = level.sortedClients[0];
-	if ( level.clients[ clientNum ].pers.connected == CON_CONNECTED ) {
+//	if ( level.clients[ clientNum ].pers.connected == CON_CONNECTED ) {
+	if ( level.clients[ clientNum ].pers.connected == CON_CONNECTED
+		&& level.clients[ clientNum ].sess.sessionTeam != TEAM_SPECTATOR ) { // ~Dimmskii - after a forfeit these can be spectators
 		level.clients[ clientNum ].sess.wins++;
 		ClientUserinfoChanged( clientNum );
 	}
 
 	clientNum = level.sortedClients[1];
-	if ( level.clients[ clientNum ].pers.connected == CON_CONNECTED ) {
+//	if ( level.clients[ clientNum ].pers.connected == CON_CONNECTED ) {
+	if ( level.clients[ clientNum ].pers.connected == CON_CONNECTED
+		&& level.clients[ clientNum ].sess.sessionTeam != TEAM_SPECTATOR ) { // ~Dimmskii
 		level.clients[ clientNum ].sess.losses++;
 		ClientUserinfoChanged( clientNum );
 	}
@@ -1598,6 +1602,8 @@ or moved to a new level based on the "nextmap" cvar
 void ExitLevel( void ) {
 	int		i;
 	gclient_t *cl;
+
+	level.exiting = qtrue; // ~Dimmskii
 
 	//bot interbreeding
 	BotInterbreedEndMatch();
@@ -2375,10 +2381,10 @@ static void CheckTournament( void ) {
 	// for clients on a map_restart
 	if ( level.numPlayingClients == 0 ) {
 		// both duelists left, the line still moves up
-		if ( g_gametype.integer == GT_TOURNAMENT && level.numNonSpectatorClients == 0 ) {
+		if ( g_gametype.integer == GT_TOURNAMENT && level.numNonSpectatorClients == 0 && level.warmupTime != 0 ) {
 			AddTournamentPlayer();
 		}
-		// nor does an abandoned duel or round go on without anyone in it
+		// nor does an abandoned match go on without anyone in it
 		if ( level.warmupTime == 0 && level.framenum > 10 ) {
 			G_CheckWarmup();
 		}
@@ -2389,8 +2395,8 @@ static void CheckTournament( void ) {
 		return;
 	}
 
-	// pull in a spectator if needed
-	if ( g_gametype.integer == GT_TOURNAMENT && level.numPlayingClients < 2 ) {
+	// pull in a spectator if needed, but let a live duel be forfeited first
+	if ( g_gametype.integer == GT_TOURNAMENT && level.numPlayingClients < 2 && level.warmupTime != 0 ) {
 		AddTournamentPlayer();
 	}
 
