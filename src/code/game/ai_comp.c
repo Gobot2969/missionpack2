@@ -267,7 +267,7 @@ static float BotComp_WeaponAppeal( bot_state_t *bs, int weapon, const compWeapon
 	score += ( BotComp_WeaponTaste( weapon ) - score ) * taste;
 
 	// a role's favorite is an excuse for some and a habit for others
-	fondness = 1 + ( BotComp_RoleFondness( bs, weapon ) - 1 ) * BotComp_Scale( 1.3f, 0.7f );
+	fondness = 1 + ( BotComp_RoleFondness( bs, weapon, dist ) - 1 ) * BotComp_Scale( 1.3f, 0.7f );
 	return score * fondness;
 }
 
@@ -514,6 +514,7 @@ qboolean BotComp_AimAtEnemy( bot_state_t *bs ) {
 	}
 
 	amount = BotComp_Scale( 8.0f, 0.45f ) * ( 1 + turn / BotComp_Scale( 60, 240 ) );
+	amount *= BotComp_RolePractice( bs );
 	time = FloatTime() - bs->enemysight_time;
 	if ( time < 1 ) {
 		amount *= 2 - time;
@@ -633,6 +634,29 @@ typedef struct {
 static compItem_t	compItems[MAX_COMP_ITEMS];
 static int			numCompItems;
 static int			compItemsTime;		// level.time of the last look
+static int			compItemsNext;		// next time to search the map, 0 if it never was
+
+/*
+=================
+BotComp_HasItems
+
+Whether there is anything on the map to go for. Not in Clan Arena and the like.
+=================
+*/
+qboolean BotComp_HasItems( void ) {
+	return ( numCompItems > 0 );
+}
+
+/*
+=================
+BotComp_KnowsMap
+
+Whether anybody has looked for items yet.
+=================
+*/
+qboolean BotComp_KnowsMap( void ) {
+	return ( compItemsNext > 0 );
+}
 
 /*
 =================
@@ -759,7 +783,8 @@ static void BotComp_WatchItems( void ) {
 		return;
 	}
 	// items drop into place in the first moments of a map
-	if ( !numCompItems && level.framenum > 20 && ( level.framenum & 31 ) == 0 ) {
+	if ( !numCompItems && level.framenum > 20 && level.time >= compItemsNext ) {
+		compItemsNext = level.time + 2000;
 		BotComp_FindItems();
 	}
 	compItemsTime = level.time;
@@ -967,7 +992,10 @@ BotComp_PickItem
 static void BotComp_PickItem( bot_state_t *bs, int tfl ) {
 	compItem_t	*item;
 	float		travel, wait, value, score, bestScore, bestTravel, bestWait, bestWeapon, worth;
+	float		love, patience;
 	int			i, best, time;
+
+	love = BotComp_RoleItemLove( bs, &patience );
 
 	bestWeapon = 0;
 	for ( i = WP_GAUNTLET ; i < WP_NUM_WEAPONS ; i++ ) {
@@ -990,6 +1018,9 @@ static void BotComp_PickItem( bot_state_t *bs, int tfl ) {
 			continue;
 		}
 		value = BotComp_ItemValue( bs, item->ent, bestWeapon );
+		if ( BotComp_ItemMajor( item->ent ) ) {
+			value *= love;
+		}
 		if ( value <= 0 ) {
 			continue;
 		}
@@ -1000,7 +1031,7 @@ static void BotComp_PickItem( bot_state_t *bs, int tfl ) {
 		travel = time / 100.0f;
 		// how long it would have to stand around there
 		wait = wait > travel ? wait - travel : 0;
-		if ( wait > ( BotComp_ItemMajor( item->ent ) ? BotComp_Scale( 0, 8 ) : 0.5f ) ) {
+		if ( wait > ( BotComp_ItemMajor( item->ent ) ? BotComp_Scale( 0, 8 ) + patience : 0.5f ) ) {
 			continue;
 		}
 

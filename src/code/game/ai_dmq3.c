@@ -2834,6 +2834,7 @@ bot_moveresult_t BotAttackMove(bot_state_t *bs, int tfl) {
 	else {
 		attack_dist = IDEAL_ATTACKDIST;
 		attack_range = 40;
+		if (BotIsComp(bs)) BotComp_RoleDistance(bs, &attack_dist, &attack_range); // ~Dimmskii
 	}
 	//if the bot is stupid
 	if (attack_skill <= 0.4) {

@@ -26,22 +26,45 @@ typedef enum {
 	ROLE_NONE,			// plays it straight
 	ROLE_PANICKER,		// runs and hides when hurt
 	ROLE_NADER,			// grenades, above all where somebody just went
+	ROLE_SNIPER,		// rails and chill
+	ROLE_ROCKETEER,		// rockets, also at corners
+	ROLE_SHAFTER,		// lightning, at just the right distance
+	ROLE_WINGMAN,		// sticks to a team mate
+	ROLE_HOARDER,		// lives for armor and mega
 	ROLE_COUNT
 } compRoleNum_t;
 
 typedef struct {
 	int		weapon;			// the favorite, 0 for none
 	float	fondness;		// how much better it seems than it is
+	float	fondFrom;		// only from this far off
+	float	practice;		// what's left of the aim error with it
+	float	distance;		// how far off to fight, 0 for as usual
 	float	spamTime;		// seconds to keep firing it at where somebody was last seen
+
 	float	panicStack;		// panic below this share of what one starts with
 	float	panicTime;		// seconds
 	float	panicRest;		// seconds before the next one
+
+	float	perchTime;		// seconds to hold a place with a good view, 0 not to
+	float	keepAway;		// gives ground to anybody closer than this
+	qboolean	noChase;	// lets them go
+
+	float	mateDistance;	// how far from a team mate to stray, 0 for any
+	float	itemLove;		// how much better the big items seem, 0 for as usual
+	float	itemPatience;	// extra seconds to wait for one
 } compRole_t;
 
 static const compRole_t compRoles[ROLE_COUNT] = {
-	{ 0 },
-	{ 0, 0, 0, 0.6f, 3.5f, 6 },						// ROLE_PANICKER
-	{ WP_GRENADE_LAUNCHER, 2.2f, 4, 0, 0, 0 },	// ROLE_NADER
+//	  weapon				fond	from	pract	dist	spam	panic			perch	away	nochase	mate	love	patience
+	{ 0,					0,		0,		1,		0,		0,		0, 0, 0,		0,		0,		qfalse,	0,		0,		0 },	// ROLE_NONE
+	{ 0,					0,		0,		1,		0,		0,		0.6f, 3.5f, 6,	0,		0,		qfalse,	0,		0,		0 },	// ROLE_PANICKER
+	{ WP_GRENADE_LAUNCHER,	2.2f,	0,		0.6f,	0,		4,		0, 0, 0,		0,		0,		qfalse,	0,		0,		0 },	// ROLE_NADER
+	{ WP_RAILGUN,			2.4f,	200,	0.3f,	650,	0,		0, 0, 0,		10,		0,		qfalse,	0,		0,		0 },	// ROLE_SNIPER
+	{ WP_ROCKET_LAUNCHER,	1.8f,	0,		0.6f,	280,	1.2f,	0, 0, 0,		0,		0,		qfalse,	0,		0,		0 },	// ROLE_ROCKETEER
+	{ WP_LIGHTNING,			1.8f,	0,		0.95f,	350,	0,		0, 0, 0,		0,		0,		qfalse,	0,		0,		0 },	// ROLE_SHAFTER
+	{ 0,					0,		0,		1,		0,		0,		0, 0, 0,		0,		0,		qfalse,	350,	0,		0 },	// ROLE_WINGMAN
+	{ 0,					0,		0,		1,		0,		0,		0, 0, 0,		0,		0,		qfalse,	0,		1.5f,	2 },	// ROLE_HOARDER
 };
 
 // Who has which, and the player it was dealt to.
@@ -51,6 +74,23 @@ static struct {
 	int		enterTime;
 } compDealt[MAX_CLIENTS];
 
+
+/*
+=================
+BotComp_RoleFits
+
+Whether a role makes any sense in this game.
+=================
+*/
+static qboolean BotComp_RoleFits( int role ) {
+	if ( compRoles[role].mateDistance && !GT_IsTeam( g_gametype.integer ) ) {
+		return qfalse;
+	}
+	if ( compRoles[role].itemLove && !BotComp_HasItems() ) {
+		return qfalse;
+	}
+	return qtrue;
+}
 
 /*
 =================
@@ -69,6 +109,11 @@ static int BotComp_RoleNum( int clientNum ) {
 		return compDealt[clientNum].role;
 	}
 
+	// which roles fit depends on what there is to pick up
+	if ( !BotComp_KnowsMap() ) {
+		return ROLE_NONE;
+	}
+
 	memset( used, 0, sizeof( used ) );
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
 		if ( i != clientNum && compDealt[i].enterTime && level.clients[i].pers.connected == CON_CONNECTED
@@ -81,17 +126,17 @@ static int BotComp_RoleNum( int clientNum ) {
 	// one of the roles the team has fewest of
 	fewest = MAX_CLIENTS;
 	for ( i = 0 ; i < ROLE_COUNT ; i++ ) {
-		if ( used[i] < fewest ) {
+		if ( used[i] < fewest && BotComp_RoleFits( i ) ) {
 			fewest = used[i];
 		}
 	}
 	count = 0;
 	for ( i = 0 ; i < ROLE_COUNT ; i++ ) {
-		count += ( used[i] == fewest );
+		count += ( used[i] == fewest && BotComp_RoleFits( i ) );
 	}
 	pick = (int)( random() * count ) % count;
 	for ( i = 0 ; i < ROLE_COUNT ; i++ ) {
-		if ( used[i] == fewest && pick-- == 0 ) {
+		if ( used[i] == fewest && BotComp_RoleFits( i ) && pick-- == 0 ) {
 			break;
 		}
 	}
@@ -123,10 +168,41 @@ static const compRole_t *BotComp_Role( bot_state_t *bs ) {
 typedef struct {
 	vec3_t	origin;
 	int		area;
+	float	view;			// how far one can see from there on average
+	float	viewYaw;		// and where to look
 } compSpot_t;
 
 static compSpot_t	compSpots[MAX_COMP_SPOTS];
 static int			numCompSpots = -1;
+
+/*
+=================
+BotComp_MeasureView
+=================
+*/
+static void BotComp_MeasureView( compSpot_t *spot ) {
+	bsp_trace_t	trace;
+	vec3_t		eye, end, angles, dir;
+	float		length, best;
+	int			i;
+
+	VectorCopy( spot->origin, eye );
+	eye[2] += 26;
+	spot->view = 0;
+	best = 0;
+	for ( i = 0 ; i < 16 ; i++ ) {
+		VectorSet( angles, 0, i * 22.5f, 0 );
+		AngleVectors( angles, dir, NULL, NULL );
+		VectorMA( eye, 2500, dir, end );
+		BotAI_Trace( &trace, eye, NULL, NULL, end, ENTITYNUM_NONE, MASK_SOLID );
+		length = trace.fraction * 2500;
+		spot->view += length / 16;
+		if ( length > best ) {
+			best = length;
+			spot->viewYaw = angles[YAW];
+		}
+	}
+}
 
 /*
 =================
@@ -150,6 +226,7 @@ static void BotComp_FindSpots( void ) {
 		VectorCopy( ent->s.origin, spot->origin );
 		spot->area = BotComp_FindItemArea( spot->origin );
 		if ( spot->area ) {
+			BotComp_MeasureView( spot );
 			numCompSpots++;
 		}
 	}
@@ -197,6 +274,37 @@ static int BotComp_HidingSpot( bot_state_t *bs, const vec3_t enemyEye ) {
 
 
 /*
+=================
+BotComp_PerchSpot
+
+Somewhere with a view, though not always the same place.
+=================
+*/
+static int BotComp_PerchSpot( bot_state_t *bs, int notThis ) {
+	float	score, bestScore;
+	int		i, best, time;
+
+	best = -1;
+	bestScore = 0;
+	for ( i = 0 ; i < numCompSpots ; i++ ) {
+		if ( i == notThis ) {
+			continue;
+		}
+		time = trap_AAS_AreaTravelTimeToGoalArea( bs->areanum, bs->origin, compSpots[i].area, TFL_DEFAULT );
+		if ( !time || time > 1500 ) {
+			continue;
+		}
+		score = compSpots[i].view * ( 0.6f + 0.4f * random() ) / ( time + 600 );
+		if ( score > bestScore ) {
+			bestScore = score;
+			best = i;
+		}
+	}
+	return best;
+}
+
+
+/*
 =======================================================================
 
   HABITS
@@ -211,10 +319,53 @@ BotComp_RoleFondness
 What to multiply a weapon's score with.
 =================
 */
-float BotComp_RoleFondness( bot_state_t *bs, int weapon ) {
+float BotComp_RoleFondness( bot_state_t *bs, int weapon, float dist ) {
 	const compRole_t	*role = BotComp_Role( bs );
 
-	return ( role->weapon && role->weapon == weapon ) ? role->fondness : 1;
+	return ( role->weapon && role->weapon == weapon && dist >= role->fondFrom ) ? role->fondness : 1;
+}
+
+/*
+=================
+BotComp_RolePractice
+
+What to multiply the aim error with. People are better with what they always use,
+which also makes up for it not being the best choice all the time.
+=================
+*/
+float BotComp_RolePractice( bot_state_t *bs ) {
+	const compRole_t	*role = BotComp_Role( bs );
+
+	return ( role->weapon && role->weapon == bs->weaponnum ) ? role->practice : 1;
+}
+
+/*
+=================
+BotComp_RoleItems
+
+What a role makes of the big items: how much more they're worth, and how much
+longer to wait for them.
+=================
+*/
+float BotComp_RoleItemLove( bot_state_t *bs, float *patience ) {
+	const compRole_t	*role = BotComp_Role( bs );
+
+	*patience = role->itemPatience;
+	return role->itemLove ? role->itemLove : 1;
+}
+
+/*
+=================
+BotComp_RoleDistance
+=================
+*/
+void BotComp_RoleDistance( bot_state_t *bs, float *dist, float *range ) {
+	const compRole_t	*role = BotComp_Role( bs );
+
+	if ( role->distance && ( role->perchTime || bs->weaponnum == role->weapon ) ) {
+		*dist = role->distance;
+		*range = 40 + role->distance * 0.15f;
+	}
 }
 
 /*
@@ -242,6 +393,18 @@ void BotComp_RoleThink( bot_state_t *bs ) {
 		bs->comp.panicNext = bs->comp.panicUntil + role->panicRest * 1000;
 		bs->comp.spot = BotComp_HidingSpot( bs, g_entities[bs->enemy].r.currentOrigin ) + 1;
 	}
+	// too close for comfort
+	if ( role->keepAway && bs->weaponnum == role->weapon && level.time > bs->comp.panicNext
+		&& bs->enemy >= 0 && bs->enemy < MAX_CLIENTS && bs->comp.seenTime > level.time - 300
+		&& Distance( bs->comp.seenSpot, bs->origin ) < role->keepAway ) {
+		bs->comp.panicUntil = level.time + 2000;
+		bs->comp.panicNext = level.time + 6000;
+		bs->comp.spot = BotComp_HidingSpot( bs, bs->comp.seenSpot ) + 1;
+	}
+	// they know where we sit now
+	if ( role->perchTime && stack < bs->comp.lastStack && bs->comp.panicUntil <= level.time ) {
+		bs->comp.perchUntil = 0;
+	}
 	bs->comp.lastStack = stack;
 }
 
@@ -258,7 +421,119 @@ qboolean BotComp_RoleAggression( bot_state_t *bs, float *aggression ) {
 		*aggression = 0;
 		return qtrue;
 	}
+	if ( BotComp_Role( bs )->noChase && bs->cur_ps.stats[STAT_HEALTH] >= 60 ) {
+		*aggression = 50;
+		return qtrue;
+	}
 	return qfalse;
+}
+
+/*
+=================
+BotComp_SpotGoal
+=================
+*/
+static compGoal_t BotComp_SpotGoal( const vec3_t origin, int area, bot_goal_t *goal ) {
+	memset( goal, 0, sizeof( *goal ) );
+	VectorCopy( origin, goal->origin );
+	goal->areanum = area;
+	VectorSet( goal->mins, -16, -16, -16 );
+	VectorSet( goal->maxs, 16, 16, 16 );
+	return COMP_GOAL_MOVE;
+}
+
+/*
+=================
+BotComp_PerchGoal
+
+Holds a place with a view for a while, then goes about other things, so two of them
+can't wait each other out.
+=================
+*/
+static compGoal_t BotComp_PerchGoal( bot_state_t *bs, const compRole_t *role, bot_goal_t *goal ) {
+	const compSpot_t	*spot;
+	vec3_t				angles;
+
+	if ( !( bs->cur_ps.stats[STAT_WEAPONS] & ( 1 << role->weapon ) ) || !bs->cur_ps.ammo[ role->weapon ] ) {
+		return COMP_GOAL_NONE;
+	}
+	// fit first, as far as there is anything to get fit with
+	if ( BotComp_HasItems() && bs->comp.lastStack < getHealthSoftLimit() ) {
+		return COMP_GOAL_NONE;
+	}
+
+	if ( level.time > bs->comp.perchUntil ) {
+		if ( level.time < bs->comp.perchNext ) {
+			return COMP_GOAL_NONE;
+		}
+		bs->comp.spot = BotComp_PerchSpot( bs, bs->comp.spot - 1 ) + 1;
+		if ( !bs->comp.spot ) {
+			bs->comp.perchNext = level.time + 5000;
+			return COMP_GOAL_NONE;
+		}
+		bs->comp.perchUntil = level.time + ( 6 + role->perchTime ) * 1000;
+		bs->comp.perchNext = bs->comp.perchUntil + role->perchTime * 700;
+	}
+	if ( !bs->comp.spot ) {
+		return COMP_GOAL_NONE;
+	}
+
+	spot = &compSpots[ bs->comp.spot - 1 ];
+	if ( Distance( spot->origin, bs->origin ) > 60 ) {
+		return BotComp_SpotGoal( spot->origin, spot->area, goal );
+	}
+	if ( random() < bs->thinktime * 0.7f ) {
+		VectorSet( angles, 0, spot->viewYaw + crandom() * 60, 0 );
+		VectorCopy( angles, bs->ideal_viewangles );
+	}
+	return COMP_GOAL_WAIT;
+}
+
+/*
+=================
+BotComp_MateGoal
+
+Catches up with the closest team mate, a player rather than a bot.
+=================
+*/
+static compGoal_t BotComp_MateGoal( bot_state_t *bs, const compRole_t *role, bot_goal_t *goal ) {
+	gentity_t	*ent, *mate;
+	float		dist, best, stray;
+	int			i, area;
+
+	mate = NULL;
+	best = 99999;
+	// loosely while there are items to share out
+	stray = BotComp_HasItems() ? role->mateDistance * 2.5f : role->mateDistance;
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		ent = &g_entities[i];
+		if ( i == bs->client || !ent->inuse || ent->health <= 0 || !BotSameTeam( bs, i ) || G_FreezeIsFrozen( ent ) ) {
+			continue;
+		}
+		dist = Distance( ent->r.currentOrigin, bs->origin );
+		if ( dist < stray ) {
+			return COMP_GOAL_NONE;		// close enough to somebody
+		}
+		if ( ent->r.svFlags & SVF_BOT ) {
+			// two of a kind would follow each other in circles
+			if ( compRoles[ compDealt[i].role ].mateDistance ) {
+				continue;
+			}
+			dist += 1000;
+		}
+		if ( dist < best ) {
+			best = dist;
+			mate = ent;
+		}
+	}
+	if ( !mate ) {
+		return COMP_GOAL_NONE;
+	}
+	area = BotPointAreaNum( mate->r.currentOrigin );
+	if ( !area || !trap_AAS_AreaReachability( area ) ) {
+		return COMP_GOAL_NONE;
+	}
+	return BotComp_SpotGoal( mate->r.currentOrigin, area, goal );
 }
 
 /*
@@ -269,22 +544,27 @@ Somewhere the role wants to be, ahead of any item.
 =================
 */
 compGoal_t BotComp_RoleGoal( bot_state_t *bs, int tfl, bot_goal_t *goal ) {
+	const compRole_t	*role = BotComp_Role( bs );
 	const compSpot_t	*spot;
 
-	if ( bs->comp.panicUntil <= level.time || !bs->comp.spot ) {
-		return COMP_GOAL_NONE;
+	if ( bs->comp.panicUntil > level.time ) {
+		if ( !bs->comp.spot ) {
+			return COMP_GOAL_NONE;
+		}
+		spot = &compSpots[ bs->comp.spot - 1 ];
+		if ( Distance( spot->origin, bs->origin ) < 60 ) {
+			return COMP_GOAL_NONE;		// safe, for what it's worth; see to some health
+		}
+		return BotComp_SpotGoal( spot->origin, spot->area, goal );
 	}
 
-	spot = &compSpots[ bs->comp.spot - 1 ];
-	if ( Distance( spot->origin, bs->origin ) < 60 ) {
-		return COMP_GOAL_NONE;		// safe, for what it's worth; see to some health
+	if ( role->perchTime ) {
+		return BotComp_PerchGoal( bs, role, goal );
 	}
-	memset( goal, 0, sizeof( *goal ) );
-	VectorCopy( spot->origin, goal->origin );
-	goal->areanum = spot->area;
-	VectorSet( goal->mins, -16, -16, -16 );
-	VectorSet( goal->maxs, 16, 16, 16 );
-	return COMP_GOAL_MOVE;
+	if ( role->mateDistance && ( !BotComp_HasItems() || bs->comp.lastStack >= getHealthSoftLimit() ) ) {
+		return BotComp_MateGoal( bs, role, goal );
+	}
+	return COMP_GOAL_NONE;
 }
 
 /*

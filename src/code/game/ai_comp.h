@@ -35,6 +35,8 @@ typedef struct {
 	int			lastStack;		// health and armor as of the last think
 	int			panicUntil;
 	int			panicNext;
+	int			perchUntil;
+	int			perchNext;
 	int			lobTime;		// next time to work out a grenade throw
 	float		lobPitch;
 	qboolean	lobFound;
@@ -63,13 +65,18 @@ qboolean	BotComp_ChangeViewAngles( struct bot_state_s *bs, float thinktime );
 compGoal_t	BotComp_ItemGoal( struct bot_state_s *bs, int tfl, struct bot_goal_s *goal );
 
 // ai_comp_roles.c
-float		BotComp_RoleFondness( struct bot_state_s *bs, int weapon );
+float		BotComp_RoleFondness( struct bot_state_s *bs, int weapon, float dist );
+float		BotComp_RolePractice( struct bot_state_s *bs );
+float		BotComp_RoleItemLove( struct bot_state_s *bs, float *patience );
+void		BotComp_RoleDistance( struct bot_state_s *bs, float *dist, float *range );
 void		BotComp_RoleThink( struct bot_state_s *bs );
 qboolean	BotComp_RoleAggression( struct bot_state_s *bs, float *aggression );
 compGoal_t	BotComp_RoleGoal( struct bot_state_s *bs, int tfl, struct bot_goal_s *goal );
 void		BotComp_RoleAct( struct bot_state_s *bs );
 
 // shared between the two
+qboolean	BotComp_HasItems( void );
+qboolean	BotComp_KnowsMap( void );
 int			BotComp_FindItemArea( const vec3_t origin );
 void		BotComp_AimAlong( struct bot_state_s *bs, const vec3_t angles, const vec3_t spot );
 

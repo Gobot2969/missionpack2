@@ -67,17 +67,35 @@ ready to become a `bot_comp_roles_` cvar.
   place the enemy can't see, for 3.5 seconds.
 - **Nade spammer**: likes the grenade launcher, and keeps lobbing at where somebody
   just disappeared. It works out the bounces first.
+- **Sniper**: rails and chill. Holds a place with a long view, moves on when hit or
+  bored, and keeps its distance.
+- **Rocket heavy**: rockets for everything, corners included.
+- **Shafter**: lightning, from just inside its range.
+- **Wingman**: stays with a team mate, a player rather than a bot. Team gametypes only.
+- **Hoarder**: armor, mega and powerups before anything else. Only dealt where there
+  are items.
 
-Spawn points double as places to hide, so this works in Clan Arena and Arena too,
-where there are no items to run to.
+Spawn points double as places to hide or hold, so this works in Clan Arena and Arena
+too, where there are no items to run to.
 
 Share of the kills for a whole team of one role against the same bots without, give
-or take 5 to 6 points:
+or take 5 to 7 points:
 
 | | TDM | Clan Arena weapons |
 | --- | --- | --- |
 | Panicker | 51% | 47% |
 | Nade spammer | 49% | 44% |
+| Sniper | 57% | 51% |
+| Rocket heavy | 44% | 51% |
+| Shafter | 50% | 49% |
+| Wingman | 51% | 52% |
+| Hoarder | 47% | - |
+| Mixed, as dealt | 46% | 47% |
+
+What evens them out is `practice`: a role aims steadier with its favorite, which makes
+up for that not always being the best choice. Without it a team of snipers got 28% in
+Clan Arena. The other way to even things out, letting a role drop its favorite when it
+doesn't suit, also takes the character out of it.
 
 ## Tried and dropped
 
