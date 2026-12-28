@@ -2317,6 +2317,11 @@ BotAggression
 ==================
 */
 float BotAggression(bot_state_t *bs) {
+// ~Dimmskii
+	float aggression;
+
+	if (BotIsComp(bs) && BotComp_RoleAggression(bs, &aggression)) return aggression;
+// END Dimmskii
 // BEGIN ~DIMMSKII
 	if ( GT_IsArenaGame(gametype) ) {
 		return 100; // Always agressive in arena gamemodes
@@ -5444,6 +5449,8 @@ void BotDeathmatchAI(bot_state_t *bs, float thinktime) {
 		ClientName(bs->client, name, sizeof(name));
 		BotAI_Print(PRT_ERROR, "%s at %1.1f switched more than %d AI nodes\n", name, FloatTime(), MAX_NODESWITCHES);
 	}
+	//
+	if (BotIsComp(bs)) BotComp_RoleAct(bs); // ~Dimmskii
 	//
 	bs->lastframe_health = bs->inventory[INVENTORY_HEALTH];
 	bs->lasthitcount = bs->cur_ps.persistant[PERS_HITS];

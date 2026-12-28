@@ -256,7 +256,7 @@ qboolean BotComp_ChooseWeapon( bot_state_t *bs ) {
 			continue;
 		}
 
-		score = BotComp_WeaponScore( &info, dist );
+		score = BotComp_WeaponScore( &info, dist ) * BotComp_RoleFondness( bs, i );
 		// about to run dry
 		seconds = ammo * info.reload / 1000.0f;
 		if ( ammo > 0 && seconds < 1.5f ) {
@@ -429,6 +429,8 @@ qboolean BotComp_AimAtEnemy( bot_state_t *bs ) {
 		return qfalse;
 	}
 	BotEntityInfo( bs->enemy, &entinfo );
+	bs->comp.seenTime = level.time;
+	VectorCopy( entinfo.origin, bs->comp.seenSpot );
 
 	BotComp_PredictEnemy( bs, &entinfo, &info, spot );
 	if ( info.radius ) {
@@ -485,6 +487,24 @@ qboolean BotComp_AimAtEnemy( bot_state_t *bs ) {
 
 /*
 =================
+BotComp_AimAlong
+
+Aims somewhere there is nobody to see, for the shot to end up at the spot.
+=================
+*/
+void BotComp_AimAlong( bot_state_t *bs, const vec3_t angles, const vec3_t spot ) {
+	VectorCopy( angles, bs->ideal_viewangles );
+	bs->ideal_viewangles[YAW] += crandom() * BotComp_Scale( 6, 2 );
+	VectorCopy( spot, bs->aimtarget );
+
+	bs->comp.aimSpeed[0] = bs->comp.aimSpeed[1] = 0;
+	bs->comp.aimTime = FloatTime();
+	bs->comp.aimEnemy = -1;
+	bs->comp.aimOwned = qtrue;
+}
+
+/*
+=================
 BotComp_ChangeViewAngles
 
 Runs every frame. Turns fast when far off and settles onto the target, leading it
@@ -495,7 +515,7 @@ qboolean BotComp_ChangeViewAngles( bot_state_t *bs, float thinktime ) {
 	float	diff, step, most;
 	int		i;
 
-	if ( !bs->comp.aimOwned || bs->enemy < 0 || FloatTime() - bs->comp.aimTime > 0.25f ) {
+	if ( !bs->comp.aimOwned || FloatTime() - bs->comp.aimTime > 0.25f ) {
 		return qfalse;
 	}
 
@@ -608,7 +628,7 @@ BotComp_FindItemArea
 An area bots can walk to that touches the item.
 =================
 */
-static int BotComp_FindItemArea( const vec3_t origin ) {
+int BotComp_FindItemArea( const vec3_t origin ) {
 	static const float	offsets[5][2] = { { 0, 0 }, { 20, 0 }, { -20, 0 }, { 0, 20 }, { 0, -20 } };
 	vec3_t	spot;
 	int		i, z, area;
@@ -753,6 +773,8 @@ void BotComp_Think( bot_state_t *bs ) {
 	int			i, last;
 	int			*back;
 
+	BotComp_RoleThink( bs );
+
 	BotComp_WatchItems();
 	last = bs->comp.itemThinkTime;
 	bs->comp.itemThinkTime = level.time;
@@ -834,7 +856,7 @@ static float BotComp_ItemValue( bot_state_t *bs, const gentity_t *ent, float bes
 		if ( bs->cur_ps.stats[STAT_WEAPONS] & ( 1 << item->giTag ) ) {
 			return 0;
 		}
-		return Com_Clamp( 0, 70, 10 + ( BotComp_WeaponWorth( item->giTag ) - bestWeapon ) * 1.2f );
+		return Com_Clamp( 0, 70, 10 + ( BotComp_WeaponWorth( item->giTag ) * BotComp_RoleFondness( bs, item->giTag ) - bestWeapon ) * 1.2f );
 	case IT_POWERUP:
 		return item->giTag == PW_QUAD ? 160 : 90;
 	case IT_ARMOR:
@@ -900,7 +922,7 @@ static void BotComp_PickItem( bot_state_t *bs, int tfl ) {
 	bestWeapon = 0;
 	for ( i = WP_GAUNTLET ; i < WP_NUM_WEAPONS ; i++ ) {
 		if ( ( bs->cur_ps.stats[STAT_WEAPONS] & ( 1 << i ) ) && bs->cur_ps.ammo[i] ) {
-			worth = BotComp_WeaponWorth( i );
+			worth = BotComp_WeaponWorth( i ) * BotComp_RoleFondness( bs, i );
 			if ( worth > bestWeapon ) {
 				bestWeapon = worth;
 			}
@@ -970,7 +992,11 @@ compGoal_t BotComp_ItemGoal( bot_state_t *bs, int tfl, bot_goal_t *goal ) {
 	compItem_t	*item;
 	vec3_t		dir;
 	int			index;
+	compGoal_t	role;
 
+	if ( bs->areanum && ( role = BotComp_RoleGoal( bs, tfl, goal ) ) != COMP_GOAL_NONE ) {
+		return role;
+	}
 	if ( !numCompItems || !bs->areanum ) {
 		return COMP_GOAL_NONE;
 	}

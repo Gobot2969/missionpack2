@@ -1,6 +1,6 @@
 // By Dimmskii
 //
-// ai_comp.h -- competitive bots, see ai_comp.c
+// ai_comp.h -- competitive bots, see ai_comp.c and ai_comp_roles.c
 
 // The skill that turns them on. 1 to 5 stay id's own bots.
 #define BOT_SKILL_COMP		6
@@ -27,6 +27,18 @@ typedef struct {
 	int			itemGoalLimit;	// give up then
 	int			itemPickTime;	// next time to reconsider
 	int			itemThinkTime;	// last BotComp_Think
+
+	int			seenTime;		// last time the bot had an enemy in sight to aim at
+	vec3_t		seenSpot;		// where that was
+
+	// for ai_comp_roles.c, times are level.time
+	int			lastStack;		// health and armor as of the last think
+	int			panicUntil;
+	int			panicNext;
+	int			lobTime;		// next time to work out a grenade throw
+	float		lobPitch;
+	qboolean	lobFound;
+	int			spot;			// where the role wants to go + 1, 0 for nowhere
 } botComp_t;
 
 // What BotComp_ItemGoal wants done
@@ -49,6 +61,17 @@ qboolean	BotComp_AimAtEnemy( struct bot_state_s *bs );
 qboolean	BotComp_ChangeViewAngles( struct bot_state_s *bs, float thinktime );
 
 compGoal_t	BotComp_ItemGoal( struct bot_state_s *bs, int tfl, struct bot_goal_s *goal );
+
+// ai_comp_roles.c
+float		BotComp_RoleFondness( struct bot_state_s *bs, int weapon );
+void		BotComp_RoleThink( struct bot_state_s *bs );
+qboolean	BotComp_RoleAggression( struct bot_state_s *bs, float *aggression );
+compGoal_t	BotComp_RoleGoal( struct bot_state_s *bs, int tfl, struct bot_goal_s *goal );
+void		BotComp_RoleAct( struct bot_state_s *bs );
+
+// shared between the two
+int			BotComp_FindItemArea( const vec3_t origin );
+void		BotComp_AimAlong( struct bot_state_s *bs, const vec3_t angles, const vec3_t spot );
 
 float		BotComp_ReactionTime( struct bot_state_s *bs );
 qboolean	BotComp_OnTarget( struct bot_state_s *bs );

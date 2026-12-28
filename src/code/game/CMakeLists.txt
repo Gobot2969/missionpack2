@@ -12,6 +12,7 @@ set(GAME_SOURCES
   ai_chat.c
   ai_cmd.c
   ai_comp.c
+  ai_comp_roles.c
   ai_dmnet.c
   ai_dmq3.c
   ai_main.c

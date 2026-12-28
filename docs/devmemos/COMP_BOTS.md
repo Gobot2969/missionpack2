@@ -19,8 +19,8 @@ in `src/code/game/ai_comp.c`. How good they are is one cvar, `bot_comp_strength`
   splash, reload and velocity cvars, so a factory needs no special case. It has to
   match `g_weapon.c` and `g_missile.c`.
 
-Done: weapon choice, aim, turning, when to shoot, item timing. Next: per-match roles,
-then the grapple.
+Done: weapon choice, aim, turning, when to shoot, item timing, roles. Next: the
+grapple.
 
 ## Items
 
@@ -45,6 +45,30 @@ Competitive against competitive at strength 50, with this code on for one side o
 | Mega | 29 | 6 |
 | Quad | 17 | 3 |
 | Kills | 415 (59%) | 289 |
+
+## Roles
+
+`ai_comp_roles.c` deals every competitive bot a role when it joins, different ones
+within a team as far as they go round. A role changes habits, not strength, and
+nobody is told about it. Everything a role does is a number in the `compRoles` table,
+ready to become a `bot_comp_roles_` cvar.
+
+- **Straight**: no habits.
+- **Panicker**: when hurt below 60% of what it spawned with, runs for the nearest
+  place the enemy can't see, for 3.5 seconds.
+- **Nade spammer**: likes the grenade launcher, and keeps lobbing at where somebody
+  just disappeared. It works out the bounces first.
+
+Spawn points double as places to hide, so this works in Clan Arena and Arena too,
+where there are no items to run to.
+
+Share of the kills for a whole team of one role against the same bots without, give
+or take 5 to 6 points:
+
+| | TDM | Clan Arena weapons |
+| --- | --- | --- |
+| Panicker | 51% | 47% |
+| Nade spammer | 49% | 44% |
 
 ## Tried and dropped
 
