@@ -19,8 +19,8 @@ in `src/code/game/ai_comp.c`. How good they are is one cvar, `bot_comp_strength`
   splash, reload and velocity cvars, so a factory needs no special case. It has to
   match `g_weapon.c` and `g_missile.c`.
 
-Done: weapon choice, aim, turning, when to shoot, item timing. Next: when to fight or
-back off, per-match roles, then the grapple.
+Done: weapon choice, aim, turning, when to shoot, item timing. Next: per-match roles,
+then the grapple.
 
 ## Items
 
@@ -35,38 +35,51 @@ weighs what the item would do for the bot now against the trip and the wait. Onl
 armor, mega and powerups are worth waiting for. Team mates leave each other's items
 alone.
 
-Competitive against competitive at strength 50 on eight maps, with this code on for
-one side only:
+Competitive against competitive at strength 50, with this code on for one side only,
+32 matches on eight maps:
 
-| | timers shown (8 matches) | `g_itemTimers 0` (16 matches) |
+| | with | without |
 | --- | --- | --- |
-| Red armor | 23 to 3 | 29 to 13 |
-| Yellow armor | 18 to 7 | 29 to 23 |
-| Mega | 5 to 3 | 9 to 5 |
-| Quad | 3 to 1 | 4 to 6 |
-| Kills | 96 to 88 | 184 to 174 |
+| Red armor | 67 | 25 |
+| Yellow armor | 69 | 38 |
+| Mega | 29 | 6 |
+| Quad | 17 | 3 |
+| Kills | 415 (59%) | 289 |
 
-So they own the armor but don't make much of it yet. Whether to fight or back off is
-still id's code, which doesn't know about being better stacked; that is the thing to
-write next.
+## Tried and dropped
+
+All competitive against competitive at strength 50, new code on one side, sides
+swapped, margin about 3 to 4 points either way.
+
+- **When to fight or back off.** Weighing both sides' stack, weapon and numbers came
+  to 47% against id's rule, simpler rules to 46%. "Always fight" and "never fight"
+  looked clearly worse in earlier runs. id's rule does well because backing off means
+  shooting on the way to an item. Beware of damage per second by state: it makes
+  fighting look best at any health, but only because bots fight when things already
+  go well.
+- **Fighting distance by weapon** instead of id's fixed 140 units: 49%.
+- **Dodging the other way more often**: 47%. Both together: 52%.
+
+This is bots against bots, whose aim doesn't mind a dodge the way a player's does.
+Dodging may still be worth having against people; that takes people to find out.
 
 ## Measuring
 
-Two teams of three with the same characters, competitive against Nightmare, share
-of the kills, before item timing:
+Teams of three with the same characters in TDM on eight maps, competitive against
+Nightmare:
 
 | `bot_comp_strength` | 0 | 25 | 50 | 75 | 100 |
 | --- | --- | --- | --- | --- | --- |
-| TDM, four maps | 31% | 55% | 54% | 61% | 72% |
-| Clan Arena weapons, four maps | 22% | - | 62% | - | 72% |
-| Instagib, q3dm17 | 16% | - | - | - | 74% |
+| Share of the kills | 27% | 48% | 66% | 69% | 75% |
 
-With item timing, TDM came to 39%, 70% and 76% at strength 0, 50 and 100.
+290 to 380 kills each, so give or take 5 points. Before item timing, 50 also got 62%
+with Clan Arena weapons.
 
-Around a hundred kills or fewer per cell, so read a few percent as noise.
-
-Don't run these faster than `timescale 2`. Bots then think every 200 ms instead of
-100, which cripples these bots far more than id's.
+- **Swap sides.** Identical bots on both teams gave red only 44%. Every comparison
+  needs each side playing red half the time, and a control run now and then.
+- **Get enough kills.** 100 kills are good to about 10 points, 1000 to 3.
+- **No faster than `timescale 2`.** Above that bots think every 200 ms instead of 100,
+  which cripples these bots far more than id's.
 
 `BotComp_WeaponScore` is fitted to the damage per second logged for each weapon by
 distance. Measure again after changing the aim.
