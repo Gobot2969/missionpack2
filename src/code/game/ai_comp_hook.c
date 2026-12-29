@@ -23,7 +23,6 @@
 #include "ai_dmq3.h"
 #include "bg_local.h"
 
-#define BUTTON_HOOK			32		// see Hook_Fire
 #define HOOK_REACH			1800
 #define HOOK_SHORT			300		// not worth it below that
 #define HOOK_TRIES			16
@@ -245,11 +244,12 @@ qboolean BotComp_HookCommand( bot_state_t *bs, usercmd_t *cmd ) {
 		for ( i = 0 ; i < 3 ; i++ ) {
 			cmd->angles[i] = ANGLE2SHORT( bs->comp.hookAngles[i] ) - ps->delta_angles[i];
 		}
-		bs->comp.hookFired = qfalse;
+		bs->comp.hookFired = 0;
 		return qfalse;
 	}
-	if ( !bs->comp.hookFired ) {
-		bs->comp.hookFired = qtrue;
+	// this may well be called again before the game runs, see BotComp_MoveCommand
+	if ( !bs->comp.hookFired || bs->comp.hookFired == level.time ) {
+		bs->comp.hookFired = level.time;
 		cmd->buttons |= BUTTON_HOOK;
 		return qfalse;
 	}

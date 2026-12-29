@@ -5,6 +5,8 @@
 // The skill that turns them on. 1 to 5 stay id's own bots.
 #define BOT_SKILL_COMP		6
 
+#define BUTTON_HOOK			32		// see Hook_Fire
+
 #define BotIsComp( bs )		( (bs)->settings.skill >= BOT_SKILL_COMP )
 
 #define MAX_COMP_ITEMS		64
@@ -45,6 +47,11 @@ typedef struct {
 	int			hopShun;		// leave it to the engine until then
 	int			rocketTime;		// when to rocket jump, looking that way
 	vec3_t		rocketAngles;
+	int			cmdTime;		// when the command below was worked out
+	qboolean	cmdOurs;		// it isn't what the engine came up with
+	vec3_t		cmdDir;
+	int			cmdUp;
+	int			cmdButtons;
 	int			flightTime;		// last rocket jump or hook, up in the air on purpose
 	vec3_t		lastFloor;		// where it last stood
 	qboolean	padFlight;		// off a jump pad, until it lands
@@ -52,7 +59,7 @@ typedef struct {
 	// for ai_comp_hook.c, times are level.time
 	int			hookTime;		// when it was fired, 0 if it isn't out
 	int			hookPulled;		// since when it pulls, 0 if it doesn't yet
-	qboolean	hookFired;
+	int			hookFired;		// when the button went down
 	vec3_t		hookAngles;
 	vec3_t		hookRelease;	// let go there
 	qboolean	hookRescue;		// anywhere with a floor will do

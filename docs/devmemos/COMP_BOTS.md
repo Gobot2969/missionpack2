@@ -154,6 +154,11 @@ floor, fight or no fight.
 
 - `Hook_Fire` runs before `Pmove`, so it goes by the view of the frame before. Aim one
   frame, shoot in the next. Rockets are fired after `Pmove`, there one frame will do.
+- On a listen server `BotUpdateInput` runs every frame drawn, the game only `sv_fps`
+  times a second. Anything that takes steps from frame to frame has to go by
+  `level.time`, not by calls: the hook was let go again before the game ever saw the
+  button (1 of 254 held at 125 fps). `BotComp_MoveCommand` works things out once per
+  game frame and repeats that. Test on a listen server as well as a dedicated one.
 - `fire_grapple` starts the hook 50 ms late to make up for a player's lag. A bot has
   none, and its hook set off backwards into the wall behind it. Fixed for bots there.
 

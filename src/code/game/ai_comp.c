@@ -870,6 +870,7 @@ void BotComp_Think( bot_state_t *bs ) {
 	int			i, last;
 	int			*back;
 
+	bs->comp.cmdTime = 0;		// things may look different now
 	BotComp_RoleThink( bs );
 
 	BotComp_WatchItems();

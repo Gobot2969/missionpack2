@@ -729,16 +729,47 @@ static void BotComp_Hop( bot_state_t *bs, usercmd_t *cmd ) {
 =================
 BotComp_MoveCommand
 
-Called every frame with the finished command.
+Called with the finished command every time the engine updates the bots. On a listen
+server that's every frame drawn, and the game may not have moved on since the last one.
 =================
 */
 void BotComp_MoveCommand( bot_state_t *bs, usercmd_t *cmd ) {
+	usercmd_t	before;
+	vec3_t		angles, forward, right;
+
 	if ( g_entities[bs->client].client->ps.pm_flags & PMF_FOLLOW ) {
 		return;		// out of the round, that's somebody else's state
 	}
+
+	if ( bs->comp.cmdTime == level.time ) {
+		// only the view has turned a bit
+		if ( bs->comp.cmdOurs ) {
+			BotComp_PushCommand( bs, cmd, bs->comp.cmdDir );
+			cmd->upmove = bs->comp.cmdUp;
+		}
+		if ( g_grapple.integer ) {
+			cmd->buttons = ( cmd->buttons & ~BUTTON_HOOK ) | ( bs->comp.cmdButtons & BUTTON_HOOK );
+		}
+		return;
+	}
+
+	before = *cmd;
 	BotComp_Hop( bs, cmd );
 	if ( bs->comp.rocketTime != level.time ) {
 		BotComp_MindTheGap( bs, cmd );
 	}
 	BotComp_HookCommand( bs, cmd );
+
+	// those two turn the view as well, and are quickly done
+	if ( bs->comp.rocketTime == level.time || bs->comp.hookTime == level.time ) {
+		return;
+	}
+	bs->comp.cmdTime = level.time;
+	bs->comp.cmdOurs = ( cmd->forwardmove != before.forwardmove || cmd->rightmove != before.rightmove || cmd->upmove != before.upmove );
+	VectorSet( angles, 0, bs->viewangles[YAW], 0 );
+	AngleVectors( angles, forward, right, NULL );
+	VectorScale( forward, cmd->forwardmove, bs->comp.cmdDir );
+	VectorMA( bs->comp.cmdDir, cmd->rightmove, right, bs->comp.cmdDir );
+	bs->comp.cmdUp = cmd->upmove;
+	bs->comp.cmdButtons = cmd->buttons;
 }
