@@ -502,6 +502,7 @@ qboolean BotComp_AimAtEnemy( bot_state_t *bs ) {
 	}
 	BotEntityInfo( bs->enemy, &entinfo );
 	bs->comp.seenTime = level.time;
+	BotComp_CallOut( bs, bs->enemy, g_entities[bs->enemy].r.currentOrigin );
 	VectorCopy( entinfo.origin, bs->comp.seenSpot );
 
 	BotComp_PredictEnemy( bs, &entinfo, &info, spot );
@@ -1107,6 +1108,11 @@ compGoal_t BotComp_ItemGoal( bot_state_t *bs, int tfl, bot_goal_t *goal ) {
 	}
 	if ( !bs->areanum ) {
 		return COMP_GOAL_NONE;
+	}
+	// the big items don't wait
+	if ( ( !bs->comp.itemGoal || !BotComp_ItemMajor( compItems[ bs->comp.itemGoal - 1 ].ent ) )
+		&& BotComp_BackupGoal( bs, tfl, goal ) == COMP_GOAL_MOVE ) {
+		return COMP_GOAL_MOVE;
 	}
 	if ( !numCompItems ) {
 		return BotComp_KnowsMap() ? BotComp_HuntGoal( bs, tfl, goal ) : COMP_GOAL_NONE;

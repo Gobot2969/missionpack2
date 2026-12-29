@@ -449,7 +449,7 @@ qboolean BotComp_RoleAggression( bot_state_t *bs, float *aggression ) {
 BotComp_SpotGoal
 =================
 */
-static compGoal_t BotComp_SpotGoal( const vec3_t origin, int area, bot_goal_t *goal ) {
+compGoal_t BotComp_SpotGoal( const vec3_t origin, int area, bot_goal_t *goal ) {
 	memset( goal, 0, sizeof( *goal ) );
 	VectorCopy( origin, goal->origin );
 	goal->areanum = area;
@@ -809,7 +809,7 @@ compGoal_t BotComp_HuntGoal( bot_state_t *bs, int tfl, bot_goal_t *goal ) {
 			if ( !time ) {
 				continue;
 			}
-			weight = 1.0f / ( time + 300 );
+			weight = ( BotComp_CalledOut( bs, i ) ? 3.0f : 1.0f ) / ( time + 300 );
 			total += weight;
 			if ( random() * total < weight ) {
 				bs->comp.hunted = i + 1;

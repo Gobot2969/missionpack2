@@ -22,6 +22,8 @@
 #include "ai_chat.h"
 #include "../../ui/menudef.h"		// for the voice chats
 
+extern bot_state_t	*botstates[MAX_CLIENTS];
+
 /*
 =======================================================================
 
@@ -166,6 +168,131 @@ static void BotComp_Chatter( bot_state_t *bs ) {
 		&& Distance( bs->comp.seenSpot, bs->teamgoal.origin ) < 1000 ) {
 		BotComp_Say( bs, SAY_BASEATTACK, -1 );
 	}
+}
+
+
+/*
+=======================================================================
+
+  WHERE THEY ARE
+
+  A bot with somebody in sight lets its team know where, and team mates close by may
+  come to help. Only what one of them really sees gets around.
+
+=======================================================================
+*/
+
+#define CALL_FRESH		3000		// milliseconds
+
+static struct {
+	int		time;			// level.time, 0 for never
+	int		reporter;
+	int		area;
+	vec3_t	origin;
+} compCalls[TEAM_NUM_TEAMS][MAX_CLIENTS];
+
+/*
+=================
+BotComp_CallOut
+=================
+*/
+void BotComp_CallOut( bot_state_t *bs, int enemy, vec3_t origin ) {
+	int		team = BotTeam( bs );
+	int		area;
+
+	if ( enemy < 0 || enemy >= MAX_CLIENTS || !GT_IsTeam( g_gametype.integer )
+		|| ( compCalls[team][enemy].time && level.time - compCalls[team][enemy].time < 300 ) ) {
+		return;
+	}
+	area = trap_BotReachabilityArea( origin, enemy );
+	if ( !area ) {
+		return;
+	}
+	compCalls[team][enemy].time = level.time;
+	compCalls[team][enemy].reporter = bs->client;
+	compCalls[team][enemy].area = area;
+	VectorCopy( origin, compCalls[team][enemy].origin );
+}
+
+/*
+=================
+BotComp_CalledOut
+
+Did somebody else in the team just see them?
+=================
+*/
+qboolean BotComp_CalledOut( bot_state_t *bs, int enemy ) {
+	int		team = BotTeam( bs );
+
+	return ( compCalls[team][enemy].time && level.time - compCalls[team][enemy].time < CALL_FRESH
+		&& compCalls[team][enemy].reporter != bs->client );
+}
+
+/*
+=================
+BotComp_BackupGoal
+
+Goes to help out, if it's near and there's nobody on the way yet.
+=================
+*/
+compGoal_t BotComp_BackupGoal( bot_state_t *bs, int tfl, bot_goal_t *goal ) {
+	int		team = BotTeam( bs );
+	int		i, j, time, best, bestTime;
+
+	if ( !GT_IsTeam( g_gametype.integer ) || bs->enemy >= 0 || bs->ltgtype ) {
+		bs->comp.backup = 0;
+		return COMP_GOAL_NONE;
+	}
+
+	if ( !bs->comp.backup && level.time > bs->comp.backupNext ) {
+		bs->comp.backupNext = level.time + 1000;
+		// not in a state to be of any help
+		if ( bs->comp.lastStack < getHealthSoftLimit() ) {
+			return COMP_GOAL_NONE;
+		}
+		best = -1;
+		bestTime = 600;		// hundredths of a second
+		for ( i = 0 ; i < level.maxclients ; i++ ) {
+			if ( !BotComp_CalledOut( bs, i ) || g_entities[i].health <= 0 ) {
+				continue;
+			}
+			for ( j = 0 ; j < level.maxclients ; j++ ) {
+				if ( j != bs->client && botstates[j] && botstates[j]->inuse && botstates[j]->comp.backup == i + 1
+					&& BotSameTeam( bs, j ) ) {
+					break;
+				}
+			}
+			if ( j < level.maxclients ) {
+				continue;
+			}
+			time = trap_AAS_AreaTravelTimeToGoalArea( bs->areanum, bs->origin, compCalls[team][i].area, tfl );
+			if ( time && time < bestTime ) {
+				bestTime = time;
+				best = i;
+			}
+		}
+		if ( best < 0 ) {
+			return COMP_GOAL_NONE;
+		}
+		// makes up its mind once, and playing together takes practice
+		if ( random() > 0.2f + 0.006f * bot_comp_strength.value ) {
+			bs->comp.backupNext = level.time + 5000;
+			return COMP_GOAL_NONE;
+		}
+		bs->comp.backup = best + 1;
+		bs->comp.backupUntil = level.time + 6000;
+	}
+
+	if ( !bs->comp.backup ) {
+		return COMP_GOAL_NONE;
+	}
+	i = bs->comp.backup - 1;
+	if ( level.time > bs->comp.backupUntil || g_entities[i].health <= 0
+		|| Distance( compCalls[team][i].origin, bs->origin ) < 150 ) {
+		bs->comp.backup = 0;
+		return COMP_GOAL_NONE;
+	}
+	return BotComp_SpotGoal( compCalls[team][i].origin, compCalls[team][i].area, goal );
 }
 
 

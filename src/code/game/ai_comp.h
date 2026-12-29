@@ -113,6 +113,10 @@ typedef struct {
 	qboolean	hadQuad;
 	int			mate;			// who it said it's following + 1
 	int			mateTold;		// not again before that
+
+	int			backup;			// helping out against that client + 1
+	int			backupUntil;
+	int			backupNext;		// next time to consider it
 } botComp_t;
 
 // What BotComp_ItemGoal wants done
@@ -165,10 +169,14 @@ void		BotComp_TeamThink( struct bot_state_s *bs );
 void		BotComp_Say( struct bot_state_s *bs, compSay_t what, int to );
 void		BotComp_SayItem( struct bot_state_s *bs, const char *phrase, const char *name );
 void		BotComp_GotAway( struct bot_state_s *bs );
+void		BotComp_CallOut( struct bot_state_s *bs, int enemy, vec3_t origin );
+qboolean	BotComp_CalledOut( struct bot_state_s *bs, int enemy );
+compGoal_t	BotComp_BackupGoal( struct bot_state_s *bs, int tfl, struct bot_goal_s *goal );
 compGoal_t	BotComp_DefendGoal( struct bot_state_s *bs, struct bot_goal_s *goal );
 
 // ai_comp_roles.c
 int			BotComp_RoleTask( struct bot_state_s *bs );
+compGoal_t	BotComp_SpotGoal( const vec3_t origin, int area, struct bot_goal_s *goal );
 float		BotComp_RoleFondness( struct bot_state_s *bs, int weapon, float dist );
 float		BotComp_RolePractice( struct bot_state_s *bs );
 float		BotComp_RoleItemLove( struct bot_state_s *bs, float *patience );

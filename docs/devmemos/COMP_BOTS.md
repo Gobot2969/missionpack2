@@ -20,7 +20,7 @@ in `src/code/game/ai_comp*.c`. How good they are is one cvar, `bot_comp_strength
   match `g_weapon.c` and `g_missile.c`.
 
 Done: weapon choice, aim, turning, when to shoot, item timing, roles, jumping about,
-rocket jumps where they are free, varied routes, the grappling hook.
+rocket jumps where they are free, varied routes, the grappling hook, team play.
 
 ## Strength
 
@@ -181,6 +181,30 @@ and 46% of the time instead of never. With rocket jumps it's around 420 on ospra
 and 267 kills to 230 against the same bots without them on six maps.
 
 Pushing sideways to turn faster in the air was slower overall (312 to 336).
+
+## With the team
+
+`ai_comp_team.c`. id's leader keeps giving the orders and players still can; this fits
+the roles in with that.
+
+- **Preferences.** A role has a `task`, which goes in as id's `teamtaskpreference`, so the
+  leader sorts them that way: nade spammers and snipers defend, rocketeers, shafters and
+  wingmen attack. They tell the leader too, who may be a player.
+- **Strategy.** From strength 40 the leader uses id's aggressive orders: 42% of the time
+  attacking to 30%, 124 flag grabs to 104, kills even. In the last quarter of the time
+  limit the score decides.
+- **Defending.** Everybody takes a post near the flag (`BotComp_PickPost`), one each,
+  snipers further back and for longer. Hurt bots see to that first. Holding posts for
+  long lost fights, being on the move is safer.
+- **Calling out.** Whoever a bot sees is known to its team for three seconds
+  (`BotComp_CallOut`). One healthy team mate within six seconds may come to help, and
+  bots that hunt rather go for those. Kills even.
+- **Talking.** `BotComp_Say` for the voices, `BotComp_SayItem` for phrases, both ones id's
+  bots have already. A moment's delay, one bot at a time, more of it the higher the
+  strength; showing off goes the other way. `bot_nochat` turns all of it off, though not
+  id's own voices.
+
+All character, weight and chat files are still loaded for skill 6, at skill 5.
 
 ## Tried and dropped
 
