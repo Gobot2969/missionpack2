@@ -1,6 +1,6 @@
 // By Dimmskii
 //
-// ai_comp.h -- competitive bots, see ai_comp.c, ai_comp_move.c and ai_comp_roles.c
+// ai_comp.h -- competitive bots, see ai_comp.c, ai_comp_hook.c, ai_comp_move.c and ai_comp_roles.c
 
 // The skill that turns them on. 1 to 5 stay id's own bots.
 #define BOT_SKILL_COMP		6
@@ -42,8 +42,17 @@ typedef struct {
 	int			landTime;		// last time in the air
 	int			rocketTime;		// when to rocket jump, looking that way
 	vec3_t		rocketAngles;
+	int			flightTime;		// last rocket jump or hook, up in the air on purpose
 	vec3_t		lastFloor;		// where it last stood
 	qboolean	padFlight;		// off a jump pad, until it lands
+
+	// for ai_comp_hook.c, times are level.time
+	int			hookTime;		// when it was fired, 0 if it isn't out
+	int			hookPulled;		// since when it pulls, 0 if it doesn't yet
+	qboolean	hookFired;
+	vec3_t		hookAngles;
+	vec3_t		hookRelease;	// let go there
+	qboolean	hookRescue;		// anywhere with a floor will do
 
 	// for ai_comp_roles.c, times are level.time
 	int			lastStack;		// health and armor as of the last think
@@ -70,6 +79,11 @@ typedef enum {
 	COMP_GOAL_WAIT		// there already, waiting for it to come back
 } compGoal_t;
 
+#ifndef MAX
+#define MAX( a, b )		( ( a ) > ( b ) ? ( a ) : ( b ) )
+#define MIN( a, b )		( ( a ) < ( b ) ? ( a ) : ( b ) )
+#endif
+
 struct bot_state_s;
 struct bot_goal_s;
 struct bot_moveresult_s;
@@ -91,6 +105,15 @@ void		BotComp_MoveCommand( struct bot_state_s *bs, usercmd_t *cmd );
 float		BotComp_HopSkill( void );
 float		BotComp_RocketSkill( void );
 qboolean	BotComp_FreeRockets( struct bot_state_s *bs );
+
+int			BotComp_FlyThrough( int clientNum, const vec3_t start, const vec3_t speed, vec3_t land, qboolean choice );
+qboolean	BotComp_FloorAhead( int clientNum, const vec3_t start, const vec3_t speed, qboolean near );
+qboolean	BotComp_SafeFlight( int clientNum, const vec3_t start, const vec3_t velocity, qboolean choice );
+qboolean	BotComp_SolidFloor( int entityNum );
+
+// ai_comp_hook.c
+qboolean	BotComp_PlanHook( struct bot_state_s *bs, qboolean rescue );
+qboolean	BotComp_HookCommand( struct bot_state_s *bs, usercmd_t *cmd );
 
 // ai_comp_roles.c
 float		BotComp_RoleFondness( struct bot_state_s *bs, int weapon, float dist );

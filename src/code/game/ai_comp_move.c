@@ -33,11 +33,6 @@
 						| TFL_DOUBLEJUMP | TFL_RAMPJUMP | TFL_STRAFEJUMP | TFL_JUMPPAD | TFL_WATER \
 						| TFL_SLIME | TFL_LAVA | TFL_FUNCBOB )
 
-#ifndef MAX
-#define MAX( a, b )		( ( a ) > ( b ) ? ( a ) : ( b ) )
-#define MIN( a, b )		( ( a ) < ( b ) ? ( a ) : ( b ) )
-#endif
-
 static const vec3_t	hopMins = { -15, -15, -24 };
 static const vec3_t	hopMaxs = { 15, 15, 32 };
 
@@ -80,7 +75,7 @@ Where somebody starting like this comes down, and after how many hundredths of a
 0 if that is nowhere good, or into a wall straight away if there is a choice about it.
 =================
 */
-static int BotComp_FlyThrough( int clientNum, const vec3_t start, const vec3_t speed, vec3_t land, qboolean choice ) {
+int BotComp_FlyThrough( int clientNum, const vec3_t start, const vec3_t speed, vec3_t land, qboolean choice ) {
 	vec3_t		origin, velocity, next;
 	trace_t		trace;
 	int			i;
@@ -124,7 +119,7 @@ Is there still something to stand on after going on like that for a bit? Being a
 drop down somewhere safe will do unless it has to be right there.
 =================
 */
-static qboolean BotComp_FloorAhead( int clientNum, const vec3_t start, const vec3_t speed, qboolean near ) {
+qboolean BotComp_FloorAhead( int clientNum, const vec3_t start, const vec3_t speed, qboolean near ) {
 	vec3_t	from, to;
 	trace_t	trace;
 
@@ -155,7 +150,7 @@ BotComp_SafeFlight
 There has to be a landing, and then room to stop or to jump again.
 =================
 */
-static qboolean BotComp_SafeFlight( int clientNum, const vec3_t start, const vec3_t velocity, qboolean choice ) {
+qboolean BotComp_SafeFlight( int clientNum, const vec3_t start, const vec3_t velocity, qboolean choice ) {
 	vec3_t	speed, land, next;
 
 	if ( !BotComp_FlyThrough( clientNum, start, velocity, land, choice ) ) {
@@ -254,7 +249,7 @@ BotComp_SolidFloor
 The world, or something that never moves either.
 =================
 */
-static qboolean BotComp_SolidFloor( int entityNum ) {
+qboolean BotComp_SolidFloor( int entityNum ) {
 	return ( entityNum == ENTITYNUM_WORLD || ( entityNum >= MAX_CLIENTS && entityNum < ENTITYNUM_WORLD
 		&& g_entities[entityNum].classname && !Q_stricmp( g_entities[entityNum].classname, "func_static" ) ) );
 }
@@ -388,6 +383,7 @@ static qboolean BotComp_PlanRocketJump( bot_state_t *bs ) {
 				VectorCopy( angles, bs->comp.rocketAngles );
 				VectorCopy( land, bs->comp.hopTarget );
 				bs->comp.rocketTime = level.time;
+				bs->comp.flightTime = level.time;
 				bs->comp.hopTime = level.time;
 			}
 		}
@@ -415,6 +411,9 @@ void BotComp_PlanMove( bot_state_t *bs, bot_goal_t *goal, bot_moveresult_t *resu
 		return;
 	}
 	bs->comp.hopGoal = goal->areanum;
+	if ( bs->comp.hookTime || BotComp_PlanHook( bs, qfalse ) ) {
+		return;
+	}
 	// halfway through a jump it's about what to do after it
 	if ( ps->groundEntityNum == ENTITYNUM_NONE ) {
 		if ( bs->comp.hopTime && BotComp_FlyThrough( bs->client, ps->origin, ps->velocity, land, qfalse ) ) {
@@ -556,7 +555,7 @@ static void BotComp_MindTheGap( bot_state_t *bs, usercmd_t *cmd ) {
 		return;
 	}
 
-	if ( ps->velocity[2] > JUMP_VELOCITY + 30 && level.time - bs->comp.rocketTime > 1000 ) {
+	if ( ps->velocity[2] > JUMP_VELOCITY + 30 && level.time - bs->comp.flightTime > 1000 ) {
 		bs->comp.padFlight = qtrue;
 	}
 	if ( bs->comp.padFlight ) {
@@ -569,6 +568,9 @@ static void BotComp_MindTheGap( bot_state_t *bs, usercmd_t *cmd ) {
 	}
 	if ( BotComp_SafeFlight( bs->client, ps->origin, ps->velocity, qfalse ) ) {
 		BotComp_PushCommand( bs, cmd, vec3_origin );
+		return;
+	}
+	if ( BotComp_PlanHook( bs, qtrue ) ) {
 		return;
 	}
 	// back to where there was a floor
@@ -597,7 +599,7 @@ static void BotComp_Hop( bot_state_t *bs, usercmd_t *cmd ) {
 		bs->comp.landTime = level.time;
 	}
 	// off a jump pad the engine knows where to steer
-	if ( ps->velocity[2] > JUMP_VELOCITY + 30 && level.time - bs->comp.rocketTime > 1000 ) {
+	if ( ps->velocity[2] > JUMP_VELOCITY + 30 && level.time - bs->comp.flightTime > 1000 ) {
 		bs->comp.hopTime = 0;
 	}
 	// straight after landing the last plan has to do, waiting for the next one costs all the speed
@@ -677,8 +679,12 @@ Called every frame with the finished command.
 =================
 */
 void BotComp_MoveCommand( bot_state_t *bs, usercmd_t *cmd ) {
+	if ( g_entities[bs->client].client->ps.pm_flags & PMF_FOLLOW ) {
+		return;		// out of the round, that's somebody else's state
+	}
 	BotComp_Hop( bs, cmd );
 	if ( bs->comp.rocketTime != level.time ) {
 		BotComp_MindTheGap( bs, cmd );
 	}
+	BotComp_HookCommand( bs, cmd );
 }

@@ -1,7 +1,7 @@
 # Competitive bots (skill 6)
 
 Skill 1 to 5 are id's bots, untouched. Skill 6 switches a bot over to our own code
-in `src/code/game/ai_comp.c`. How good they are is one cvar, `bot_comp_strength`
+in `src/code/game/ai_comp*.c`. How good they are is one cvar, `bot_comp_strength`
 (0 to 100), not more skill numbers. Cvars only they read start with `bot_comp_`.
 
 ## How it hangs together
@@ -20,7 +20,7 @@ in `src/code/game/ai_comp.c`. How good they are is one cvar, `bot_comp_strength`
   match `g_weapon.c` and `g_missile.c`.
 
 Done: weapon choice, aim, turning, when to shoot, item timing, roles, jumping about,
-rocket jumps where they are free, varied routes. Next: the grapple.
+rocket jumps where they are free, varied routes, the grappling hook.
 
 ## Strength
 
@@ -135,6 +135,27 @@ moves came up with, and takes out steps, jumps and air pushes that end in the vo
 or a `trigger_hurt`. Logging every fatal fall on q3dm17 and q3dm14 showed that nearly all
 of them were id's strafing and jumping in a fight. With the guard on one side only: 18
 suicides to 45 there, no speed or kills lost.
+
+**The grappling hook** (`ai_comp_hook.c`) is used wherever a factory hands it out
+(`g_startingWeapons` 512), whatever `bot_grapple` says: that one only lets id's bots
+follow hook routes in the aas file, and none of the retail maps have any. A few random
+directions are looked at each time. For a wall in reach it flies through being pulled
+there and let go at three points along the line, and takes the best if that beats
+hopping by 0.3 s. When the hook holds it is worked out again from where the bot really
+is. Letting go keeps the 800 ups, and it hops on from there. Like rockets not with
+somebody in sight, and from strength 20.
+
+A bot that is falling with nowhere to land looks for anything that leads back to a
+floor, fight or no fight.
+
+- `Hook_Fire` runs before `Pmove`, so it goes by the view of the frame before. Aim one
+  frame, shoot in the next. Rockets are fired after `Pmove`, there one frame will do.
+- `fire_grapple` starts the hook 50 ms late to make up for a player's lag. A bot has
+  none, and its hook set off backwards into the wall behind it. Fixed for bots there.
+
+With the hook on one side only, strength 50: average speed 379 to 336 in TDM, 423 to
+around 390 in Clan Arena, kills about even everywhere (473 to 493). On q3dm17, q3dm14
+and q3dm19 the void got 1 of those with a hook and 26 of those without.
 
 **Routes.** The engine only knows the shortest way. `BotComp_Detour` sends some trips by
 way of a spawn point elsewhere if that's at most 1.3 times as long, 1.6 without items.
