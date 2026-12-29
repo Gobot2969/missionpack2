@@ -40,6 +40,9 @@ typedef struct {
 	float		hopSkill;		// 0 to 1
 	int			hopSide;		// which way it's strafing, 1 or -1
 	int			landTime;		// last time in the air
+	int			stuckTime;		// when it was at stuckSpot
+	vec3_t		stuckSpot;
+	int			hopShun;		// leave it to the engine until then
 	int			rocketTime;		// when to rocket jump, looking that way
 	vec3_t		rocketAngles;
 	int			flightTime;		// last rocket jump or hook, up in the air on purpose

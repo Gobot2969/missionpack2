@@ -168,19 +168,60 @@ qboolean BotComp_SafeFlight( int clientNum, const vec3_t start, const vec3_t vel
 /*
 =================
 BotComp_WayClear
+
+Goes along the floor in small steps, so that a lip too high to step onto counts. Gaps
+don't, those are for jumping.
 =================
 */
 static qboolean BotComp_WayClear( int clientNum, const vec3_t start, const vec3_t end ) {
-	static const vec3_t	mins = { -15, -15, -6 };
-	vec3_t				to;
-	trace_t				trace;
+	vec3_t		dir, at, up, next, down;
+	trace_t		trace;
+	float		left, step;
+	int			mask = MASK_PLAYERSOLID & ~CONTENTS_BODY;
 
-	VectorCopy( end, to );
-	if ( to[2] < start[2] ) {
-		to[2] = start[2];
+	VectorSubtract( end, start, dir );
+	dir[2] = 0;
+	left = VectorNormalize( dir );
+
+	// most of what is in the way is in the way of this as well, and that's a lot cheaper
+	VectorCopy( start, at );
+	at[2] += 18;
+	VectorCopy( end, next );
+	next[2] = MAX( start[2], end[2] ) + 18;
+	trap_Trace( &trace, at, hopMins, hopMaxs, next, clientNum, mask );
+	if ( trace.startsolid || ( trace.fraction < 1 && trace.plane.normal[2] < MIN_WALK_NORMAL ) ) {
+		return qfalse;
 	}
-	trap_Trace( &trace, start, mins, hopMaxs, to, clientNum, MASK_PLAYERSOLID & ~CONTENTS_BODY );
-	return ( !trace.startsolid && trace.fraction >= 1 );
+
+	VectorCopy( start, at );
+	while ( left > 0 ) {
+		step = MIN( left, 32 );
+		left -= step;
+
+		VectorCopy( at, up );
+		up[2] += 18;	// a step
+		VectorMA( up, step, dir, next );
+		trap_Trace( &trace, up, hopMins, hopMaxs, next, clientNum, mask );
+		if ( trace.fraction < 1 && !trace.startsolid && trace.plane.normal[2] >= MIN_WALK_NORMAL ) {
+			// up a slope
+			up[2] += 24;
+			next[2] += 24;
+			trap_Trace( &trace, up, hopMins, hopMaxs, next, clientNum, mask );
+		}
+		if ( trace.startsolid || trace.fraction < 1 ) {
+			return qfalse;
+		}
+		VectorCopy( next, down );
+		down[2] = at[2] - 64;
+		trap_Trace( &trace, next, hopMins, hopMaxs, down, clientNum, mask );
+		if ( trace.fraction < 1 ) {
+			VectorCopy( trace.endpos, at );
+		} else {
+			at[0] = next[0];
+			at[1] = next[1];
+		}
+	}
+	return ( fabs( at[2] - end[2] ) < 64 || at[2] > end[2] );
 }
 
 /*
@@ -411,6 +452,19 @@ void BotComp_PlanMove( bot_state_t *bs, bot_goal_t *goal, bot_moveresult_t *resu
 		return;
 	}
 	bs->comp.hopGoal = goal->areanum;
+
+	// not getting anywhere like this, so the engine is to have a go
+	if ( level.time - bs->comp.stuckTime > 1000 ) {
+		if ( level.time - bs->comp.stuckTime < 1500 && Distance( ps->origin, bs->comp.stuckSpot ) < 60 ) {
+			bs->comp.hopShun = level.time + 2000;
+		}
+		bs->comp.stuckTime = level.time;
+		VectorCopy( ps->origin, bs->comp.stuckSpot );
+	}
+	if ( bs->comp.hopShun > level.time ) {
+		bs->comp.hopTime = 0;
+		return;
+	}
 	if ( bs->comp.hookTime || BotComp_PlanHook( bs, qfalse ) ) {
 		return;
 	}

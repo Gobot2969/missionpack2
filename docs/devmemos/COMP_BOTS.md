@@ -114,6 +114,10 @@ off again on the frame it lands so friction never gets a say.
 - Every jump is flown through first: it needs a landing, no lava, slime or void, and
   then room to stop or to jump again. The same check lets them jump gaps where there is
   floor on the other side.
+- `BotComp_WayClear` has to walk the way along the floor. A straight trace to somewhere
+  higher passes over a lip that the feet run into: on mp2team1_b2 (Frozen Colors) bots
+  were stuck beside both flag platforms 11% of the time, id's 0.5%, now 0.1%. And
+  whoever doesn't get 60 units away within a second leaves it to the engine for two.
 - They also run through items instead of slowing down for them as the engine does.
 - No jumping up to strength 10, all of it from 50 (`BotComp_HopSkill`).
 - Lifts, moving platforms and flights off a jump pad belong to the engine.
