@@ -55,6 +55,12 @@ typedef struct {
 	float		lobPitch;
 	qboolean	lobFound;
 	int			spot;			// where the role wants to go + 1, 0 for nowhere
+
+	int			viaKey;			// the trip viaSpot was chosen for
+	int			viaSpot;		// go by there first + 1, 0 for straight there
+	int			viaUntil;
+	int			hunted;			// client + 1
+	int			huntUntil;
 } botComp_t;
 
 // What BotComp_ItemGoal wants done
@@ -94,6 +100,8 @@ void		BotComp_RoleDistance( struct bot_state_s *bs, float *dist, float *range );
 void		BotComp_RoleThink( struct bot_state_s *bs );
 qboolean	BotComp_RoleAggression( struct bot_state_s *bs, float *aggression );
 compGoal_t	BotComp_RoleGoal( struct bot_state_s *bs, int tfl, struct bot_goal_s *goal );
+compGoal_t	BotComp_HuntGoal( struct bot_state_s *bs, int tfl, struct bot_goal_s *goal );
+qboolean	BotComp_Detour( struct bot_state_s *bs, int tfl, struct bot_goal_s *goal, int key, float most );
 void		BotComp_RoleAct( struct bot_state_s *bs );
 
 // shared between the two

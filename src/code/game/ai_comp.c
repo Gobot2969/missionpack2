@@ -1100,8 +1100,11 @@ compGoal_t BotComp_ItemGoal( bot_state_t *bs, int tfl, bot_goal_t *goal ) {
 	if ( bs->areanum && ( role = BotComp_RoleGoal( bs, tfl, goal ) ) != COMP_GOAL_NONE ) {
 		return role;
 	}
-	if ( !numCompItems || !bs->areanum ) {
+	if ( !bs->areanum ) {
 		return COMP_GOAL_NONE;
+	}
+	if ( !numCompItems ) {
+		return BotComp_KnowsMap() ? BotComp_HuntGoal( bs, tfl, goal ) : COMP_GOAL_NONE;
 	}
 
 	index = bs->comp.itemGoal - 1;
@@ -1140,6 +1143,10 @@ compGoal_t BotComp_ItemGoal( bot_state_t *bs, int tfl, bot_goal_t *goal ) {
 			bs->ideal_viewangles[PITCH] = 0;
 		}
 		return COMP_GOAL_WAIT;
+	}
+	// the big ones are about being on time
+	if ( !BotComp_ItemMajor( item->ent ) ) {
+		BotComp_Detour( bs, tfl, goal, bs->comp.itemGoalTime, 1.3f );
 	}
 	return COMP_GOAL_MOVE;
 }

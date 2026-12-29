@@ -567,6 +567,134 @@ compGoal_t BotComp_RoleGoal( bot_state_t *bs, int tfl, bot_goal_t *goal ) {
 	return COMP_GOAL_NONE;
 }
 
+
+/*
+=======================================================================
+
+NOT THE SAME WAY EVERY TIME
+
+=======================================================================
+*/
+
+/*
+=================
+BotComp_Detour
+
+The engine only ever knows the shortest way. Every now and then goes by way of some
+other part of the map, as long as it's no more than that much longer. The key tells one
+trip from the next.
+=================
+*/
+qboolean BotComp_Detour( bot_state_t *bs, int tfl, bot_goal_t *goal, int key, float most ) {
+	const compSpot_t	*spot;
+	int					i, direct, there, on, count;
+
+	if ( bs->enemy >= 0 || !bs->areanum ) {
+		return qfalse;
+	}
+
+	if ( bs->comp.viaKey != key ) {
+		bs->comp.viaKey = key;
+		bs->comp.viaSpot = 0;
+		direct = trap_AAS_AreaTravelTimeToGoalArea( bs->areanum, bs->origin, goal->areanum, tfl );
+		if ( direct < 300 ) {
+			return qfalse;
+		}
+		count = 1;		// straight there is as good as any of them
+		for ( i = 0 ; i < numCompSpots ; i++ ) {
+			spot = &compSpots[i];
+			there = trap_AAS_AreaTravelTimeToGoalArea( bs->areanum, bs->origin, spot->area, tfl );
+			if ( there < 150 || there > direct * most ) {
+				continue;
+			}
+			on = trap_AAS_AreaTravelTimeToGoalArea( spot->area, (float *)spot->origin, goal->areanum, tfl );
+			if ( on < 100 || there + on > direct * most ) {
+				continue;
+			}
+			count++;
+			if ( random() * count < 1 ) {
+				bs->comp.viaSpot = i + 1;
+				bs->comp.viaUntil = level.time + 2000 + there * 15;
+			}
+		}
+	}
+
+	if ( !bs->comp.viaSpot ) {
+		return qfalse;
+	}
+	spot = &compSpots[ bs->comp.viaSpot - 1 ];
+	if ( level.time > bs->comp.viaUntil || Distance( spot->origin, bs->origin ) < 200 ) {
+		bs->comp.viaSpot = 0;
+		return qfalse;
+	}
+	BotComp_SpotGoal( spot->origin, spot->area, goal );
+	return qtrue;
+}
+
+/*
+=================
+BotComp_Huntable
+=================
+*/
+static qboolean BotComp_Huntable( bot_state_t *bs, const gentity_t *ent ) {
+	if ( !ent->inuse || !ent->client || ent->health <= 0 || ent->s.number == bs->client
+		|| ent->client->pers.connected != CON_CONNECTED || ent->client->sess.sessionTeam == TEAM_SPECTATOR
+		|| ent->client->ps.pm_type != PM_NORMAL || ( ent->flags & FL_NOTARGET ) || G_FreezeIsFrozen( ent ) ) {
+		return qfalse;
+	}
+	return !BotSameTeam( bs, ent->s.number );
+}
+
+/*
+=================
+BotComp_HuntGoal
+
+Nothing to pick up, so what is left is the other side. Somebody different every now and
+then, rather whoever is near.
+=================
+*/
+compGoal_t BotComp_HuntGoal( bot_state_t *bs, int tfl, bot_goal_t *goal ) {
+	gentity_t	*ent;
+	float		weight, total;
+	int			i, area, time;
+
+	ent = bs->comp.hunted ? &g_entities[ bs->comp.hunted - 1 ] : NULL;
+	if ( !ent || level.time > bs->comp.huntUntil || !BotComp_Huntable( bs, ent ) ) {
+		bs->comp.hunted = 0;
+		total = 0;
+		for ( i = 0 ; i < level.maxclients ; i++ ) {
+			ent = &g_entities[i];
+			if ( !BotComp_Huntable( bs, ent ) ) {
+				continue;
+			}
+			area = trap_BotReachabilityArea( ent->r.currentOrigin, i );
+			time = area ? trap_AAS_AreaTravelTimeToGoalArea( bs->areanum, bs->origin, area, tfl ) : 0;
+			if ( !time ) {
+				continue;
+			}
+			weight = 1.0f / ( time + 300 );
+			total += weight;
+			if ( random() * total < weight ) {
+				bs->comp.hunted = i + 1;
+			}
+		}
+		if ( !bs->comp.hunted ) {
+			return COMP_GOAL_NONE;
+		}
+		bs->comp.huntUntil = level.time + 8000 + (int)( random() * 8000 );
+		bs->comp.viaKey = 0;
+		ent = &g_entities[ bs->comp.hunted - 1 ];
+	}
+
+	area = trap_BotReachabilityArea( ent->r.currentOrigin, ent->s.number );
+	if ( !area ) {
+		return COMP_GOAL_NONE;		// midair, most likely
+	}
+	BotComp_SpotGoal( ent->r.currentOrigin, area, goal );
+	BotComp_Detour( bs, tfl, goal, -bs->comp.hunted, 1.6f );
+	return COMP_GOAL_MOVE;
+}
+
 /*
 =================
 BotComp_GrenadeRest

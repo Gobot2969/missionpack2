@@ -20,7 +20,7 @@ in `src/code/game/ai_comp.c`. How good they are is one cvar, `bot_comp_strength`
   match `g_weapon.c` and `g_missile.c`.
 
 Done: weapon choice, aim, turning, when to shoot, item timing, roles, jumping about,
-rocket jumps where they are free. Next: less repetitive routes, then the grapple.
+rocket jumps where they are free, varied routes. Next: the grapple.
 
 ## Strength
 
@@ -116,7 +116,6 @@ off again on the frame it lands so friction never gets a say.
   floor on the other side.
 - They also run through items instead of slowing down for them as the engine does.
 - No jumping up to strength 10, all of it from 50 (`BotComp_HopSkill`).
-
 - Lifts, moving platforms and flights off a jump pad belong to the engine.
 
 **Rocket jumps** are a way of getting around wherever they are free
@@ -135,10 +134,19 @@ or a `trigger_hurt`. Logging every fatal fall on q3dm17 and q3dm14 showed that n
 of them were id's strafing and jumping in a fight. With the guard on one side only: 18
 suicides to 45 there, no speed or kills lost.
 
+**Routes.** The engine only knows the shortest way. `BotComp_Detour` sends some trips by
+way of a spawn point elsewhere if that's at most 1.3 times as long, 1.6 without items.
+Never for the major items, those are about being on time. Where there is nothing to pick
+up, `BotComp_HuntGoal` picks somebody to go after, rather whoever is near, and changes
+its mind now and then. `BotArenaPickEnemyToKill` always takes the lowest client number,
+for everybody. On ospra3map1 the five most visited places went from 28% of the time to
+14%; on item maps a quarter of the trips take a detour, but the items still decide where
+bots spend their time. No difference in kills either way.
+
 Average speed while moving without an enemy, with and without, strength 50: 332 to 291
 in TDM on the eight maps, 412 to 295 in Clan Arena on ospra3map1, and above 400 for 21%
-and 46% of the time instead of never. With rocket jumps it's around 420 on ospra3map1, and 267 kills to 230
-against the same bots without them on six maps.
+and 46% of the time instead of never. With rocket jumps it's around 420 on ospra3map1,
+and 267 kills to 230 against the same bots without them on six maps.
 
 Pushing sideways to turn faster in the air was slower overall (312 to 336).
 
