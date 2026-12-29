@@ -10,6 +10,8 @@
 // Jumps are flown through beforehand. If there is no floor to land on, or the wrong
 // sort, the engine keeps the controls. Which also means that where there is a floor to
 // land on across a gap, they take the gap.
+//
+// Where hurting oneself is off, rockets are for getting around as well.
 
 #include "g_local.h"
 #include "botlib.h"
@@ -31,51 +33,40 @@
 						| TFL_DOUBLEJUMP | TFL_RAMPJUMP | TFL_STRAFEJUMP | TFL_JUMPPAD | TFL_WATER \
 						| TFL_SLIME | TFL_LAVA | TFL_FUNCBOB )
 
+#ifndef MAX
+#define MAX( a, b )		( ( a ) > ( b ) ? ( a ) : ( b ) )
+#define MIN( a, b )		( ( a ) < ( b ) ? ( a ) : ( b ) )
+#endif
+
 static const vec3_t	hopMins = { -15, -15, -24 };
 static const vec3_t	hopMaxs = { 15, 15, 32 };
 
 /*
 =================
-BotComp_FlyThrough
+BotComp_DeadlySpot
 
-Where somebody starting like this comes down. qfalse if that is nowhere good, or
-into a wall straight away if there is a choice about it.
+Standing here, or falling onto here from as high as that, is the end of it.
 =================
 */
-static qboolean BotComp_FlyThrough( int clientNum, const vec3_t start, const vec3_t speed, vec3_t land, qboolean choice ) {
-	vec3_t		origin, velocity, next;
-	trace_t		trace;
-	int			i;
+static qboolean BotComp_DeadlySpot( int clientNum, const vec3_t spot, float top ) {
+	vec3_t	mins, maxs;
+	int		touch[32];
+	int		i, count;
 
-	VectorCopy( start, origin );
-	VectorCopy( speed, velocity );
-	for ( i = 0 ; i < 18 ; i++ ) {
-		VectorMA( origin, 0.08f, velocity, next );
-		next[2] -= 0.5f * g_gravity.value * 0.08f * 0.08f;
-		velocity[2] -= g_gravity.value * 0.08f;
+	VectorCopy( spot, mins );
+	mins[2] -= 20;
+	if ( trap_PointContents( mins, clientNum ) & ( CONTENTS_LAVA | CONTENTS_SLIME | CONTENTS_NODROP ) ) {
+		return qtrue;
+	}
 
-		trap_Trace( &trace, origin, hopMins, hopMaxs, next, clientNum, MASK_PLAYERSOLID );
-		if ( trace.startsolid ) {
-			return qfalse;
-		}
-		VectorCopy( trace.endpos, origin );
-		if ( trace.fraction < 1 ) {
-			if ( trace.plane.normal[2] >= MIN_WALK_NORMAL ) {
-				VectorCopy( origin, land );
-				// a long way down hurts, and is hard to get back up from
-				if ( choice && land[2] < start[2] - 180 ) {
-					return qfalse;
-				}
-				next[0] = land[0];
-				next[1] = land[1];
-				next[2] = land[2] - 20;
-				return !( trap_PointContents( next, clientNum ) & ( CONTENTS_LAVA | CONTENTS_SLIME | CONTENTS_NODROP ) );
-			}
-			if ( choice && i < 3 ) {
-				return qfalse;
-			}
-			// slides along the wall or bumps its head
-			VectorMA( velocity, -1.01f * DotProduct( velocity, trace.plane.normal ), trace.plane.normal, velocity );
+	// some pits have a floor, and something above it that kills
+	VectorAdd( spot, hopMins, mins );
+	VectorAdd( spot, hopMaxs, maxs );
+	maxs[2] = MAX( maxs[2], top );
+	count = trap_EntitiesInBox( mins, maxs, touch, ARRAY_LEN( touch ) );
+	for ( i = 0 ; i < count ; i++ ) {
+		if ( g_entities[touch[i]].classname && !Q_stricmp( g_entities[touch[i]].classname, "trigger_hurt" ) ) {
+			return qtrue;
 		}
 	}
 	return qfalse;
@@ -83,12 +74,57 @@ static qboolean BotComp_FlyThrough( int clientNum, const vec3_t start, const vec
 
 /*
 =================
-BotComp_FloorAhead
+BotComp_FlyThrough
 
-Is there still something to stand on after sliding on for a bit?
+Where somebody starting like this comes down, and after how many hundredths of a second.
+0 if that is nowhere good, or into a wall straight away if there is a choice about it.
 =================
 */
-static qboolean BotComp_FloorAhead( int clientNum, const vec3_t start, const vec3_t speed ) {
+static int BotComp_FlyThrough( int clientNum, const vec3_t start, const vec3_t speed, vec3_t land, qboolean choice ) {
+	vec3_t		origin, velocity, next;
+	trace_t		trace;
+	int			i;
+
+	VectorCopy( start, origin );
+	VectorCopy( speed, velocity );
+	for ( i = 0 ; i < 30 ; i++ ) {
+		VectorMA( origin, 0.08f, velocity, next );
+		next[2] -= 0.5f * g_gravity.value * 0.08f * 0.08f;
+		velocity[2] -= g_gravity.value * 0.08f;
+
+		trap_Trace( &trace, origin, hopMins, hopMaxs, next, clientNum, MASK_PLAYERSOLID );
+		if ( trace.startsolid ) {
+			return 0;
+		}
+		VectorCopy( trace.endpos, origin );
+		if ( trace.fraction < 1 ) {
+			if ( trace.plane.normal[2] >= MIN_WALK_NORMAL ) {
+				VectorCopy( origin, land );
+				// a long way down hurts, and is hard to get back up from
+				if ( choice && land[2] < start[2] - 180 ) {
+					return 0;
+				}
+				return BotComp_DeadlySpot( clientNum, land, start[2] - 100 ) ? 0 : ( i + 1 ) * 8;
+			}
+			if ( choice && i < 3 ) {
+				return 0;
+			}
+			// slides along the wall or bumps its head
+			VectorMA( velocity, -1.01f * DotProduct( velocity, trace.plane.normal ), trace.plane.normal, velocity );
+		}
+	}
+	return 0;
+}
+
+/*
+=================
+BotComp_FloorAhead
+
+Is there still something to stand on after going on like that for a bit? Being able to
+drop down somewhere safe will do unless it has to be right there.
+=================
+*/
+static qboolean BotComp_FloorAhead( int clientNum, const vec3_t start, const vec3_t speed, qboolean near ) {
 	vec3_t	from, to;
 	trace_t	trace;
 
@@ -101,30 +137,37 @@ static qboolean BotComp_FloorAhead( int clientNum, const vec3_t start, const vec
 	VectorCopy( from, to );
 	to[2] -= 100;
 	trap_Trace( &trace, from, hopMins, hopMaxs, to, clientNum, MASK_PLAYERSOLID );
-	if ( trace.fraction >= 1 ) {
+	if ( trace.fraction < 1 ) {
+		return !BotComp_DeadlySpot( clientNum, trace.endpos, from[2] );
+	}
+	if ( near ) {
 		return qfalse;
 	}
-	VectorCopy( trace.endpos, to );
-	to[2] -= 20;
-	return !( trap_PointContents( to, clientNum ) & ( CONTENTS_LAVA | CONTENTS_SLIME | CONTENTS_NODROP ) );
+	VectorCopy( speed, to );
+	to[2] = 0;
+	return ( BotComp_FlyThrough( clientNum, from, to, from, qfalse ) != 0 );
 }
 
 /*
 =================
-BotComp_GoodJump
+BotComp_SafeFlight
 
 There has to be a landing, and then room to stop or to jump again.
 =================
 */
-static qboolean BotComp_GoodJump( int clientNum, const vec3_t start, const vec3_t velocity ) {
+static qboolean BotComp_SafeFlight( int clientNum, const vec3_t start, const vec3_t velocity, qboolean choice ) {
 	vec3_t	speed, land, next;
 
-	VectorCopy( velocity, speed );
-	speed[2] = JUMP_VELOCITY;
-	if ( !BotComp_FlyThrough( clientNum, start, speed, land, qtrue ) ) {
+	if ( !BotComp_FlyThrough( clientNum, start, velocity, land, choice ) ) {
 		return qfalse;
 	}
-	return ( BotComp_FloorAhead( clientNum, land, velocity ) || BotComp_FlyThrough( clientNum, land, speed, next, qtrue ) );
+	VectorCopy( velocity, speed );
+	speed[2] = 0;
+	if ( BotComp_FloorAhead( clientNum, land, speed, qtrue ) ) {
+		return qtrue;
+	}
+	speed[2] = JUMP_VELOCITY;
+	return ( BotComp_FlyThrough( clientNum, land, speed, next, qtrue ) != 0 );
 }
 
 /*
@@ -186,6 +229,162 @@ static qboolean BotComp_FindTarget( bot_state_t *bs, vec3_t from ) {
 
 /*
 =================
+BotComp_FreeRockets
+
+Rocket jumps that cost nothing but the rocket, with rockets to spare.
+=================
+*/
+qboolean BotComp_FreeRockets( bot_state_t *bs ) {
+	int		ammo;
+
+	if ( !g_noSelfDamage.integer && !GT_IsArenaGame( g_gametype.integer ) ) {
+		return qfalse;
+	}
+	if ( BotComp_RocketSkill() <= 0 || !bot_rocketjump.integer || !( bs->cur_ps.stats[STAT_WEAPONS] & ( 1 << WP_ROCKET_LAUNCHER ) ) ) {
+		return qfalse;
+	}
+	ammo = bs->cur_ps.ammo[WP_ROCKET_LAUNCHER];
+	return ( ammo < 0 || ammo > Com_Clamp( 3, 10, g_startingAmmo_rl.integer / 3 ) );
+}
+
+/*
+=================
+BotComp_RocketKick
+
+What jumping and shooting that way does to somebody, going by G_RadiusDamage.
+=================
+*/
+static qboolean BotComp_RocketKick( int clientNum, const vec3_t angles, vec3_t origin, vec3_t velocity ) {
+	vec3_t	dir, start, end, kick;
+	trace_t	trace;
+	float	frame, dist, out, points;
+	int		i;
+
+	frame = ( level.time - level.previousTime ) / 1000.0f;
+	velocity[2] = JUMP_VELOCITY;
+	VectorMA( origin, frame, velocity, origin );
+
+	AngleVectors( angles, dir, NULL, NULL );
+	VectorCopy( origin, start );
+	start[2] += DEFAULT_VIEWHEIGHT;
+	VectorMA( start, 14, dir, start );
+	VectorMA( start, 200, dir, end );
+	trap_Trace( &trace, start, NULL, NULL, end, clientNum, MASK_SHOT );
+	if ( trace.startsolid || trace.fraction >= 1 || trace.entityNum != ENTITYNUM_WORLD || ( trace.surfaceFlags & SURF_NOIMPACT ) ) {
+		return qfalse;
+	}
+
+	// it has 50 ms of flight behind it the moment it's fired
+	dist = 200 * trace.fraction - 0.05f * g_velocity_rl.integer;
+	while ( dist > 0 ) {
+		VectorMA( origin, frame, velocity, origin );
+		velocity[2] -= g_gravity.value * frame;
+		dist -= MAX( 100, g_velocity_rl.integer ) * frame;
+	}
+
+	dist = 0;
+	for ( i = 0 ; i < 3 ; i++ ) {
+		out = MAX( origin[i] + hopMins[i] - 1 - trace.endpos[i], trace.endpos[i] - origin[i] - hopMaxs[i] - 1 );
+		if ( out > 0 ) {
+			dist += out * out;
+		}
+	}
+	dist = sqrt( dist );
+	if ( dist >= g_splashradius_rl.integer ) {
+		return qfalse;
+	}
+	points = MIN( 200, g_splashdamage_rl.integer * ( 1 - dist / g_splashradius_rl.integer ) );
+
+	VectorSubtract( origin, trace.endpos, kick );
+	kick[2] += 24;
+	VectorNormalize( kick );
+	VectorMA( velocity, g_knockback.value * points / 200, kick, velocity );
+	return qtrue;
+}
+
+/*
+=================
+BotComp_PlanRocketJump
+
+Tries a few along the way and takes the one that saves the most time, if it's enough.
+=================
+*/
+static qboolean BotComp_PlanRocketJump( bot_state_t *bs ) {
+	static const float	pitches[] = { 85, 70, 55, 42 };
+	static const int	ahead[] = { 600, 400, 250, 150 };
+	playerState_t		*ps = &g_entities[bs->client].client->ps;
+	aas_predictroute_t	route;
+	vec3_t				origin, velocity, angles, land;
+	float				yaw, lastYaw, saved, best, speed, before;
+	int					i, j, area, landArea, now, then, flight;
+
+	// the rockets are for them first
+	if ( ( bs->enemy >= 0 && level.time - bs->comp.seenTime < 1000 ) || !BotComp_FreeRockets( bs ) ) {
+		return qfalse;
+	}
+	if ( bs->enemy < 0 && bs->weaponnum != WP_ROCKET_LAUNCHER ) {
+		bs->weaponnum = WP_ROCKET_LAUNCHER;
+		trap_EA_SelectWeapon( bs->client, bs->weaponnum );
+	}
+	if ( ps->weapon != WP_ROCKET_LAUNCHER || ps->weaponTime > 0 || ps->weaponstate != WEAPON_READY
+		|| ( ps->pm_flags & ( PMF_JUMP_HELD | PMF_DUCKED | PMF_RESPAWNED ) ) || ps->powerups[PW_QUAD]
+		|| random() > BotComp_RocketSkill() ) {
+		return qfalse;
+	}
+
+	area = trap_BotReachabilityArea( ps->origin, bs->client );
+	now = area ? trap_AAS_AreaTravelTimeToGoalArea( area, ps->origin, bs->comp.hopGoal, bs->tfl ) : 0;
+	if ( now < 200 ) {
+		return qfalse;
+	}
+
+	before = sqrt( ps->velocity[0] * ps->velocity[0] + ps->velocity[1] * ps->velocity[1] );
+	best = 15;		// hundredths of a second
+	lastYaw = 999;
+	for ( i = 0 ; i < ARRAY_LEN( ahead ) ; i++ ) {
+		trap_AAS_PredictRoute( &route, area, ps->origin, bs->comp.hopGoal, bs->tfl, 60, ahead[i], 0, 0, 0, 0 );
+		VectorSubtract( route.endpos, ps->origin, land );
+		yaw = vectoyaw( land );
+		if ( fabs( AngleSubtract( yaw, lastYaw ) ) < 8 && lastYaw < 999 ) {
+			continue;
+		}
+		lastYaw = yaw;
+		for ( j = 0 ; j < ARRAY_LEN( pitches ) ; j++ ) {
+			// shot backwards at the floor it pushes forward
+			VectorSet( angles, pitches[j], AngleNormalize360( yaw + 180 ), 0 );
+			VectorCopy( ps->origin, origin );
+			VectorCopy( ps->velocity, velocity );
+			if ( !BotComp_RocketKick( bs->client, angles, origin, velocity ) ) {
+				continue;
+			}
+			flight = BotComp_FlyThrough( bs->client, origin, velocity, land, qtrue );
+			if ( !flight || !BotComp_FloorAhead( bs->client, land, velocity, qtrue ) ) {
+				continue;
+			}
+			landArea = trap_BotReachabilityArea( land, bs->client );
+			then = landArea ? trap_AAS_AreaTravelTimeToGoalArea( landArea, land, bs->comp.hopGoal, bs->tfl ) : 0;
+			if ( !then ) {
+				continue;
+			}
+			// they'd be hopping otherwise, which is faster than what the engine reckons with
+			saved = 0.75f * ( now - then ) - flight;
+			// and what it's worth to arrive that fast
+			speed = sqrt( velocity[0] * velocity[0] + velocity[1] * velocity[1] );
+			saved += 0.1f * ( speed - MAX( before, ps->speed ) );
+			if ( saved > best ) {
+				best = saved;
+				VectorCopy( angles, bs->comp.rocketAngles );
+				VectorCopy( land, bs->comp.hopTarget );
+				bs->comp.rocketTime = level.time;
+				bs->comp.hopTime = level.time;
+			}
+		}
+	}
+	return ( bs->comp.rocketTime == level.time );
+}
+
+/*
+=================
 BotComp_PlanMove
 
 Called every think after the engine has decided where to go next.
@@ -198,7 +397,8 @@ void BotComp_PlanMove( bot_state_t *bs, bot_goal_t *goal, bot_moveresult_t *resu
 	if ( result->failure || result->blocked || ps->pm_type != PM_NORMAL
 		|| ( result->flags & ( MOVERESULT_MOVEMENTVIEW | MOVERESULT_SWIMVIEW | MOVERESULT_WAITING | MOVERESULT_MOVEMENTWEAPON
 			| MOVERESULT_ONTOPOFOBSTACLE | MOVERESULT_ONTOPOF_FUNCBOB | MOVERESULT_ONTOPOF_ELEVATOR | MOVERESULT_BLOCKEDBYAVOIDSPOT ) )
-		|| g_entities[bs->client].waterlevel > 1 ) {
+		|| g_entities[bs->client].waterlevel > 1
+		|| ( ps->groundEntityNum != ENTITYNUM_NONE && ps->groundEntityNum != ENTITYNUM_WORLD ) ) {	// lifts and such
 		bs->comp.hopTime = 0;
 		return;
 	}
@@ -212,7 +412,7 @@ void BotComp_PlanMove( bot_state_t *bs, bot_goal_t *goal, bot_moveresult_t *resu
 	}
 
 	bs->comp.hopTime = 0;
-	if ( BotComp_FindTarget( bs, ps->origin ) ) {
+	if ( BotComp_PlanRocketJump( bs ) || BotComp_FindTarget( bs, ps->origin ) ) {
 		return;
 	}
 	// the engine slows down for the last bit, but things are picked up just as well running
@@ -273,15 +473,110 @@ static void BotComp_StrafeDir( bot_state_t *bs, const vec3_t velocity, const vec
 
 /*
 =================
-BotComp_MoveCommand
+BotComp_PushCommand
 
-Called every frame with the finished command, and changes it if there is a plan.
+Makes the command push that way, none at all for no direction.
 =================
 */
-void BotComp_MoveCommand( bot_state_t *bs, usercmd_t *cmd ) {
+static void BotComp_PushCommand( bot_state_t *bs, usercmd_t *cmd, const vec3_t dir ) {
+	vec3_t	angles, forward, right;
+	float	f, r, m;
+
+	VectorSet( angles, 0, bs->viewangles[YAW], 0 );
+	AngleVectors( angles, forward, right, NULL );
+	f = DotProduct( forward, dir );
+	r = DotProduct( right, dir );
+	m = MAX( fabs( f ), fabs( r ) );
+	cmd->forwardmove = m > 0 ? 127 * f / m : 0;
+	cmd->rightmove = m > 0 ? 127 * r / m : 0;
+	cmd->buttons &= ~BUTTON_WALKING;
+}
+
+/*
+=================
+BotComp_MindTheGap
+
+Whoever came up with the command, it doesn't get to walk, jump or drift off to somewhere
+deadly. id's fighting moves never look.
+=================
+*/
+static void BotComp_MindTheGap( bot_state_t *bs, usercmd_t *cmd ) {
 	playerState_t	*ps = &g_entities[bs->client].client->ps;
-	vec3_t			want, dir, velocity, angles, forward, right, land;
-	float			speed, dist, seconds, along, f, r, m;
+	vec3_t			angles, forward, right, dir, next, back;
+	float			speed, seconds;
+
+	if ( ps->pm_type != PM_NORMAL || g_entities[bs->client].waterlevel > 1 || ( ps->pm_flags & PMF_GRAPPLE_PULL ) ) {
+		return;
+	}
+	speed = sqrt( ps->velocity[0] * ps->velocity[0] + ps->velocity[1] * ps->velocity[1] );
+	VectorSet( angles, 0, bs->viewangles[YAW], 0 );
+	AngleVectors( angles, forward, right, NULL );
+	VectorScale( forward, cmd->forwardmove, dir );
+	VectorMA( dir, cmd->rightmove, right, dir );
+	VectorNormalize( dir );
+
+	if ( ps->groundEntityNum != ENTITYNUM_NONE ) {
+		VectorCopy( ps->origin, bs->comp.lastFloor );
+		bs->comp.padFlight = qfalse;
+		// just travelling at its own pace the engine knows what it's doing
+		if ( bs->enemy < 0 && !bs->comp.hopTime && speed < ps->speed * 1.05f ) {
+			return;
+		}
+		if ( cmd->upmove > 0 ) {
+			VectorCopy( ps->velocity, next );
+			next[2] = JUMP_VELOCITY;
+			if ( BotComp_SafeFlight( bs->client, ps->origin, next, qfalse ) ) {
+				return;
+			}
+			cmd->upmove = 0;
+		}
+		VectorCopy( ps->velocity, next );
+		next[2] = 0;
+		if ( speed > 100 && !BotComp_FloorAhead( bs->client, ps->origin, next, qfalse ) ) {
+			VectorScale( next, -1 / speed, dir );
+			BotComp_PushCommand( bs, cmd, dir );
+			return;
+		}
+		VectorScale( dir, ps->speed, next );
+		if ( !BotComp_FloorAhead( bs->client, ps->origin, next, qfalse ) ) {
+			BotComp_PushCommand( bs, cmd, vec3_origin );
+		}
+		return;
+	}
+
+	if ( ps->velocity[2] > JUMP_VELOCITY + 30 && level.time - bs->comp.rocketTime > 1000 ) {
+		bs->comp.padFlight = qtrue;
+	}
+	if ( bs->comp.padFlight ) {
+		return;
+	}
+	seconds = Com_Clamp( 0.008f, 0.066f, ( level.time - level.previousTime ) / 1000.0f );
+	VectorMA( ps->velocity, pm_airaccelerate * seconds * ps->speed, dir, next );
+	if ( BotComp_SafeFlight( bs->client, ps->origin, next, qfalse ) ) {
+		return;
+	}
+	if ( BotComp_SafeFlight( bs->client, ps->origin, ps->velocity, qfalse ) ) {
+		BotComp_PushCommand( bs, cmd, vec3_origin );
+		return;
+	}
+	// back to where there was a floor
+	VectorSubtract( bs->comp.lastFloor, ps->origin, back );
+	back[2] = 0;
+	if ( VectorNormalize( back ) > 0 ) {
+		BotComp_PushCommand( bs, cmd, back );
+	}
+}
+
+/*
+=================
+BotComp_Hop
+=================
+*/
+static void BotComp_Hop( bot_state_t *bs, usercmd_t *cmd ) {
+	playerState_t	*ps = &g_entities[bs->client].client->ps;
+	vec3_t			want, dir, velocity, next;
+	float			speed, dist, seconds, along;
+	int				i;
 	qboolean		grounded, touchdown, jump;
 
 	grounded = ( ps->groundEntityNum != ENTITYNUM_NONE );
@@ -289,9 +584,14 @@ void BotComp_MoveCommand( bot_state_t *bs, usercmd_t *cmd ) {
 	if ( !grounded ) {
 		bs->comp.landTime = level.time;
 	}
+	// off a jump pad the engine knows where to steer
+	if ( ps->velocity[2] > JUMP_VELOCITY + 30 && level.time - bs->comp.rocketTime > 1000 ) {
+		bs->comp.hopTime = 0;
+	}
 	// straight after landing the last plan has to do, waiting for the next one costs all the speed
 	if ( !bs->comp.hopTime || level.time - bs->comp.hopTime > ( grounded && level.time - bs->comp.landTime > 150 ? 250 : 1200 )
-		|| ps->pm_type != PM_NORMAL || ( ps->pm_flags & ( PMF_TIME_KNOCKBACK | PMF_TIME_WATERJUMP | PMF_GRAPPLE_PULL ) ) ) {
+		|| ps->pm_type != PM_NORMAL || ( ps->pm_flags & ( PMF_TIME_WATERJUMP | PMF_GRAPPLE_PULL ) )
+		|| ( grounded && ( ps->pm_flags & PMF_TIME_KNOCKBACK ) ) ) {
 		return;
 	}
 	bs->comp.hopSkill = BotComp_HopSkill();
@@ -299,8 +599,21 @@ void BotComp_MoveCommand( bot_state_t *bs, usercmd_t *cmd ) {
 		return;
 	}
 
-	if ( touchdown ) {
+	// between two jumps there's no time to wait for the next think
+	if ( touchdown && !BotComp_PlanRocketJump( bs ) ) {
 		BotComp_FindTarget( bs, ps->origin );
+	}
+	if ( bs->comp.rocketTime == level.time ) {
+		// turned around and back again before anybody notices
+		for ( i = 0 ; i < 3 ; i++ ) {
+			cmd->angles[i] = ANGLE2SHORT( bs->comp.rocketAngles[i] ) - ps->delta_angles[i];
+		}
+		cmd->buttons = ( cmd->buttons & ~BUTTON_WALKING ) | BUTTON_ATTACK;
+		cmd->weapon = WP_ROCKET_LAUNCHER;
+		cmd->forwardmove = -127;
+		cmd->rightmove = 0;
+		cmd->upmove = 127;
+		return;
 	}
 	VectorSubtract( bs->comp.hopTarget, ps->origin, want );
 	want[2] = 0;
@@ -329,38 +642,31 @@ void BotComp_MoveCommand( bot_state_t *bs, usercmd_t *cmd ) {
 		if ( bs->comp.hopRoom > 200 && ( speed > ps->speed * 1.12f ? along > speed * 0.5f
 			: ( along > ps->speed * 0.8f && along > speed * 0.85f && level.time - bs->comp.landTime > 250
 				&& dist > speed * 0.6f ) ) ) {
-			jump = BotComp_GoodJump( bs->client, ps->origin, velocity );
+			VectorCopy( velocity, next );
+			next[2] = JUMP_VELOCITY;
+			jump = BotComp_SafeFlight( bs->client, ps->origin, next, qtrue );
 		}
 		if ( !jump && speed > ps->speed * 1.05f ) {
-			if ( BotComp_FloorAhead( bs->client, ps->origin, velocity ) ) {
-				return;		// can't go on like this, let the engine find its feet
-			}
-			VectorScale( velocity, -1 / speed, dir );
-		} else
-		if ( !jump && !BotComp_FlyThrough( bs->client, ps->origin, velocity, land, qfalse ) ) {
-			return;		// no floor to run on that way either
+			return;		// can't go on like this, let the engine find its feet
 		}
 	} else {
 		BotComp_StrafeDir( bs, velocity, want, pm_airaccelerate * seconds * ps->speed, ps->speed, dir );
-		// overshooting something: hold back
-		if ( ps->velocity[2] < 0 && !BotComp_FlyThrough( bs->client, ps->origin, ps->velocity, land, qfalse ) ) {
-			VectorCopy( want, dir );
-			if ( speed > 1 && along > 0 ) {
-				VectorScale( velocity, -1 / speed, dir );
-			}
-		}
 	}
 
-	VectorSet( angles, 0, bs->viewangles[YAW], 0 );
-	AngleVectors( angles, forward, right, NULL );
-	f = DotProduct( forward, dir );
-	r = DotProduct( right, dir );
-	m = fabs( f ) > fabs( r ) ? fabs( f ) : fabs( r );
-	if ( m <= 0 ) {
-		return;
-	}
-	cmd->forwardmove = 127 * f / m;
-	cmd->rightmove = 127 * r / m;
+	BotComp_PushCommand( bs, cmd, dir );
 	cmd->upmove = ( jump && !( ps->pm_flags & PMF_JUMP_HELD ) ) ? 127 : 0;
-	cmd->buttons &= ~BUTTON_WALKING;
+}
+
+/*
+=================
+BotComp_MoveCommand
+
+Called every frame with the finished command.
+=================
+*/
+void BotComp_MoveCommand( bot_state_t *bs, usercmd_t *cmd ) {
+	BotComp_Hop( bs, cmd );
+	if ( bs->comp.rocketTime != level.time ) {
+		BotComp_MindTheGap( bs, cmd );
+	}
 }

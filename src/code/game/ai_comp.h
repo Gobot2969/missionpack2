@@ -40,6 +40,10 @@ typedef struct {
 	float		hopSkill;		// 0 to 1
 	int			hopSide;		// which way it's strafing, 1 or -1
 	int			landTime;		// last time in the air
+	int			rocketTime;		// when to rocket jump, looking that way
+	vec3_t		rocketAngles;
+	vec3_t		lastFloor;		// where it last stood
+	qboolean	padFlight;		// off a jump pad, until it lands
 
 	// for ai_comp_roles.c, times are level.time
 	int			lastStack;		// health and armor as of the last think
@@ -79,6 +83,8 @@ compGoal_t	BotComp_ItemGoal( struct bot_state_s *bs, int tfl, struct bot_goal_s 
 void		BotComp_PlanMove( struct bot_state_s *bs, struct bot_goal_s *goal, struct bot_moveresult_s *result );
 void		BotComp_MoveCommand( struct bot_state_s *bs, usercmd_t *cmd );
 float		BotComp_HopSkill( void );
+float		BotComp_RocketSkill( void );
+qboolean	BotComp_FreeRockets( struct bot_state_s *bs );
 
 // ai_comp_roles.c
 float		BotComp_RoleFondness( struct bot_state_s *bs, int weapon, float dist );

@@ -71,6 +71,17 @@ float BotComp_HopSkill( void ) {
 	return Com_Clamp( 0, 1, ( bot_comp_strength.value - 10 ) / 40.0f );
 }
 
+/*
+=================
+BotComp_RocketSkill
+
+How often they see a rocket jump when there is one.
+=================
+*/
+float BotComp_RocketSkill( void ) {
+	return Com_Clamp( 0, 1, ( bot_comp_strength.value - 20 ) / 40.0f );
+}
+
 
 /*
 =======================================================================
@@ -324,7 +335,7 @@ qboolean BotComp_ChooseWeapon( bot_state_t *bs ) {
 			score *= 0.4f + 0.4f * seconds;
 		}
 		// it would hurt us as much as them
-		if ( info.splash && dist < info.radius && !g_noSelfDamage.integer ) {
+		if ( info.splash && dist < info.radius && !g_noSelfDamage.integer && !GT_IsArenaGame( g_gametype.integer ) ) {
 			score *= 0.3f;
 		}
 

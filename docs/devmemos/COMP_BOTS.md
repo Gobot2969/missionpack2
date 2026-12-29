@@ -19,8 +19,8 @@ in `src/code/game/ai_comp.c`. How good they are is one cvar, `bot_comp_strength`
   splash, reload and velocity cvars, so a factory needs no special case. It has to
   match `g_weapon.c` and `g_missile.c`.
 
-Done: weapon choice, aim, turning, when to shoot, item timing, roles, jumping about.
-Next: rocket jumps where they are free, less repetitive routes, then the grapple.
+Done: weapon choice, aim, turning, when to shoot, item timing, roles, jumping about,
+rocket jumps where they are free. Next: less repetitive routes, then the grapple.
 
 ## Strength
 
@@ -117,10 +117,28 @@ off again on the frame it lands so friction never gets a say.
 - They also run through items instead of slowing down for them as the engine does.
 - No jumping up to strength 10, all of it from 50 (`BotComp_HopSkill`).
 
+- Lifts, moving platforms and flights off a jump pad belong to the engine.
+
+**Rocket jumps** are a way of getting around wherever they are free
+(`BotComp_FreeRockets`): `g_noSelfDamage`, or an arena gametype, where `G_Damage` never
+hurts the attacker. With rockets to spare and nobody to shoot at, travelling bots carry
+the launcher and at every chance try a few directions and angles, shooting backwards at
+the floor. `BotComp_RocketKick` works out the push the way `G_RadiusDamage` does, the
+flight is flown through, and the best one is taken if the route from its landing is
+enough shorter. They land within about 100 units of that. The engine's own rocket jumps
+(stop on an exact spot, look straight down) are still there where id's rules allow them.
+From strength 20, at every chance from 60.
+
+**Edges.** `BotComp_MindTheGap` looks at every finished command, also what id's fighting
+moves came up with, and takes out steps, jumps and air pushes that end in the void, lava
+or a `trigger_hurt`. Logging every fatal fall on q3dm17 and q3dm14 showed that nearly all
+of them were id's strafing and jumping in a fight. With the guard on one side only: 18
+suicides to 45 there, no speed or kills lost.
+
 Average speed while moving without an enemy, with and without, strength 50: 332 to 291
 in TDM on the eight maps, 412 to 295 in Clan Arena on ospra3map1, and above 400 for 21%
-and 46% of the time instead of never. Suicides stay about level except for a few more
-falls on void maps.
+and 46% of the time instead of never. With rocket jumps it's around 420 on ospra3map1, and 267 kills to 230
+against the same bots without them on six maps.
 
 Pushing sideways to turn faster in the air was slower overall (312 to 336).
 
