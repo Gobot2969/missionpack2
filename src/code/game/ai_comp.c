@@ -872,6 +872,7 @@ void BotComp_Think( bot_state_t *bs ) {
 
 	bs->comp.cmdTime = 0;		// new decisions, so do not repeat the old movement, see BotComp_MoveCommand
 	BotComp_RoleThink( bs );
+	BotComp_TeamThink( bs );
 
 	BotComp_WatchItems();
 	last = bs->comp.itemThinkTime;

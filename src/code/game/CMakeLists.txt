@@ -15,6 +15,7 @@ set(GAME_SOURCES
   ai_comp_hook.c
   ai_comp_move.c
   ai_comp_roles.c
+  ai_comp_team.c
   ai_dmnet.c
   ai_dmq3.c
   ai_main.c

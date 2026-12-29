@@ -42,6 +42,7 @@ rem @if errorlevel 1 goto errorquit
 %cc% ../ai_comp_hook.c
 %cc% ../ai_comp_move.c
 %cc% ../ai_comp_roles.c
+%cc% ../ai_comp_team.c
 @if errorlevel 1 goto errorquit
 %cc% ../bg_lib.c
 @if errorlevel 1 goto errorquit

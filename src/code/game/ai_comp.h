@@ -1,6 +1,7 @@
 // By Dimmskii
 //
-// ai_comp.h -- competitive bots, see ai_comp.c, ai_comp_hook.c, ai_comp_move.c and ai_comp_roles.c
+// ai_comp.h -- competitive bots, see ai_comp.c, ai_comp_hook.c, ai_comp_move.c, ai_comp_roles.c
+// and ai_comp_team.c
 
 // The skill that turns them on. 1 to 5 stay id's own bots.
 #define BOT_SKILL_COMP		6
@@ -80,6 +81,9 @@ typedef struct {
 	int			viaUntil;
 	int			hunted;			// client + 1
 	int			huntUntil;
+
+	// for ai_comp_team.c, times are level.time
+	int			taskTeam;		// the team that knows what it's good at
 } botComp_t;
 
 // What BotComp_ItemGoal wants done
@@ -125,7 +129,11 @@ qboolean	BotComp_SolidFloor( int entityNum );
 qboolean	BotComp_PlanHook( struct bot_state_s *bs, qboolean rescue );
 qboolean	BotComp_HookCommand( struct bot_state_s *bs, usercmd_t *cmd );
 
+// ai_comp_team.c
+void		BotComp_TeamThink( struct bot_state_s *bs );
+
 // ai_comp_roles.c
+int			BotComp_RoleTask( struct bot_state_s *bs );
 float		BotComp_RoleFondness( struct bot_state_s *bs, int weapon, float dist );
 float		BotComp_RolePractice( struct bot_state_s *bs );
 float		BotComp_RoleItemLove( struct bot_state_s *bs, float *patience );

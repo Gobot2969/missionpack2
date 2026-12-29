@@ -21,6 +21,7 @@
 #include "be_ai_weap.h"
 #include "ai_main.h"
 #include "ai_dmq3.h"
+#include "ai_team.h"
 
 typedef enum {
 	ROLE_NONE,			// plays it straight
@@ -53,18 +54,20 @@ typedef struct {
 	float	mateDistance;	// how far from a team mate to stray, 0 for any
 	float	itemLove;		// how much better the big items seem, 0 for as usual
 	float	itemPatience;	// extra seconds to wait for one
+
+	int		task;			// TEAMTP_*, 0 for either
 } compRole_t;
 
 static const compRole_t compRoles[ROLE_COUNT] = {
-//	  weapon				fond	from	pract	dist	spam	panic			perch	away	nochase	mate	love	patience
-	{ 0,					0,		0,		1,		0,		0,		0, 0, 0,		0,		0,		qfalse,	0,		0,		0 },	// ROLE_NONE
-	{ 0,					0,		0,		1,		0,		0,		0.6f, 3.5f, 6,	0,		0,		qfalse,	0,		0,		0 },	// ROLE_PANICKER
-	{ WP_GRENADE_LAUNCHER,	2.2f,	0,		0.6f,	0,		4,		0, 0, 0,		0,		0,		qfalse,	0,		0,		0 },	// ROLE_NADER
-	{ WP_RAILGUN,			2.4f,	200,	0.3f,	650,	0,		0, 0, 0,		10,		0,		qfalse,	0,		0,		0 },	// ROLE_SNIPER
-	{ WP_ROCKET_LAUNCHER,	1.8f,	0,		0.6f,	280,	1.2f,	0, 0, 0,		0,		0,		qfalse,	0,		0,		0 },	// ROLE_ROCKETEER
-	{ WP_LIGHTNING,			1.8f,	0,		0.95f,	350,	0,		0, 0, 0,		0,		0,		qfalse,	0,		0,		0 },	// ROLE_SHAFTER
-	{ 0,					0,		0,		1,		0,		0,		0, 0, 0,		0,		0,		qfalse,	350,	0,		0 },	// ROLE_WINGMAN
-	{ 0,					0,		0,		1,		0,		0,		0, 0, 0,		0,		0,		qfalse,	0,		1.5f,	2 },	// ROLE_HOARDER
+//	  weapon				fond	from	pract	dist	spam	panic			perch	away	nochase	mate	love	patience	task
+	{ 0,					0,		0,		1,		0,		0,		0, 0, 0,		0,		0,		qfalse,	0,		0,		0,	0 },	// ROLE_NONE
+	{ 0,					0,		0,		1,		0,		0,		0.6f, 3.5f, 6,	0,		0,		qfalse,	0,		0,		0,	0 },	// ROLE_PANICKER
+	{ WP_GRENADE_LAUNCHER,	2.2f,	0,		0.6f,	0,		4,		0, 0, 0,		0,		0,		qfalse,	0,		0,		0,	TEAMTP_DEFENDER },	// ROLE_NADER
+	{ WP_RAILGUN,			2.4f,	200,	0.3f,	650,	0,		0, 0, 0,		10,		0,		qfalse,	0,		0,		0,	TEAMTP_DEFENDER },	// ROLE_SNIPER
+	{ WP_ROCKET_LAUNCHER,	1.8f,	0,		0.6f,	280,	1.2f,	0, 0, 0,		0,		0,		qfalse,	0,		0,		0,	TEAMTP_ATTACKER },	// ROLE_ROCKETEER
+	{ WP_LIGHTNING,			1.8f,	0,		0.95f,	350,	0,		0, 0, 0,		0,		0,		qfalse,	0,		0,		0,	TEAMTP_ATTACKER },	// ROLE_SHAFTER
+	{ 0,					0,		0,		1,		0,		0,		0, 0, 0,		0,		0,		qfalse,	350,	0,		0,	TEAMTP_ATTACKER },	// ROLE_WINGMAN
+	{ 0,					0,		0,		1,		0,		0,		0, 0, 0,		0,		0,		qfalse,	0,		1.5f,	2,	0 },	// ROLE_HOARDER
 };
 
 // Who has which, and the player it was dealt to.
@@ -149,6 +152,17 @@ static int BotComp_RoleNum( int clientNum ) {
 
 static const compRole_t *BotComp_Role( bot_state_t *bs ) {
 	return &compRoles[ BotComp_RoleNum( bs->client ) ];
+}
+
+/*
+=================
+BotComp_RoleTask
+
+What the role had rather do in a team, -1 before it's dealt.
+=================
+*/
+int BotComp_RoleTask( bot_state_t *bs ) {
+	return BotComp_KnowsMap() ? BotComp_Role( bs )->task : -1;
 }
 
 
