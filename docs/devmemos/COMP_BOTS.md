@@ -247,6 +247,13 @@ with Clan Arena weapons.
 `BotComp_WeaponScore` is fitted to the damage per second logged for each weapon by
 distance. Measure again after changing the aim.
 
+Between bots, the team that was added first wins about 60% to 65% of the kills in Clan
+Arena, 71% with id's bots, whichever color it is. It goes by client number. Letting
+clients move in reverse order every other frame in `G_RunFrame` takes it to 57% to 60%,
+so moving first is part of it. Not it: the order of respawning, thinking or looking for
+enemies, and leading targets by the frame they've moved already. The rest is unknown. TDM
+has next to none of it (52%). Always swap sides when comparing.
+
 ## Reading other people's bots
 
 Several projects are worth learning from, but not all can be copied into this GPLv3
