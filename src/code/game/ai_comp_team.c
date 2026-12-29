@@ -22,13 +22,36 @@
 
 /*
 =================
+BotComp_Strategy
+
+How many the leader sends forward. id's leaders start out cautious and flip a coin every
+few minutes. These go by the score and the clock once it matters, and until then the
+better they are the more they press.
+=================
+*/
+static int BotComp_Strategy( bot_state_t *bs ) {
+	int		team = BotTeam( bs );
+	int		ahead, left;
+
+	if ( g_timelimit.integer > 0 && !G_InWarmup() ) {
+		ahead = level.teamScores[team] - level.teamScores[ OtherTeam( team ) ];
+		left = g_timelimit.integer * 60000 - ( level.time - level.startTime );
+		if ( ahead && left < g_timelimit.integer * 60000 / 4 ) {
+			return ahead > 0 ? 0 : CTFS_AGRESSIVE;
+		}
+	}
+	return bot_comp_strength.value >= 40 ? CTFS_AGRESSIVE : 0;
+}
+
+/*
+=================
 BotComp_TeamThink
 
 Called every think before anything is decided.
 =================
 */
 void BotComp_TeamThink( bot_state_t *bs ) {
-	int		task;
+	int		task, i;
 
 	if ( !GT_IsTeam( g_gametype.integer ) ) {
 		return;
@@ -43,5 +66,12 @@ void BotComp_TeamThink( bot_state_t *bs ) {
 			bs->teamtaskpreference |= task;
 			BotSetTeamMateTaskPreference( bs, bs->client, task );
 		}
+	}
+
+	// only matters while it's the leader
+	i = BotComp_Strategy( bs );
+	if ( ( bs->ctfstrategy & CTFS_AGRESSIVE ) != i ) {
+		bs->ctfstrategy = ( bs->ctfstrategy & ~CTFS_AGRESSIVE ) | i;
+		bs->forceorders = qtrue;
 	}
 }

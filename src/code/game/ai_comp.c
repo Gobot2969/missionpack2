@@ -27,7 +27,7 @@
 #include "chars.h"
 #include "inv.h"
 
-static vmCvar_t	bot_comp_strength;
+vmCvar_t	bot_comp_strength;
 
 extern bot_state_t	*botstates[MAX_CLIENTS];
 

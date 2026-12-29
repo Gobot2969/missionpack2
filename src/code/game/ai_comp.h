@@ -105,6 +105,8 @@ struct bot_state_s;
 struct bot_goal_s;
 struct bot_moveresult_s;
 
+extern vmCvar_t	bot_comp_strength;
+
 void		BotComp_RegisterCvars( void );
 void		BotComp_UpdateCvars( void );
 void		BotComp_Think( struct bot_state_s *bs );
