@@ -486,6 +486,13 @@ void respawnAll( void ) {
 	gentity_t	*clientEnt;
 	int count = 0;
 
+	// Nobody is where they were anymore, so nobody blocks a spawn point by still standing on it
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		clientEnt = g_entities + i;
+		if ( clientEnt->inuse && clientEnt->client->sess.sessionTeam != TEAM_SPECTATOR )
+			trap_UnlinkEntity( clientEnt );
+	}
+
 	// Loop through all clients
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
 		clientEnt = g_entities + i;
@@ -1315,6 +1322,8 @@ void ClientSpawn(gentity_t *ent) {
 	ent->health = client->ps.stats[STAT_HEALTH] = client->ps.stats[STAT_MAX_HEALTH] + Com_Clamp( 0, client->ps.stats[STAT_MAX_HEALTH], g_startingHealthBonus.integer );
 	
 // END Dimmskii
+
+	if ( !isSpectator ) G_FindSpawnRoom( ent, spawn_origin ); // ~Dimmskii - more players than spawn points
 
 	G_SetOrigin( ent, spawn_origin );
 	VectorCopy( spawn_origin, client->ps.origin );

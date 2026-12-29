@@ -60,19 +60,16 @@ players on the joiner's team).
 **Do not drop the `sessionTeam != TEAM_SPECTATOR` term** - that is a crash fix
 from `488525e`.
 
-## 3. Round-start revive can telefrag
+## 3. Round-start revive can telefrag (done)
 
-`Arena_ForceRespawnDead` calls `respawn()`, and `ClientSpawn:1321` calls
-`G_KillBox` for non-spectators. `SelectRandomFurthestSpawnPoint` avoids the
-death point, not living players, so a revive can gib someone standing on the
-chosen spawn - decisive in a mode where one death ends the round.
+It did show up, with more players than spawn points: 6 against 6 on q3tourney2 (8
+spawn points) had 16 telefrags at round starts in a Clan Arena match. In Freeze Tag the
+victim froze inside whoever had spawned there, and both were stuck.
 
-Stock behaviour on every respawn, not something the revive invents, but it now
-fires at a newly sensitive moment. Options: accept; skip `G_KillBox` for
-round-start revives (risk: interpenetration); or move the revive to
-`Arena_BeginRound`, where `respawnAll()` relocates everyone anyway.
-
-Waiting on whether it actually shows up in play.
+- `respawnAll` unlinks everybody first. Players it hadn't got to yet kept blocking the
+  points they stood on.
+- `G_FindSpawnRoom` moves a spawn that is taken all the same to free floor next to it, in
+  every gametype. `G_KillBox` is still there for when there is none.
 
 ## 4. Weapon freeze persists into intermission
 
