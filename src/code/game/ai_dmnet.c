@@ -588,6 +588,12 @@ int BotGetLongTermGoal(bot_state_t *bs, int tfl, int retreat, bot_goal_t *goal) 
 			trap_BotEnterChat(bs->cs, 0, CHAT_TEAM);
 			bs->ltgtype = 0;
 		}
+// ~Dimmskii
+		if (BotIsComp(bs)) {
+			compGoal_t comp = BotComp_DefendGoal(bs, goal);
+			if (comp != COMP_GOAL_NONE) return comp == COMP_GOAL_MOVE;
+		}
+// END Dimmskii
 		//if very close... go away for some time
 		VectorSubtract(goal->origin, bs->origin, dir);
 		if (VectorLengthSquared(dir) < Square(70)) {

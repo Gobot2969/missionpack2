@@ -84,6 +84,9 @@ typedef struct {
 
 	// for ai_comp_team.c, times are level.time
 	int			taskTeam;		// the team that knows what it's good at
+	int			post;			// where it's defending from + 1, 0 for nowhere yet
+	int			postArea;		// what it's defending
+	int			postUntil;		// 0 until it gets there
 } botComp_t;
 
 // What BotComp_ItemGoal wants done
@@ -131,6 +134,7 @@ qboolean	BotComp_HookCommand( struct bot_state_s *bs, usercmd_t *cmd );
 
 // ai_comp_team.c
 void		BotComp_TeamThink( struct bot_state_s *bs );
+compGoal_t	BotComp_DefendGoal( struct bot_state_s *bs, struct bot_goal_s *goal );
 
 // ai_comp_roles.c
 int			BotComp_RoleTask( struct bot_state_s *bs );

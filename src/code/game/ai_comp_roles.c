@@ -23,6 +23,8 @@
 #include "ai_dmq3.h"
 #include "ai_team.h"
 
+extern bot_state_t	*botstates[MAX_CLIENTS];
+
 typedef enum {
 	ROLE_NONE,			// plays it straight
 	ROLE_PANICKER,		// runs and hides when hurt
@@ -581,6 +583,117 @@ compGoal_t BotComp_RoleGoal( bot_state_t *bs, int tfl, bot_goal_t *goal ) {
 	return COMP_GOAL_NONE;
 }
 
+
+/*
+=================
+BotComp_PickPost
+
+Somewhere to defend that from: near it, in sight of it if possible, with a view, and not
+where a team mate is already. Snipers go further back.
+=================
+*/
+static int BotComp_PickPost( bot_state_t *bs, const bot_goal_t *what ) {
+	const compRole_t	*role = BotComp_Role( bs );
+	bsp_trace_t			trace;
+	vec3_t				from, to;
+	float				score, bestScore;
+	int					i, j, best, time;
+
+	VectorCopy( what->origin, from );
+	from[2] += 40;
+	best = -1;
+	bestScore = 0;
+	for ( i = 0 ; i < numCompSpots ; i++ ) {
+		if ( i == bs->comp.post - 1 || Distance( compSpots[i].origin, what->origin ) < 120 ) {
+			continue;
+		}
+		time = trap_AAS_AreaTravelTimeToGoalArea( compSpots[i].area, compSpots[i].origin, what->areanum, TFL_DEFAULT );
+		if ( !time || time > ( role->perchTime ? 600 : 350 ) ) {
+			continue;
+		}
+		for ( j = 0 ; j < level.maxclients ; j++ ) {
+			if ( j != bs->client && botstates[j] && botstates[j]->inuse && botstates[j]->comp.post == i + 1
+				&& botstates[j]->ltgtype == LTG_DEFENDKEYAREA && BotSameTeam( bs, j ) ) {
+				break;
+			}
+		}
+		if ( j < level.maxclients ) {
+			continue;
+		}
+
+		score = ( 600 + compSpots[i].view ) * ( 0.5f + 0.5f * random() );
+		VectorCopy( compSpots[i].origin, to );
+		to[2] += 26;
+		BotAI_Trace( &trace, from, NULL, NULL, to, ENTITYNUM_NONE, MASK_SOLID );
+		if ( trace.fraction >= 1 ) {
+			score *= 2;
+		}
+		if ( score > bestScore ) {
+			bestScore = score;
+			best = i;
+		}
+	}
+	return best;
+}
+
+/*
+=================
+BotComp_DefendGoal
+
+Defending the way the role would, instead of everybody running to the same spot and off
+again. Holds a post for a while, has a look at what there is to pick up nearby, and goes
+for another one.
+=================
+*/
+compGoal_t BotComp_DefendGoal( bot_state_t *bs, bot_goal_t *goal ) {
+	const compRole_t	*role = BotComp_Role( bs );
+	const compSpot_t	*spot;
+	vec3_t				angles, dir;
+
+	if ( numCompSpots <= 0 ) {
+		return COMP_GOAL_NONE;
+	}
+	// no good to anybody like this
+	if ( BotComp_HasItems() && bs->comp.lastStack < getHealthSoftLimit() ) {
+		bs->defendaway_time = FloatTime() + 3;
+		bs->defendaway_range = 600;
+		return COMP_GOAL_NONE;
+	}
+	if ( !bs->comp.post || bs->comp.postArea != goal->areanum
+		|| ( bs->comp.postUntil && level.time > bs->comp.postUntil ) ) {
+		// time to go and see to oneself, which is id's idea
+		if ( bs->comp.post && bs->comp.postArea == goal->areanum ) {
+			bs->defendaway_time = FloatTime() + 2 + 3 * random();
+			bs->defendaway_range = 350;
+		}
+		bs->comp.post = BotComp_PickPost( bs, goal ) + 1;
+		bs->comp.postArea = goal->areanum;
+		bs->comp.postUntil = 0;
+	}
+	if ( !bs->comp.post ) {
+		return COMP_GOAL_NONE;
+	}
+
+	spot = &compSpots[ bs->comp.post - 1 ];
+	if ( Distance( spot->origin, bs->origin ) > 60 ) {
+		return BotComp_SpotGoal( spot->origin, spot->area, goal );
+	}
+	if ( !bs->comp.postUntil ) {
+		bs->comp.postUntil = level.time + 1000 * ( role->perchTime ? 8 + 6 * random() : 1 + 2 * random() );
+	}
+	// mostly the way they'll come from, now and then at what it's all about
+	if ( random() < bs->thinktime * 0.8f ) {
+		if ( random() < 0.3f ) {
+			VectorSubtract( goal->origin, bs->origin, dir );
+			vectoangles( dir, angles );
+			angles[PITCH] = 0;
+		} else {
+			VectorSet( angles, 0, spot->viewYaw + crandom() * 60, 0 );
+		}
+		VectorCopy( angles, bs->ideal_viewangles );
+	}
+	return COMP_GOAL_WAIT;
+}
 
 /*
 =======================================================================
