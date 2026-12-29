@@ -34,7 +34,9 @@ static const char *skillLevels[] = {
   "Bring It On",
   "Hurt Me Plenty",
   "Hardcore",
-  "Nightmare"
+//  "Nightmare"
+  "Nightmare", // ~Dimmskii
+  "Competitive" // ~Dimmskii
 };
 
 static const int numSkillLevels = sizeof(skillLevels) / sizeof(const char*);

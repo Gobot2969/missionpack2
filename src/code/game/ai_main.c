@@ -753,6 +753,8 @@ void BotChangeViewAngles(bot_state_t *bs, float thinktime) {
 	float diff, factor, maxchange, anglespeed, disired_speed;
 	int i;
 
+	if (BotIsComp(bs) && BotComp_ChangeViewAngles(bs, thinktime)) return; // ~Dimmskii
+
 	if (bs->ideal_viewangles[PITCH] > 180) bs->ideal_viewangles[PITCH] -= 360;
 	//
 	if (bs->enemy >= 0) {
@@ -923,6 +925,7 @@ void BotUpdateInput(bot_state_t *bs, int time, int elapsed_time) {
 	}
 	//convert the bot input to a usercmd
 	BotInputToUserCommand(&bi, &bs->lastucmd, bs->cur_ps.delta_angles, time);
+	if (BotIsComp(bs)) BotComp_MoveCommand(bs, &bs->lastucmd); // ~Dimmskii
 	//subtract the delta angles
 	for (j = 0; j < 3; j++) {
 		bs->viewangles[j] = AngleMod(bs->viewangles[j] - SHORT2ANGLE(bs->cur_ps.delta_angles[j]));
@@ -1180,7 +1183,8 @@ qboolean BotAISetupClient( int client, struct bot_settings_s *settings, qboolean
 	}
 
 	//load the bot character
-	bs->character = trap_BotLoadCharacter(settings->characterfile, settings->skill);
+//	bs->character = trap_BotLoadCharacter(settings->characterfile, settings->skill);
+	bs->character = trap_BotLoadCharacter(settings->characterfile, settings->skill > 5 ? 5 : settings->skill); // ~Dimmskii - the files stop at 5
 	if (!bs->character) {
 		BotAI_Print(PRT_FATAL, "couldn't load skill %f from %s\n", settings->skill, settings->characterfile);
 		return qfalse;
@@ -1384,6 +1388,26 @@ int BotAILoadMap( int restart ) {
 void ProximityMine_Trigger( gentity_t *trigger, gentity_t *other, trace_t *trace );
 //#endif
 
+// ~Dimmskii
+/*
+==================
+BotThinkDue
+
+Whether any bot thinks this frame.
+==================
+*/
+static qboolean BotThinkDue(int elapsed_time, int thinktime) {
+	int i;
+
+	for( i = 0; i < level.maxclients; i++ ) {
+		if( botstates[i] && botstates[i]->inuse && botstates[i]->botthink_residual + elapsed_time >= thinktime ) {
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+// END Dimmskii
+
 /*
 ==================
 BotAIStartFrame
@@ -1411,6 +1435,7 @@ int BotAIStartFrame(int time) {
 	trap_Cvar_Update(&bot_saveroutingcache);
 	trap_Cvar_Update(&bot_pause);
 	trap_Cvar_Update(&bot_report);
+	BotComp_UpdateCvars(); // ~Dimmskii
 
 	if (bot_report.integer) {
 //		BotTeamplayReport();
@@ -1466,8 +1491,13 @@ int BotAIStartFrame(int time) {
 	else thinktime = bot_thinktime.integer;
 
 	// update the bot library
-	if ( botlib_residual >= thinktime ) {
-		botlib_residual -= thinktime;
+//	if ( botlib_residual >= thinktime ) {
+//		botlib_residual -= thinktime;
+// ~Dimmskii - whenever somebody is about to think. Once per think time meant that only
+// the lowest client numbers saw where everybody is, the others where they had been.
+	if ( botlib_residual >= thinktime || BotThinkDue( elapsed_time, thinktime ) ) {
+		botlib_residual = 0;
+// END Dimmskii
 
 		trap_BotLibStartFrame((float) time / 1000);
 

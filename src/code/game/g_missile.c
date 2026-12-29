@@ -747,7 +747,8 @@ gentity_t *fire_grapple (gentity_t *self, vec3_t start, vec3_t dir) {
 	// unlagged
 	hook->s.otherEntityNum = self->s.number;
 
-	if ( self->client ) {
+//	if ( self->client ) {
+	if ( self->client && !( self->r.svFlags & SVF_BOT ) ) { // ~Dimmskii - bots don't lag, it would set off backwards
 		hooktime = self->client->pers.cmd.serverTime + MISSILE_PRESTEP_TIME;
 	} else {
 		hooktime = level.time - MISSILE_PRESTEP_TIME; // // move a bit on the very first frame

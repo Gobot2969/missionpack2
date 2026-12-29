@@ -263,6 +263,16 @@ to be configured directly (server.cfg, command line, or console):
 While `bot_minplayers` is active it manages every bot, including ones added with
 `addbot`. One slot is always kept free of bots so a player can join.
 
+#### Competitive bots
+
+Skill 6 ("Competitive" in the menus) is a different kind of bot from skills 1 to 5.
+Add them with `addbot <name> 6`, or set `g_spSkill 6` for the ones `bot_minplayers`
+adds.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `bot_comp_strength` | `50` | How good competitive bots are, `0` to `100`. Low values play like people on a public server, high ones like a match. A bit below `25` matches Nightmare. Can be changed during a match. |
+
 ### Commands
 
 | Command | Description |

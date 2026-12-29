@@ -99,6 +99,8 @@ typedef struct bot_activategoal_s
 	struct bot_activategoal_s *next;		//next activate goal on stack
 } bot_activategoal_t;
 
+#include "ai_comp.h" // ~Dimmskii
+
 //bot state
 typedef struct bot_state_s
 {
@@ -258,6 +260,8 @@ typedef struct bot_state_s
 	bot_waypoint_t *patrolpoints;					//patrol points
 	bot_waypoint_t *curpatrolpoint;					//current patrol point the bot is going for
 	int patrolflags;								//patrol flags
+
+	botComp_t comp;									// ~Dimmskii - competitive bots only
 } bot_state_t;
 
 //resets the whole bot state

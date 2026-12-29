@@ -3,6 +3,7 @@
 // g_bot.c
 
 #include "g_local.h"
+#include "ai_comp.h" // ~Dimmskii
 
 
 static int		g_numBots;
@@ -1115,7 +1116,8 @@ void Svcmd_AddBot_f( void ) {
 	// name
 	trap_Argv( 1, name, sizeof( name ) );
 	if ( !name[0] ) {
-		trap_Print( "Usage: Addbot <botname> [skill 1-5] [team] [msec delay] [altname]\n" );
+//		trap_Print( "Usage: Addbot <botname> [skill 1-5] [team] [msec delay] [altname]\n" );
+		trap_Print( "Usage: Addbot <botname> [skill 1-6] [team] [msec delay] [altname]\n" ); // ~Dimmskii
 		return;
 	}
 
@@ -1128,8 +1130,14 @@ void Svcmd_AddBot_f( void ) {
 		skill = atof( string );
 		if ( skill < 1 )
 			skill = 1;
+//		else if ( skill > 5 )
+//			skill = 5;
+// ~Dimmskii - nothing between id's best and the competitive bots
+		else if ( skill >= BOT_SKILL_COMP )
+			skill = BOT_SKILL_COMP;
 		else if ( skill > 5 )
 			skill = 5;
+// END Dimmskii
 	}
 
 	// team
@@ -1213,9 +1221,12 @@ static void G_SpawnBots( const char *botList, int baseDelay ) {
 		trap_Cvar_Set( "g_spSkill", "1" );
 		skill = 1;
 	}
-	else if ( skill > 5 ) {
-		trap_Cvar_Set( "g_spSkill", "5" );
-		skill = 5;
+//	else if ( skill > 5 ) {
+//		trap_Cvar_Set( "g_spSkill", "5" );
+//		skill = 5;
+	else if ( skill > BOT_SKILL_COMP ) { // ~Dimmskii
+		trap_Cvar_Set( "g_spSkill", va( "%i", BOT_SKILL_COMP ) ); // ~Dimmskii
+		skill = BOT_SKILL_COMP; // ~Dimmskii
 	}
 
 	Q_strncpyz( bots, botList, sizeof( bots ) );
