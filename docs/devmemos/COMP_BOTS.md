@@ -19,8 +19,8 @@ in `src/code/game/ai_comp.c`. How good they are is one cvar, `bot_comp_strength`
   splash, reload and velocity cvars, so a factory needs no special case. It has to
   match `g_weapon.c` and `g_missile.c`.
 
-Done: weapon choice, aim, turning, when to shoot, item timing, roles. Next: the
-grapple.
+Done: weapon choice, aim, turning, when to shoot, item timing, roles, jumping about.
+Next: rocket jumps where they are free, less repetitive routes, then the grapple.
 
 ## Strength
 
@@ -97,6 +97,33 @@ up for that not always being the best choice. Without it a team of snipers got 2
 Clan Arena. The other way to even things out, letting a role drop its favorite when it
 doesn't suit, also takes the character out of it.
 
+## Movement
+
+The engine still finds the way, but only ever runs it. `ai_comp_move.c` takes over the
+controls where the way ahead is plain running: circle jump, then strafe jumps, each one
+off again on the frame it lands so friction never gets a say.
+
+- `BotComp_PlanMove` runs every think, after `trap_BotMoveToGoal`. It follows the
+  predicted route up to the first thing that needs the engine's own footwork (jump
+  pads, teleporters, lifts, ladders, water) and picks the furthest point it can go
+  straight for. In the air it does so from where the jump will land, so the next one
+  is planned before the ground is there.
+- `BotComp_MoveCommand` runs every frame on the finished command and pushes at the
+  angle that gains the most. Movement doesn't depend on where a bot looks, so aim is
+  left alone.
+- Every jump is flown through first: it needs a landing, no lava, slime or void, and
+  then room to stop or to jump again. The same check lets them jump gaps where there is
+  floor on the other side.
+- They also run through items instead of slowing down for them as the engine does.
+- No jumping up to strength 10, all of it from 50 (`BotComp_HopSkill`).
+
+Average speed while moving without an enemy, with and without, strength 50: 332 to 291
+in TDM on the eight maps, 412 to 295 in Clan Arena on ospra3map1, and above 400 for 21%
+and 46% of the time instead of never. Suicides stay about level except for a few more
+falls on void maps.
+
+Pushing sideways to turn faster in the air was slower overall (312 to 336).
+
 ## Tried and dropped
 
 All competitive against competitive at strength 50, new code on one side, sides
@@ -115,6 +142,9 @@ This is bots against bots, whose aim doesn't mind a dodge the way a player's doe
 Dodging may still be worth having against people; that takes people to find out.
 
 ## Measuring
+
+`timescale` stretches server frames along with everything else. At 2 a server needs
+twice the `sv_fps` for bots to steer as finely as they do in a real match.
 
 Teams of three with the same characters in TDM on eight maps, competitive against
 Nightmare:

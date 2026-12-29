@@ -60,6 +60,17 @@ static float BotComp_Scale( float weakest, float strongest ) {
 	return weakest + ( strongest - weakest ) * Com_Clamp( 0, 100, bot_comp_strength.value ) / 100.0f;
 }
 
+/*
+=================
+BotComp_HopSkill
+
+How well they jump about. Not at all at first, and all there is to it by strength 50.
+=================
+*/
+float BotComp_HopSkill( void ) {
+	return Com_Clamp( 0, 1, ( bot_comp_strength.value - 10 ) / 40.0f );
+}
+
 
 /*
 =======================================================================

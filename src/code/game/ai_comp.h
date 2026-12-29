@@ -1,6 +1,6 @@
 // By Dimmskii
 //
-// ai_comp.h -- competitive bots, see ai_comp.c and ai_comp_roles.c
+// ai_comp.h -- competitive bots, see ai_comp.c, ai_comp_move.c and ai_comp_roles.c
 
 // The skill that turns them on. 1 to 5 stay id's own bots.
 #define BOT_SKILL_COMP		6
@@ -31,6 +31,16 @@ typedef struct {
 	int			seenTime;		// last time the bot had an enemy in sight to aim at
 	vec3_t		seenSpot;		// where that was
 
+	// for ai_comp_move.c, times are level.time
+	int			hopTime;		// when the plan was made, 0 for no plan
+	vec3_t		hopTarget;		// straight ahead to there
+	int			hopGoal;		// area it's going to
+	qboolean	hopEnds;		// and nothing tricky before that
+	float		hopRoom;		// how far until the way gets tricky
+	float		hopSkill;		// 0 to 1
+	int			hopSide;		// which way it's strafing, 1 or -1
+	int			landTime;		// last time in the air
+
 	// for ai_comp_roles.c, times are level.time
 	int			lastStack;		// health and armor as of the last think
 	int			panicUntil;
@@ -52,6 +62,7 @@ typedef enum {
 
 struct bot_state_s;
 struct bot_goal_s;
+struct bot_moveresult_s;
 
 void		BotComp_RegisterCvars( void );
 void		BotComp_UpdateCvars( void );
@@ -63,6 +74,11 @@ qboolean	BotComp_AimAtEnemy( struct bot_state_s *bs );
 qboolean	BotComp_ChangeViewAngles( struct bot_state_s *bs, float thinktime );
 
 compGoal_t	BotComp_ItemGoal( struct bot_state_s *bs, int tfl, struct bot_goal_s *goal );
+
+// ai_comp_move.c
+void		BotComp_PlanMove( struct bot_state_s *bs, struct bot_goal_s *goal, struct bot_moveresult_s *result );
+void		BotComp_MoveCommand( struct bot_state_s *bs, usercmd_t *cmd );
+float		BotComp_HopSkill( void );
 
 // ai_comp_roles.c
 float		BotComp_RoleFondness( struct bot_state_s *bs, int weapon, float dist );
