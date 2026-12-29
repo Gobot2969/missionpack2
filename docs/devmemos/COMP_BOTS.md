@@ -123,10 +123,12 @@ off again on the frame it lands so friction never gets a say.
 hurts the attacker. With rockets to spare and nobody to shoot at, travelling bots carry
 the launcher and at every chance try a few directions and angles, shooting backwards at
 the floor. `BotComp_RocketKick` works out the push the way `G_RadiusDamage` does, the
-flight is flown through, and the best one is taken if the route from its landing is
-enough shorter. They land within about 100 units of that. The engine's own rocket jumps
+flight is flown through, and the best one is taken unless hopping would be more than 0.3 s
+quicker. Asking for a gain of 0.15 s gave far fewer jumps for the same kills (217 to 223),
+allowing a loss of 0.6 s cost fights (189 to 234). They land within about 100 units of that. The engine's own rocket jumps
 (stop on an exact spot, look straight down) are still there where id's rules allow them.
-From strength 20, at every chance from 60.
+From strength 20, at every chance from 60. Not in the round countdown, nothing
+fires then.
 
 **Edges.** `BotComp_MindTheGap` looks at every finished command, also what id's fighting
 moves came up with, and takes out steps, jumps and air pushes that end in the void, lava

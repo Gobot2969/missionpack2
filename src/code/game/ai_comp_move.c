@@ -249,6 +249,18 @@ qboolean BotComp_FreeRockets( bot_state_t *bs ) {
 
 /*
 =================
+BotComp_SolidFloor
+
+The world, or something that never moves either.
+=================
+*/
+static qboolean BotComp_SolidFloor( int entityNum ) {
+	return ( entityNum == ENTITYNUM_WORLD || ( entityNum >= MAX_CLIENTS && entityNum < ENTITYNUM_WORLD
+		&& g_entities[entityNum].classname && !Q_stricmp( g_entities[entityNum].classname, "func_static" ) ) );
+}
+
+/*
+=================
 BotComp_RocketKick
 
 What jumping and shooting that way does to somebody, going by G_RadiusDamage.
@@ -270,7 +282,7 @@ static qboolean BotComp_RocketKick( int clientNum, const vec3_t angles, vec3_t o
 	VectorMA( start, 14, dir, start );
 	VectorMA( start, 200, dir, end );
 	trap_Trace( &trace, start, NULL, NULL, end, clientNum, MASK_SHOT );
-	if ( trace.startsolid || trace.fraction >= 1 || trace.entityNum != ENTITYNUM_WORLD || ( trace.surfaceFlags & SURF_NOIMPACT ) ) {
+	if ( trace.startsolid || trace.fraction >= 1 || !BotComp_SolidFloor( trace.entityNum ) || ( trace.surfaceFlags & SURF_NOIMPACT ) ) {
 		return qfalse;
 	}
 
@@ -306,7 +318,7 @@ static qboolean BotComp_RocketKick( int clientNum, const vec3_t angles, vec3_t o
 =================
 BotComp_PlanRocketJump
 
-Tries a few along the way and takes the one that saves the most time, if it's enough.
+Tries a few along the way and takes the one that saves the most time, or loses the least.
 =================
 */
 static qboolean BotComp_PlanRocketJump( bot_state_t *bs ) {
@@ -327,7 +339,7 @@ static qboolean BotComp_PlanRocketJump( bot_state_t *bs ) {
 		trap_EA_SelectWeapon( bs->client, bs->weaponnum );
 	}
 	if ( ps->weapon != WP_ROCKET_LAUNCHER || ps->weaponTime > 0 || ps->weaponstate != WEAPON_READY
-		|| ( ps->pm_flags & ( PMF_JUMP_HELD | PMF_DUCKED | PMF_RESPAWNED ) ) || ps->powerups[PW_QUAD]
+		|| ( ps->pm_flags & ( PMF_JUMP_HELD | PMF_DUCKED | PMF_RESPAWNED | PMF_NOSHOOT ) ) || ps->powerups[PW_QUAD]
 		|| random() > BotComp_RocketSkill() ) {
 		return qfalse;
 	}
@@ -339,7 +351,7 @@ static qboolean BotComp_PlanRocketJump( bot_state_t *bs ) {
 	}
 
 	before = sqrt( ps->velocity[0] * ps->velocity[0] + ps->velocity[1] * ps->velocity[1] );
-	best = 15;		// hundredths of a second
+	best = -30;		// hundredths of a second. a bit slower is fine, a lot costs fights
 	lastYaw = 999;
 	for ( i = 0 ; i < ARRAY_LEN( ahead ) ; i++ ) {
 		trap_AAS_PredictRoute( &route, area, ps->origin, bs->comp.hopGoal, bs->tfl, 60, ahead[i], 0, 0, 0, 0 );
@@ -363,7 +375,7 @@ static qboolean BotComp_PlanRocketJump( bot_state_t *bs ) {
 			}
 			landArea = trap_BotReachabilityArea( land, bs->client );
 			then = landArea ? trap_AAS_AreaTravelTimeToGoalArea( landArea, land, bs->comp.hopGoal, bs->tfl ) : 0;
-			if ( !then ) {
+			if ( !then || then >= now ) {
 				continue;
 			}
 			// they'd be hopping otherwise, which is faster than what the engine reckons with
@@ -398,7 +410,7 @@ void BotComp_PlanMove( bot_state_t *bs, bot_goal_t *goal, bot_moveresult_t *resu
 		|| ( result->flags & ( MOVERESULT_MOVEMENTVIEW | MOVERESULT_SWIMVIEW | MOVERESULT_WAITING | MOVERESULT_MOVEMENTWEAPON
 			| MOVERESULT_ONTOPOFOBSTACLE | MOVERESULT_ONTOPOF_FUNCBOB | MOVERESULT_ONTOPOF_ELEVATOR | MOVERESULT_BLOCKEDBYAVOIDSPOT ) )
 		|| g_entities[bs->client].waterlevel > 1
-		|| ( ps->groundEntityNum != ENTITYNUM_NONE && ps->groundEntityNum != ENTITYNUM_WORLD ) ) {	// lifts and such
+		|| ( ps->groundEntityNum != ENTITYNUM_NONE && !BotComp_SolidFloor( ps->groundEntityNum ) ) ) {	// lifts and such
 		bs->comp.hopTime = 0;
 		return;
 	}
