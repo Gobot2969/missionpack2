@@ -13,6 +13,18 @@
 #define MAX_COMP_ITEMS		64
 
 // Kept in every bot_state_t and cleared along with it.
+// What there is to say to the team, see compSays
+typedef enum {
+	SAY_OFFENSE,
+	SAY_DEFENSE,
+	SAY_INPOSITION,
+	SAY_FOLLOWING,
+	SAY_FLAGTAKEN,
+	SAY_BASEATTACK,
+	SAY_PRAISE,
+	SAY_COUNT
+} compSay_t;
+
 typedef struct {
 	float		weaponTime;		// last time the bot picked another weapon
 	float		aimTime;		// last time the ideal view was worked out
@@ -69,6 +81,7 @@ typedef struct {
 	int			lastStack;		// health and armor as of the last think
 	int			panicUntil;
 	int			panicNext;
+	int			panicSaid;		// said something about the one that ends then
 	int			perchUntil;
 	int			perchNext;
 	int			lobTime;		// next time to work out a grenade throw
@@ -87,6 +100,19 @@ typedef struct {
 	int			post;			// where it's defending from + 1, 0 for nowhere yet
 	int			postArea;		// what it's defending
 	int			postUntil;		// 0 until it gets there
+	float		postOrder;		// the order it said it's in position for
+	int			taskTell;		// tell the leader then, 0 for done
+
+	compSay_t	say;			// about to say that
+	int			sayTo;			// client, or -1 for the team
+	int			sayTime;		// then, 0 for nothing
+	int			sayItemTime;	// not about items again before that
+	int			killsSeen;
+	int			scoreSeen;
+	int			flagGone;
+	qboolean	hadQuad;
+	int			mate;			// who it said it's following + 1
+	int			mateTold;		// not again before that
 } botComp_t;
 
 // What BotComp_ItemGoal wants done
@@ -136,6 +162,9 @@ qboolean	BotComp_HookCommand( struct bot_state_s *bs, usercmd_t *cmd );
 
 // ai_comp_team.c
 void		BotComp_TeamThink( struct bot_state_s *bs );
+void		BotComp_Say( struct bot_state_s *bs, compSay_t what, int to );
+void		BotComp_SayItem( struct bot_state_s *bs, const char *phrase, const char *name );
+void		BotComp_GotAway( struct bot_state_s *bs );
 compGoal_t	BotComp_DefendGoal( struct bot_state_s *bs, struct bot_goal_s *goal );
 
 // ai_comp_roles.c

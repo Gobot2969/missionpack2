@@ -1081,6 +1081,9 @@ static void BotComp_PickItem( bot_state_t *bs, int tfl ) {
 	if ( best + 1 != bs->comp.itemGoal ) {
 		bs->comp.itemGoal = best + 1;
 		bs->comp.itemGoalTime = level.time;
+		if ( best >= 0 && BotComp_ItemMajor( compItems[best].ent ) && bestTravel > 2 ) {
+			BotComp_SayItem( bs, "getitem_start", compItems[best].ent->item->pickup_name );
+		}
 		bs->comp.itemGoalLimit = level.time + 8000 + (int)( ( bestTravel * 2 + bestWait ) * 1000 );
 		trap_BotResetLastAvoidReach( bs->ms );
 	}

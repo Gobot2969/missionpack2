@@ -549,6 +549,11 @@ static compGoal_t BotComp_MateGoal( bot_state_t *bs, const compRole_t *role, bot
 	if ( !area || !trap_AAS_AreaReachability( area ) ) {
 		return COMP_GOAL_NONE;
 	}
+	if ( bs->comp.mate != mate->s.number + 1 && level.time > bs->comp.mateTold ) {
+		bs->comp.mate = mate->s.number + 1;
+		bs->comp.mateTold = level.time + 45000;
+		BotComp_Say( bs, SAY_FOLLOWING, mate->s.number );
+	}
 	return BotComp_SpotGoal( mate->r.currentOrigin, area, goal );
 }
 
@@ -569,6 +574,7 @@ compGoal_t BotComp_RoleGoal( bot_state_t *bs, int tfl, bot_goal_t *goal ) {
 		}
 		spot = &compSpots[ bs->comp.spot - 1 ];
 		if ( Distance( spot->origin, bs->origin ) < 60 ) {
+			BotComp_GotAway( bs );
 			return COMP_GOAL_NONE;		// safe, for what it's worth; see to some health
 		}
 		return BotComp_SpotGoal( spot->origin, spot->area, goal );
@@ -679,6 +685,10 @@ compGoal_t BotComp_DefendGoal( bot_state_t *bs, bot_goal_t *goal ) {
 		return BotComp_SpotGoal( spot->origin, spot->area, goal );
 	}
 	if ( !bs->comp.postUntil ) {
+		if ( bs->ordered && bs->comp.postOrder != bs->teamgoal_time ) {
+			bs->comp.postOrder = bs->teamgoal_time;
+			BotComp_Say( bs, SAY_INPOSITION, bs->decisionmaker );
+		}
 		bs->comp.postUntil = level.time + 1000 * ( role->perchTime ? 8 + 6 * random() : 1 + 2 * random() );
 	}
 	// mostly the way they'll come from, now and then at what it's all about
