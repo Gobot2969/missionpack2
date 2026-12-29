@@ -247,12 +247,13 @@ with Clan Arena weapons.
 `BotComp_WeaponScore` is fitted to the damage per second logged for each weapon by
 distance. Measure again after changing the aim.
 
-Between bots, the team that was added first wins about 60% to 65% of the kills in Clan
-Arena, 71% with id's bots, whichever color it is. It goes by client number. Letting
-clients move in reverse order every other frame in `G_RunFrame` takes it to 57% to 60%,
-so moving first is part of it. Not it: the order of respawning, thinking or looking for
-enemies, and leading targets by the frame they've moved already. The rest is unknown. TDM
-has next to none of it (52%). Always swap sides when comparing.
+Between bots, the team that was added first used to win 60% to 65% of the kills in Clan
+Arena, 71% with id's bots, whichever color it was. `BotAIStartFrame` told the botlib
+where everybody is once per think time, in the frame in which the lowest client numbers
+think. The others think up to 83 ms later and aimed at where people had been. It does so
+now whenever a bot is about to think: 51% and 48% either way round, 56% with id's bots.
+Not it: the order of respawning, moving, or looking for enemies. An odd and even frames
+test pointed at the order of moving, but only because it lined up with the think time.
 
 ## Reading other people's bots
 

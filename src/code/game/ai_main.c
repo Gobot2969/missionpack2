@@ -1388,6 +1388,26 @@ int BotAILoadMap( int restart ) {
 void ProximityMine_Trigger( gentity_t *trigger, gentity_t *other, trace_t *trace );
 //#endif
 
+// ~Dimmskii
+/*
+==================
+BotThinkDue
+
+Whether any bot thinks this frame.
+==================
+*/
+static qboolean BotThinkDue(int elapsed_time, int thinktime) {
+	int i;
+
+	for( i = 0; i < level.maxclients; i++ ) {
+		if( botstates[i] && botstates[i]->inuse && botstates[i]->botthink_residual + elapsed_time >= thinktime ) {
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+// END Dimmskii
+
 /*
 ==================
 BotAIStartFrame
@@ -1471,8 +1491,13 @@ int BotAIStartFrame(int time) {
 	else thinktime = bot_thinktime.integer;
 
 	// update the bot library
-	if ( botlib_residual >= thinktime ) {
-		botlib_residual -= thinktime;
+//	if ( botlib_residual >= thinktime ) {
+//		botlib_residual -= thinktime;
+// ~Dimmskii - whenever somebody is about to think. Once per think time meant that only
+// the lowest client numbers saw where everybody is, the others where they had been.
+	if ( botlib_residual >= thinktime || BotThinkDue( elapsed_time, thinktime ) ) {
+		botlib_residual = 0;
+// END Dimmskii
 
 		trap_BotLibStartFrame((float) time / 1000);
 
