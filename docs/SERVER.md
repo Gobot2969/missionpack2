@@ -31,6 +31,11 @@ ioq3ded.exe +set fs_game missionpack2 +set g_factory "ca" +exec server_ca.cfg +m
 ioq3ded.exe +set fs_game missionpack2 +set g_factory "" +set g_gametype 4 +exec server_ca.cfg +map q3dm6
 ```
 
+With a factory set, every cvar a factory can set goes back to the factory's value, or
+its default, on each map load. Values from server.cfg or a vote (`teamsize`, `timelimit`)
+only last until then. To keep your own, put them in a `.factories` file or set
+`g_factory` to empty string.
+
 **Here is the list of default available values of g_factory**, from `scripts/factories.txt`:
 | Title | Value | Description |
 | --- | --- | --- |
@@ -101,6 +106,10 @@ These variables adjust general server settings.
 | `roundtimelimit` | `180` | Maximum duration of a single round in seconds, for round-based gametypes. Same `g_`-prefix-on-C-global-only note as `roundlimit` above. |
 | --- | --- | --- |
 | `g_warmup` | `10` | Countdown in seconds once everyone is ready, before the match goes live. See [Warmup and ready-up](#warmup-and-ready-up). |
+| `sv_warmupReadyPercentage` | `0.51` | Share of the players who have to be ready. `0` = Start as soon as there are enough players. Duel always needs both. Takes effect on the next map. |
+| `g_roundWarmupDelay` | `10000` | Countdown before each round of Clan Arena, Arena and Freeze Tag, in milliseconds. |
+| `teamsize` | `0` | Maximum players per team, bots included. `0` = No limit. A full team can't be joined. Also caps the players in FFA and Arena; Duel ignores it. Can be voted on with `callvote teamsize <players>`. |
+| `g_teamForceBalance` | `1` | `1` = Players can't join a team that is two or more ahead, or switch when it would leave the teams uneven, and a match won't start while the teams are two or more apart. Once the countdown has started, anyone joining goes to the smaller team whichever they pick. `0` = Players choose freely. Bots are never moved. |
 | `g_fastWeaponSwitch` | `0` | Instant weapon switching with no raise/lower delay. `1` = On, `0` = Off. |
 | `g_friendlyFire` | `0` | Whether teammates can damage each other. `1` = On, `0` = Off. |
 | `g_forcerespawn` | `20` | Seconds a dead player can wait before being force-respawned. |
@@ -251,9 +260,7 @@ to be configured directly (server.cfg, command line, or console):
 | --- | --- | --- |
 | `g_unlagged` | `1` | Enables unlagged code. `0` = Off `1` = On |
 | `g_loadCustomEnts` | `0` | Whether or not to load .ent override file corresponding to the map's file name. `0` = Off. `1` = Load custom .ent files. |
-| `teamsize` | `0` | Maximum players per team, bots included. `0` = No limit. A full team can't be joined. Also caps the players in FFA and Arena; Duel ignores it. Can be voted on with `callvote teamsize <players>`. |
 | `g_teamSizeMin` | `1` | Players each team needs before a match can start. |
-| `g_teamForceBalance` | `1` | `1` = Players can't join a team that is two or more ahead, or switch when it would leave the teams uneven, and a match won't start while the teams are two or more apart. Once the countdown has started, anyone joining goes to the smaller team whichever they pick. `0` = Players choose freely. Bots are never moved. |
 
 ### Bots
 
@@ -293,14 +300,15 @@ starts by itself.
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `sv_warmupReadyPercentage` | `0.51` | Share of the players who have to be ready. `0` = Start as soon as there are enough players. Duel always needs both. Takes effect on the next map. |
 | `g_doWarmup` | `1` | `0` = Skip ready-up and only wait for enough players. |
 | `g_warmupDelay` | `15` | Dedicated servers wait at least this many seconds after a map loads, so players can finish loading. Not in Duel. |
 | `bot_autoReady` | `1` | Whether bots count as ready. |
 | `g_teamForcePresent` | `1` | `0` = Ignore `g_teamSizeMin`; one player per team is enough. |
 | `g_warmupReadyDelay` | `0` | Duel: seconds the second player has to ready up after the first. `0` = No limit. |
 | `g_warmupReadyDelayAction` | `1` | What happens then. `1` = They are moved to spectators. `2` = They are readied anyway. |
-| `g_roundWarmupDelay` | `10000` | Countdown before each round of Clan Arena, Arena and Freeze Tag, in milliseconds. |
+
+Factories can also set `g_warmup`, `sv_warmupReadyPercentage` and `g_roundWarmupDelay`,
+see [section 3](#3-server-gameplay--physics-modifiers).
 
 The `allready` server command readies everyone. Create Server sets
 `g_teamSizeMin` so the match waits for the bots you picked.

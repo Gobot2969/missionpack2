@@ -3643,6 +3643,10 @@ static void UI_SetFactoryCvarsFromCustom( void ) {
 	trap_Cvar_SetValue( "roundtimelimit", ui_roundtimelimit.integer );
 	
 	trap_Cvar_SetValue( "g_warmup", ui_warmup.integer );
+	trap_Cvar_SetValue( "sv_warmupReadyPercentage", ui_warmupReadyPercentage.value );
+	trap_Cvar_SetValue( "g_roundWarmupDelay", ui_roundWarmupDelay.integer );
+	trap_Cvar_SetValue( "teamsize", ui_teamsize.integer );
+	trap_Cvar_SetValue( "g_teamForceBalance", ui_teamForceBalance.integer );
 	
 	trap_Cvar_SetValue( "g_instagib", ui_instagib.integer );
 	trap_Cvar_SetValue( "g_fastWeaponSwitch", ui_fastWeaponSwitch.integer );

@@ -172,6 +172,10 @@ UI_CVAR( ui_capturelimit, "ui_capturelimit", "10", CVAR_ARCHIVE )
 UI_CVAR( ui_timelimit, "ui_timelimit", "15", CVAR_ARCHIVE )
 UI_CVAR( ui_roundtimelimit, "ui_roundtimelimit", "180", CVAR_ARCHIVE )
 UI_CVAR( ui_warmup, "ui_warmup", "15", CVAR_ARCHIVE )
+UI_CVAR( ui_warmupReadyPercentage, "ui_warmupReadyPercentage", "0.51", CVAR_ARCHIVE )
+UI_CVAR( ui_roundWarmupDelay, "ui_roundWarmupDelay", "10000", CVAR_ARCHIVE )
+UI_CVAR( ui_teamsize, "ui_teamsize", "0", CVAR_ARCHIVE )
+UI_CVAR( ui_teamForceBalance, "ui_teamForceBalance", "1", CVAR_ARCHIVE )
 
 // Below this line factory cont'd -- "Customize" gamerules separate menu
 UI_CVAR( ui_instagib, "ui_instagib", "0", CVAR_ARCHIVE )
