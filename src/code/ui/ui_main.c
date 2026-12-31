@@ -3705,6 +3705,11 @@ static void UI_SetFactoryCvarsFromCustom( void ) {
 	trap_Cvar_SetValue( "g_railJump", ui_railJump.integer );
 	trap_Cvar_SetValue( "g_railJumpDamage", ui_railJumpDamage.integer );
 	trap_Cvar_SetValue( "g_forcerespawn", ui_forcerespawn.integer );
+	trap_Cvar_SetValue( "g_spawnBlocked", ui_spawnBlocked.integer );
+	trap_Cvar_SetValue( "g_spawnMinDistance", ui_spawnMinDistance.integer );
+	trap_Cvar_SetValue( "g_maxDeferredSpawns", ui_maxDeferredSpawns.integer );
+	trap_Cvar_SetValue( "g_allowKill", ui_allowKill.integer );
+	trap_Cvar_SetValue( "g_dropPowerups", ui_dropPowerups.integer );
 	trap_Cvar_SetValue( "g_gravity", ui_gravity.integer );
 	trap_Cvar_SetValue( "g_speed", ui_speed.integer );
 	trap_Cvar_SetValue( "g_knockback", ui_knockback.integer );
@@ -3856,6 +3861,24 @@ static void UI_SetFactoryCvarsFromCustom( void ) {
 	trap_Cvar_SetValue( "g_obeliskRegenPeriod", ui_obeliskRegenPeriod.integer );
 	trap_Cvar_SetValue( "g_obeliskRegenAmount", ui_obeliskRegenAmount.integer );
 	trap_Cvar_SetValue( "g_obeliskRespawnDelay", ui_obeliskRespawnDelay.integer );
+
+	// Freeze Tag
+	trap_Cvar_SetValue( "g_freeze", ui_freeze.integer );
+	trap_Cvar_SetValue( "g_freezeThawTime", ui_freezeThawTime.integer );
+	trap_Cvar_SetValue( "g_freezeThawRadius", ui_freezeThawRadius.integer );
+	trap_Cvar_SetValue( "g_freezeAutoThawTime", ui_freezeAutoThawTime.integer );
+	trap_Cvar_SetValue( "g_freezeRoundDelay", ui_freezeRoundDelay.integer );
+	trap_Cvar_SetValue( "g_freezeEnvironmentalRespawnDelay", ui_freezeEnvironmentalRespawnDelay.integer );
+	trap_Cvar_SetValue( "g_freezeThawWinningTeam", ui_freezeThawWinningTeam.integer );
+	trap_Cvar_SetValue( "g_freezeThawTick", ui_freezeThawTick.integer );
+	trap_Cvar_SetValue( "g_freezeThawThroughSurface", ui_freezeThawThroughSurface.integer );
+	trap_Cvar_SetValue( "g_freezeProtectedSpawnTime", ui_freezeProtectedSpawnTime.integer );
+	trap_Cvar_SetValue( "g_freezeResetWeaponsOnRound", ui_freezeResetWeaponsOnRound.integer );
+	trap_Cvar_SetValue( "g_freezeResetHealthOnRound", ui_freezeResetHealthOnRound.integer );
+	trap_Cvar_SetValue( "g_freezeResetArmorOnRound", ui_freezeResetArmorOnRound.integer );
+	trap_Cvar_SetValue( "g_freezeRemovePowerupsOnRound", ui_freezeRemovePowerupsOnRound.integer );
+	trap_Cvar_SetValue( "g_freezeTeamWipeScore", ui_freezeTeamWipeScore.integer );
+	trap_Cvar_SetValue( "g_freezeTeamWipeRespawn", ui_freezeTeamWipeRespawn.integer );
 }
 // END Dimmskii
 
