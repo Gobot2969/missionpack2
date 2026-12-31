@@ -451,6 +451,12 @@ qboolean CG_DrawOldScoreboard( void ) {
 		// draw local client at the bottom
 		for ( i = 0 ; i < cg.numScores ; i++ ) {
 			if ( cg.scores[i].client == cg.snap->ps.clientNum ) {
+// ~Dimmskii - didn't fit in with the team. Without the color it looks like spectating
+				n1 = cgs.clientinfo[ cg.snap->ps.clientNum ].team;
+				if ( n1 == TEAM_RED || n1 == TEAM_BLUE ) {
+					CG_DrawTeamBackground( 0, y - topBorderSize, 640, lineHeight + bottomBorderSize, 0.33f, n1 );
+				}
+// END Dimmskii
 				CG_DrawClientScore( y, &cg.scores[i], fadeColor, fade, lineHeight == SB_NORMAL_HEIGHT );
 				break;
 			}
