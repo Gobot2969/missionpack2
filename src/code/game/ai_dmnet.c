@@ -262,6 +262,12 @@ BotGetItemLongTermGoal
 ==================
 */
 int BotGetItemLongTermGoal(bot_state_t *bs, int tfl, bot_goal_t *goal) {
+// ~Dimmskii
+	if (BotIsComp(bs)) {
+		compGoal_t comp = BotComp_ItemGoal(bs, tfl, goal);
+		if (comp != COMP_GOAL_NONE) return comp == COMP_GOAL_MOVE;
+	}
+// END Dimmskii
 	//if the bot has no goal
 	if (!trap_BotGetTopGoal(bs->gs, goal)) {
 		//BotAI_Print(PRT_MESSAGE, "no ltg on stack\n");
@@ -582,6 +588,12 @@ int BotGetLongTermGoal(bot_state_t *bs, int tfl, int retreat, bot_goal_t *goal) 
 			trap_BotEnterChat(bs->cs, 0, CHAT_TEAM);
 			bs->ltgtype = 0;
 		}
+// ~Dimmskii
+		if (BotIsComp(bs)) {
+			compGoal_t comp = BotComp_DefendGoal(bs, goal);
+			if (comp != COMP_GOAL_NONE) return comp == COMP_GOAL_MOVE;
+		}
+// END Dimmskii
 		//if very close... go away for some time
 		VectorSubtract(goal->origin, bs->origin, dir);
 		if (VectorLengthSquared(dir) < Square(70)) {
@@ -1766,6 +1778,7 @@ int AINode_Seek_NBG(bot_state_t *bs) {
 	BotSetupForMovement(bs);
 	//move towards the goal
 	trap_BotMoveToGoal(&moveresult, bs->ms, &goal, bs->tfl);
+	if (BotIsComp(bs)) BotComp_PlanMove(bs, &goal, &moveresult); // ~Dimmskii
 	//if the movement failed
 	if (moveresult.failure) {
 		//reset the avoid reach, otherwise bot is stuck in current area
@@ -1958,6 +1971,7 @@ int AINode_Seek_LTG(bot_state_t *bs)
 	BotSetupForMovement(bs);
 	//move towards the goal
 	trap_BotMoveToGoal(&moveresult, bs->ms, &goal, bs->tfl);
+	if (BotIsComp(bs)) BotComp_PlanMove(bs, &goal, &moveresult); // ~Dimmskii
 	//if the movement failed
 	if (moveresult.failure) {
 		//reset the avoid reach, otherwise bot is stuck in current area
@@ -2292,6 +2306,7 @@ int AINode_Battle_Chase(bot_state_t *bs)
 	BotSetupForMovement(bs);
 	//move towards the goal
 	trap_BotMoveToGoal(&moveresult, bs->ms, &goal, bs->tfl);
+	if (BotIsComp(bs)) BotComp_PlanMove(bs, &goal, &moveresult); // ~Dimmskii
 	//if the movement failed
 	if (moveresult.failure) {
 		//reset the avoid reach, otherwise bot is stuck in current area
@@ -2480,6 +2495,7 @@ int AINode_Battle_Retreat(bot_state_t *bs) {
 	BotSetupForMovement(bs);
 	//move towards the goal
 	trap_BotMoveToGoal(&moveresult, bs->ms, &goal, bs->tfl);
+	if (BotIsComp(bs)) BotComp_PlanMove(bs, &goal, &moveresult); // ~Dimmskii
 	//if the movement failed
 	if (moveresult.failure) {
 		//reset the avoid reach, otherwise bot is stuck in current area
@@ -2624,6 +2640,7 @@ int AINode_Battle_NBG(bot_state_t *bs) {
 	BotSetupForMovement(bs);
 	//move towards the goal
 	trap_BotMoveToGoal(&moveresult, bs->ms, &goal, bs->tfl);
+	if (BotIsComp(bs)) BotComp_PlanMove(bs, &goal, &moveresult); // ~Dimmskii
 	//if the movement failed
 	if (moveresult.failure) {
 		//reset the avoid reach, otherwise bot is stuck in current area

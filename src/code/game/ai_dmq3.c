@@ -1668,6 +1668,8 @@ BotChooseWeapon
 void BotChooseWeapon(bot_state_t *bs) {
 	int newweaponnum;
 
+	if (BotIsComp(bs) && BotComp_ChooseWeapon(bs)) return; // ~Dimmskii
+
 	if (bs->cur_ps.weaponstate == WEAPON_RAISING ||
 			bs->cur_ps.weaponstate == WEAPON_DROPPING) {
 		trap_EA_SelectWeapon(bs->client, bs->weaponnum);
@@ -2315,6 +2317,11 @@ BotAggression
 ==================
 */
 float BotAggression(bot_state_t *bs) {
+// ~Dimmskii
+	float aggression;
+
+	if (BotIsComp(bs) && BotComp_RoleAggression(bs, &aggression)) return aggression;
+// END Dimmskii
 // BEGIN ~DIMMSKII
 	if ( GT_IsArenaGame(gametype) ) {
 		return 100; // Always agressive in arena gamemodes
@@ -2827,6 +2834,7 @@ bot_moveresult_t BotAttackMove(bot_state_t *bs, int tfl) {
 	else {
 		attack_dist = IDEAL_ATTACKDIST;
 		attack_range = 40;
+		if (BotIsComp(bs)) BotComp_RoleDistance(bs, &attack_dist, &attack_range); // ~Dimmskii
 	}
 	//if the bot is stupid
 	if (attack_skill <= 0.4) {
@@ -3405,6 +3413,7 @@ void BotAimAtEnemy(bot_state_t *bs) {
 	if (bs->enemy < 0) {
 		return;
 	}
+	if (BotIsComp(bs) && BotComp_AimAtEnemy(bs)) return; // ~Dimmskii
 	//get the enemy entity information
 	BotEntityInfo(bs->enemy, &entinfo);
 	//if this is not a player (should be an obelisk)
@@ -3724,6 +3733,12 @@ void BotCheckAttack(bot_state_t *bs) {
 	}
 	//
 	reactiontime = trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_REACTIONTIME, 0, 1);
+// ~Dimmskii
+	if (BotIsComp(bs)) {
+		reactiontime = BotComp_ReactionTime(bs);
+		if (!BotComp_OnTarget(bs)) return;
+	}
+// END Dimmskii
 	if (bs->enemysight_time > FloatTime() - reactiontime) return;
 	if (bs->teleport_time > FloatTime() - reactiontime) return;
 	//if changing weapons
@@ -3731,6 +3746,7 @@ void BotCheckAttack(bot_state_t *bs) {
 	//check fire throttle characteristic
 	if (bs->firethrottlewait_time > FloatTime()) return;
 	firethrottle = trap_Characteristic_BFloat(bs->character, CHARACTERISTIC_FIRETHROTTLE, 0, 1);
+	if (BotIsComp(bs)) firethrottle = 1; // ~Dimmskii
 	if (bs->firethrottleshoot_time < FloatTime()) {
 		if (random() > firethrottle) {
 			bs->firethrottlewait_time = FloatTime() + firethrottle;
@@ -5395,6 +5411,7 @@ void BotDeathmatchAI(bot_state_t *bs, float thinktime) {
 		BotUpdateInventory(bs);
 		//check out the snapshot
 		BotCheckSnapshot(bs);
+		if (BotIsComp(bs)) BotComp_Think(bs); // ~Dimmskii
 		//check for air
 		BotCheckAir(bs);
 	}
@@ -5433,6 +5450,8 @@ void BotDeathmatchAI(bot_state_t *bs, float thinktime) {
 		ClientName(bs->client, name, sizeof(name));
 		BotAI_Print(PRT_ERROR, "%s at %1.1f switched more than %d AI nodes\n", name, FloatTime(), MAX_NODESWITCHES);
 	}
+	//
+	if (BotIsComp(bs)) BotComp_RoleAct(bs); // ~Dimmskii
 	//
 	bs->lastframe_health = bs->inventory[INVENTORY_HEALTH];
 	bs->lasthitcount = bs->cur_ps.persistant[PERS_HITS];
@@ -5545,6 +5564,7 @@ void BotSetupDeathmatchAI(void) {
 	trap_Cvar_Register(&bot_challenge, "bot_challenge", "0", 0);
 	trap_Cvar_Register(&bot_predictobstacles, "bot_predictobstacles", "1", 0);
 	trap_Cvar_Register(&g_spSkill, "g_spSkill", "2", 0);
+	BotComp_RegisterCvars(); // ~Dimmskii
 	//
 	if (gametype == GT_CTF) {
 		if (trap_BotGetLevelItemGoal(-1, "Red Flag", &ctf_redflag) < 0)
