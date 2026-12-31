@@ -471,6 +471,7 @@ static void G_DeferClientSpawn( gentity_t *ent ) {
 		G_SetOrigin( ent, client->ps.origin );
 		trap_GetUsercmd( client - level.clients, &client->pers.cmd );
 		SetClientViewAngle( ent, angles );
+		client->ps.stats[STAT_DEAD_YAW] = angles[YAW];	// no health is the death camera
 	}
 }
 
