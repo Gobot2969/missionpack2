@@ -738,6 +738,14 @@ static void G_BotFillTeams( int mode, int target, qboolean canAdd ) {
 		total = bots[0] + bots[1];
 	}
 
+	// Too far apart for a match to start, like when somebody took the last slot on the
+	// bigger team. One bot has to go, the next one is added on the other side.
+	big = ( count[0] > count[1] ) ? 0 : 1;
+	if ( count[big] > count[!big] + 1 && bots[big] && ( total >= target || !canAdd ) ) {
+		G_RemoveRandomBot( TEAM_RED + big );
+		return;
+	}
+
 	if ( total < target ) {
 		add = ( count[0] <= count[1] ) ? 0 : 1;
 		if ( canAdd && ( g_teamsize.integer <= 0 || count[add] < g_teamsize.integer ) ) {

@@ -105,6 +105,9 @@ These variables adjust general server settings.
 | `g_friendlyFire` | `0` | Whether teammates can damage each other. `1` = On, `0` = Off. |
 | `g_forcerespawn` | `20` | Seconds a dead player can wait before being force-respawned. |
 | `g_1FRespawn` | `0` | One Flag CTF's neutral flag respawn behavior. |
+| `g_spawnBlocked` | `1` | What happens when every spawn point is taken. `0` = Spawn anyway and telefrag whoever is there, as in Quake III. `1` = Wait for a free one, as in Quake Live. `2` = Don't wait, spawn on free floor next to one. In round-based gametypes and with `g_freeze`, `1` falls back to `2` when there is no more time to wait. |
+| `g_spawnMinDistance` | `64` | A spawn point is taken if somebody alive is this close to it, in units. Not used with `g_spawnBlocked 0`. |
+| `g_maxDeferredSpawns` | `4` | With `g_spawnBlocked 1`, how often a player tries again, every 0.6 seconds, before spawning anyway. |
 | `g_gravity` | `800` | World gravity. |
 | `g_speed` | `320` | Player movement speed. |
 | `g_knockback` | `1000` | Damage knockback force multiplier. |

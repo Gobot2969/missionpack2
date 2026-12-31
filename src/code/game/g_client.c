@@ -54,6 +54,36 @@ void SP_info_player_intermission( gentity_t *ent ) {
 =======================================================================
 */
 
+// ~Dimmskii
+/*
+================
+G_PlayerNearSpot
+
+QL's idea of a spawn point that is taken: somebody alive within g_spawnMinDistance.
+================
+*/
+static qboolean G_PlayerNearSpot( const gentity_t *spot ) {
+	const gentity_t	*other;
+	vec3_t			delta;
+	int				i;
+
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		other = &g_entities[i];
+		if ( !other->inuse || !other->client || !other->r.linked || other->health <= 0
+			|| other->client->sess.sessionTeam == TEAM_SPECTATOR ) {
+			continue;
+		}
+		VectorSubtract( spot->s.origin, other->client->ps.origin, delta );
+		// on the longest axis, not in a straight line
+		if ( fabs( delta[0] ) < g_spawnMinDistance.value && fabs( delta[1] ) < g_spawnMinDistance.value
+			&& fabs( delta[2] ) < g_spawnMinDistance.value ) {
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+// END Dimmskii
+
 /*
 ================
 SpotWouldTelefrag
@@ -79,7 +109,8 @@ qboolean SpotWouldTelefrag( gentity_t *spot ) {
 
 	}
 
-	return qfalse;
+//	return qfalse;
+	return g_spawnBlocked.integer ? G_PlayerNearSpot( spot ) : qfalse; // ~Dimmskii
 }
 
 
@@ -252,6 +283,226 @@ gentity_t *SelectSpectatorSpawnPoint( vec3_t origin, vec3_t angles ) {
 
 	return level.spawnSpots[ SPAWN_SPOT_INTERMISSION ]; // was NULL
 }
+
+
+// ~Dimmskii
+/*
+=======================================================================
+
+SPAWN POINTS THAT ARE TAKEN
+
+What to do when there are more players than spawn points, by g_spawnBlocked:
+
+0	id's way, spawn there anyway and telefrag whoever is in the way
+1	QL's way, wait for one. Retail qagamex86.dll 0x1003bc30 and 0x10039730: tries again
+	every 600 ms as a spectator, and spawns anyway after g_maxDeferredSpawns tries
+2	never wait, spawn on free floor next to one
+
+=======================================================================
+*/
+
+#define	SPAWN_RETRY_DELAY	600		// ms, as in QL
+
+/*
+================
+G_SpawnRoomTaken
+
+Whether a player at that place would be inside another one, or in something that does
+things to whoever touches it.
+================
+*/
+static qboolean G_SpawnRoomTaken( const gentity_t *ent, const vec3_t origin, qboolean playersOnly ) {
+	int			touch[MAX_GENTITIES];
+	int			i, num;
+	vec3_t		mins, maxs;
+	gentity_t	*hit;
+
+	VectorSet( mins, origin[0] - 15, origin[1] - 15, origin[2] - 24 );
+	VectorSet( maxs, origin[0] + 15, origin[1] + 15, origin[2] + 32 );
+	num = trap_EntitiesInBox( mins, maxs, touch, MAX_GENTITIES );
+	for ( i = 0 ; i < num ; i++ ) {
+		hit = &g_entities[ touch[i] ];
+		if ( hit == ent ) {
+			continue;
+		}
+		if ( hit->client ) {
+			return qtrue;
+		}
+		if ( !playersOnly && ( hit->r.contents & CONTENTS_TRIGGER ) && hit->s.eType != ET_ITEM ) {
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+
+/*
+================
+G_FindSpawnRoom
+
+With more players than spawn points somebody gets one that is taken. Rather than killing
+whoever stands there, or getting stuck in them if they're frozen, moves the origin to
+free floor right next to it. Leaves it alone if there is none.
+================
+*/
+static void G_FindSpawnRoom( gentity_t *ent, vec3_t origin ) {
+	static vec3_t	mins = { -15, -15, -24 };
+	static vec3_t	maxs = { 15, 15, 32 };
+	trace_t			trace;
+	vec3_t			to, down;
+	float			yaw, dist;
+	int				i, mask;
+
+	if ( !G_SpawnRoomTaken( ent, origin, qtrue ) ) {
+		return;
+	}
+
+	mask = MASK_PLAYERSOLID & ~CONTENTS_BODY;
+	yaw = random() * 360;
+	for ( dist = 48 ; dist <= 192 ; dist += 48 ) {
+		for ( i = 0 ; i < 8 ; i++ ) {
+			VectorCopy( origin, to );
+			to[0] += dist * cos( DEG2RAD( yaw + i * 45 ) );
+			to[1] += dist * sin( DEG2RAD( yaw + i * 45 ) );
+			// in reach of the spawn point, so not behind a wall
+			trap_Trace( &trace, origin, mins, maxs, to, ent->s.number, mask );
+			if ( trace.startsolid || trace.fraction < 1 ) {
+				continue;
+			}
+			VectorCopy( to, down );
+			down[2] -= 64;
+			trap_Trace( &trace, to, mins, maxs, down, ent->s.number, mask );
+			if ( trace.fraction >= 1 || trace.plane.normal[2] < 0.7f || trace.entityNum != ENTITYNUM_WORLD ) {
+				continue;
+			}
+			VectorCopy( trace.endpos, down );
+			down[2] -= 25;
+			if ( trap_PointContents( down, ent->s.number ) & ( CONTENTS_LAVA | CONTENTS_SLIME | CONTENTS_NODROP ) ) {
+				continue;
+			}
+			VectorCopy( trace.endpos, to );
+			to[2] += 9;		// like any other spawn point
+			if ( G_SpawnRoomTaken( ent, to, qfalse ) ) {
+				continue;
+			}
+			VectorCopy( to, origin );
+			return;
+		}
+	}
+}
+
+/*
+================
+G_NoSpawnPointFree
+================
+*/
+static qboolean G_NoSpawnPointFree( const gentity_t *ent ) {
+	team_t		team;
+	gentity_t	*spot;
+	int			n;
+	qboolean	any;
+
+	any = qfalse;
+	team = GT_IsFlagGame( g_gametype.integer ) ? ent->client->sess.sessionTeam : TEAM_FREE;
+	for ( n = 0 ; n < level.numSpawnSpots ; n++ ) {
+		spot = level.spawnSpots[n];
+		// a map without any for this gametype makes do with the others
+		if ( spot->fteam != team && ( team == TEAM_FREE ? level.numSpawnSpotsFFA : level.numSpawnSpotsTeam ) > 0 ) {
+			continue;
+		}
+		if ( spot->flags & ( ( ent->r.svFlags & SVF_BOT ) ? FL_NO_BOTS : FL_NO_HUMANS ) ) {
+			continue;
+		}
+		// the opening ones in a base are only for whoever just joined
+		if ( team != TEAM_FREE && !spot->count && ent->client->pers.teamState.state != TEAM_BEGIN ) {
+			continue;
+		}
+		any = qtrue;
+		if ( !SpotWouldTelefrag( spot ) ) {
+			return qfalse;
+		}
+	}
+	return any;		// if there are none at all there is nothing to wait for
+}
+
+/*
+================
+G_CanDeferSpawn
+
+Whether there is time to wait for a spawn point. Not once a round is about to go live,
+nobody may miss the start of it.
+================
+*/
+static qboolean G_CanDeferSpawn( const gentity_t *ent ) {
+	if ( g_spawnBlocked.integer != 1 || level.intermissiontime
+		|| ent->client->spawnRetryCount >= g_maxDeferredSpawns.integer ) {
+		return qfalse;
+	}
+	if ( GT_IsRoundBased( g_gametype.integer ) && !level.warmupTime ) {
+		return ( level.roundState == ROUND_WARMUP
+			&& level.time + SPAWN_RETRY_DELAY < level.roundTransitionTime );
+	}
+	return qtrue;
+}
+
+/*
+================
+G_DeferClientSpawn
+
+Out of the world until the next try. G_SpawnPending takes it from there.
+================
+*/
+static void G_DeferClientSpawn( gentity_t *ent ) {
+	gclient_t	*client = ent->client;
+	vec3_t		angles;
+
+	client->spawnRetryCount++;
+	client->respawnTime = level.time + SPAWN_RETRY_DELAY;
+
+	G_FreezeInitClient( ent );
+	ent->health = client->ps.stats[STAT_HEALTH] = 0;	// what looks for the dead has to find them
+	ent->takedamage = qfalse;
+	ent->r.contents = 0;
+	client->ps.pm_type = PM_SPECTATOR;
+	client->ps.speed = 0;
+	VectorClear( client->ps.velocity );
+	// just connected or changed teams, so there's nowhere to look from yet
+	if ( VectorCompare( client->ps.origin, vec3_origin ) ) {
+		SelectSpectatorSpawnPoint( client->ps.origin, angles );
+		G_SetOrigin( ent, client->ps.origin );
+		trap_GetUsercmd( client - level.clients, &client->pers.cmd );
+		SetClientViewAngle( ent, angles );
+		client->ps.stats[STAT_DEAD_YAW] = angles[YAW];	// no health is the death camera
+	}
+}
+
+/*
+================
+G_SpawnPending
+
+Called from ClientThink_real. qtrue while the player is waiting for a spawn point.
+================
+*/
+qboolean G_SpawnPending( gentity_t *ent, const usercmd_t *ucmd ) {
+	gclient_t	*client = ent->client;
+	gentity_t	*tent;
+
+	if ( !client->spawnRetryCount || client->sess.sessionTeam == TEAM_SPECTATOR ) {
+		return qfalse;
+	}
+	if ( level.time >= client->respawnTime ) {
+		ClientSpawn( ent );
+		if ( !client->spawnRetryCount ) {
+			tent = G_TempEntity( client->ps.origin, EV_PLAYER_TELEPORT_IN );
+			tent->s.clientNum = ent->s.clientNum;
+			return qtrue;
+		}
+	}
+	client->ps.commandTime = ucmd->serverTime;
+	client->oldbuttons = client->buttons;
+	client->buttons = ucmd->buttons;
+	return qtrue;
+}
+// END Dimmskii
 
 
 /*
@@ -449,6 +700,7 @@ void respawn( gentity_t *ent ) {
 // END DIMMSKII
 
 	ClientSpawn( ent );
+	if ( ent->client->spawnRetryCount ) return; // ~Dimmskii - not there yet
 
 	// bots doesn't need to see any effects
 	if ( level.intermissiontime && ent->r.svFlags & SVF_BOT )
@@ -485,6 +737,13 @@ void respawnAll( void ) {
 	int			i;
 	gentity_t	*clientEnt;
 	int count = 0;
+
+	// Nobody is where they were anymore, so nobody blocks a spawn point by still standing on it
+	for ( i = 0 ; g_spawnBlocked.integer && i < level.maxclients ; i++ ) {
+		clientEnt = g_entities + i;
+		if ( clientEnt->inuse && clientEnt->client->sess.sessionTeam != TEAM_SPECTATOR )
+			trap_UnlinkEntity( clientEnt );
+	}
 
 	// Loop through all clients
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
@@ -997,8 +1256,12 @@ void ClientBegin( int clientNum ) {
 
 	if ( client->sess.sessionTeam != TEAM_SPECTATOR ) {
 		// send event
-		tent = G_TempEntity( client->ps.origin, EV_PLAYER_TELEPORT_IN );
-		tent->s.clientNum = ent->s.clientNum;
+//		tent = G_TempEntity( client->ps.origin, EV_PLAYER_TELEPORT_IN );
+//		tent->s.clientNum = ent->s.clientNum;
+		if ( !client->spawnRetryCount ) { // ~Dimmskii - may have to wait for a spawn point first
+			tent = G_TempEntity( client->ps.origin, EV_PLAYER_TELEPORT_IN );
+			tent->s.clientNum = ent->s.clientNum;
+		}
 
 		client->sess.spectatorTime = 0;
 
@@ -1103,6 +1366,7 @@ void ClientSpawn(gentity_t *ent) {
 	int		eventSequence;
 	char	userinfo[MAX_INFO_STRING];
 	qboolean isSpectator;
+	qboolean sitsOut;				// ~Dimmskii
 	char *classname;				// ~Dimmskii
 
 	index = ent - g_entities;
@@ -1115,12 +1379,24 @@ void ClientSpawn(gentity_t *ent) {
 // ~DIMMSKII
 	if ( GT_IsArenaGame(g_gametype.integer) ) {
 		classname = "bodyque";
-		isSpectator = client->sess.sessionTeam == TEAM_SPECTATOR && !G_InWarmup();
+//		isSpectator = client->sess.sessionTeam == TEAM_SPECTATOR && !G_InWarmup();
+		isSpectator = client->sess.sessionTeam == TEAM_SPECTATOR; // ~Dimmskii - no exceptions, they took up spawn points
 	} else {
 		classname = "player";
 		isSpectator = client->sess.sessionTeam == TEAM_SPECTATOR;
 	}
 // END DIMMSKII
+
+// ~Dimmskii
+	// joins a live round and has to sit it out, see below. Doesn't really take up a spawn point
+	sitsOut = ( !isSpectator && GT_IsRoundBased( g_gametype.integer ) && !G_InWarmup()
+		&& !level.intermissiontime && client->sess.sessionTeam != TEAM_SPECTATOR );
+
+	if ( !isSpectator && !sitsOut && G_CanDeferSpawn( ent ) && G_NoSpawnPointFree( ent ) ) {
+		G_DeferClientSpawn( ent );
+		return;
+	}
+// END Dimmskii
 
 	// find a spawn point
 	// do it before setting health back up, so farthest
@@ -1128,6 +1404,9 @@ void ClientSpawn(gentity_t *ent) {
 	if ( isSpectator ) {
 		spawnPoint = SelectSpectatorSpawnPoint( spawn_origin, spawn_angles );
 //	} else if (g_gametype.integer >= GT_CTF ) {
+	} else if ( GT_IsFlagGame(g_gametype.integer) && client->spawnRetryCount && level.numSpawnSpotsFFA > 0
+		&& G_NoSpawnPointFree( ent ) ) { // ~Dimmskii - waited long enough, QL takes any of these then
+		spawnPoint = SelectSpawnPoint( ent, client->ps.origin, spawn_origin, spawn_angles );
 	} else if ( GT_IsFlagGame(g_gametype.integer) ) { // ~Dimmskii
 		// all base oriented team games use the CTF spawn points
 		spawnPoint = SelectCTFSpawnPoint( ent, client->sess.sessionTeam, client->pers.teamState.state, spawn_origin, spawn_angles );
@@ -1316,6 +1595,15 @@ void ClientSpawn(gentity_t *ent) {
 	
 // END Dimmskii
 
+// ~Dimmskii
+	// QL telefrags after waiting too. Nobody can wait for a round to go live, though, and a
+	// telefrag in Freeze Tag leaves both stuck in each other
+	if ( !isSpectator && !sitsOut && ( g_spawnBlocked.integer == 2
+		|| ( g_spawnBlocked.integer && ( GT_IsRoundBased( g_gametype.integer ) || G_FreezeEnabled() ) ) ) ) {
+		G_FindSpawnRoom( ent, spawn_origin );
+	}
+// END Dimmskii
+
 	G_SetOrigin( ent, spawn_origin );
 	VectorCopy( spawn_origin, client->ps.origin );
 
@@ -1326,7 +1614,8 @@ void ClientSpawn(gentity_t *ent) {
 	SetClientViewAngle( ent, spawn_angles );
 
 	// entity should be unlinked before calling G_KillBox()	
-	if (!isSpectator)
+//	if (!isSpectator)
+	if (!isSpectator && !sitsOut) // ~Dimmskii
 		G_KillBox(ent);
 	G_SpawnWeapon(client);
 

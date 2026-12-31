@@ -1274,6 +1274,12 @@ __rescan:
 		if ( checkMask <= 0 ) {
 			return NULL;
 		}
+// ~Dimmskii - as in QL, whoever just joined takes a free regular point before one that's taken
+		if ( checkMask == 3 && g_spawnBlocked.integer && teamstate == TEAM_BEGIN ) {
+			teamstate = TEAM_ACTIVE;
+			goto __rescan;
+		}
+// END Dimmskii
 		checkMask--;
 		goto __rescan; // next attempt with different flags
 	}

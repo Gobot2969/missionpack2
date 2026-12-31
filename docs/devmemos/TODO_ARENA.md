@@ -60,19 +60,32 @@ players on the joiner's team).
 **Do not drop the `sessionTeam != TEAM_SPECTATOR` term** - that is a crash fix
 from `488525e`.
 
-## 3. Round-start revive can telefrag
+## 3. Round-start revive can telefrag (done)
 
-`Arena_ForceRespawnDead` calls `respawn()`, and `ClientSpawn:1321` calls
-`G_KillBox` for non-spectators. `SelectRandomFurthestSpawnPoint` avoids the
-death point, not living players, so a revive can gib someone standing on the
-chosen spawn - decisive in a mode where one death ends the round.
+It did show up, with more players than spawn points: 6 against 6 on q3tourney2 (8
+spawn points) had 16 telefrags at round starts in a Clan Arena match. In Freeze Tag the
+victim froze inside whoever had spawned there, and both were stuck.
 
-Stock behaviour on every respawn, not something the revive invents, but it now
-fires at a newly sensitive moment. Options: accept; skip `G_KillBox` for
-round-start revives (risk: interpenetration); or move the revive to
-`Arena_BeginRound`, where `respawnAll()` relocates everyone anyway.
+`g_spawnBlocked` decides what happens then, see "SPAWN POINTS THAT ARE TAKEN" in
+`g_client.c`. The default, 1, is QL's queue, read from retail `qagamex86.dll`:
 
-Waiting on whether it actually shows up in play.
+- 0x10039080: a spawn point is free if nobody alive is within `g_spawnMinDistance`.
+- 0x1003bc30: if none is, the player becomes a `PM_SPECTATOR` and `ClientSpawn` runs
+  again 600 ms later (0x10034d7f, in `ClientThink_real`).
+- 0x1003994f: after `g_maxDeferredSpawns` tries of their own they spawn regardless, in
+  flag games too on an `info_player_deathmatch`. QL-SRP has this cvar as a limit on how
+  many can wait at once, and never waits just because every point is taken. Both wrong.
+
+Where we differ: with rounds or freezing nobody is telefragged after waiting, they
+spawn next to the point (mode 2) instead. Nor does anybody wait past the end of a round
+countdown. `respawnAll` takes everybody out of the world first, or players it hasn't got
+to yet block the points they still stand on.
+
+Joining a live round also telefragged: `ClientSpawn` put the player in the world before
+making them sit it out. `sitsOut` only skips that part.
+
+6 against 6 on q3tourney2, seven gametypes: mode 0 had 125 telefrags, modes 1 and 2 none.
+Nobody had to try more than twice in mode 1.
 
 ## 4. Weapon freeze persists into intermission
 
