@@ -34,11 +34,6 @@ void 		Arena_ResetMatchScores(void);
 qboolean	Arena_MatchDecided(void);
 
 
-// SPAWNING
-
-void		G_FindSpawnRoom( gentity_t *ent, vec3_t origin );
-
-
 // FREEZE TAG
 
 // The single gate for the freeze/thaw mechanic. Everything - server and client

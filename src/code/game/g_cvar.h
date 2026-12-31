@@ -326,6 +326,9 @@ G_CVAR( g_proxMineTimeout, "g_proxMineTimeout", "20000", 0, 0, qtrue, qfalse )
 
 // Respawn
 G_CVAR( g_1FRespawn, "g_1FRespawn", "0", 0, 0, qtrue, qfalse)
+G_CVAR( g_spawnBlocked, "g_spawnBlocked", "1", 0, 0, qtrue, qfalse )				// no free spawn point: 0 telefrag, 1 wait for one as in QL, 2 spawn next to one
+G_CVAR( g_spawnMinDistance, "g_spawnMinDistance", "64", 0, 0, qtrue, qfalse )		// QL - somebody this close takes up a spawn point; not used by g_spawnBlocked 0
+G_CVAR( g_maxDeferredSpawns, "g_maxDeferredSpawns", "4", 0, 0, qtrue, qfalse )		// QL - tries, 600 ms apart, before spawning anyway
 
 // Powerup settings
 G_CVAR( g_quadDamageFactor, "g_quadDamageFactor", "3", 0, 0, qtrue, qfalse )

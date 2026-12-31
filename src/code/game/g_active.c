@@ -890,6 +890,8 @@ void ClientThink_real( gentity_t *ent ) {
 		return;
 	}
 
+	if ( G_SpawnPending( ent, ucmd ) ) return; // ~Dimmskii
+
 	// spectators don't do much
 	if ( client->sess.sessionTeam == TEAM_SPECTATOR ) {
 		if ( client->sess.spectatorState == SPECTATOR_SCOREBOARD ) {
