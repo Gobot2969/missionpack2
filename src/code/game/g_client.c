@@ -1378,7 +1378,8 @@ void ClientSpawn(gentity_t *ent) {
 // ~DIMMSKII
 	if ( GT_IsArenaGame(g_gametype.integer) ) {
 		classname = "bodyque";
-		isSpectator = client->sess.sessionTeam == TEAM_SPECTATOR && !G_InWarmup();
+//		isSpectator = client->sess.sessionTeam == TEAM_SPECTATOR && !G_InWarmup();
+		isSpectator = client->sess.sessionTeam == TEAM_SPECTATOR; // ~Dimmskii - no exceptions, they took up spawn points
 	} else {
 		classname = "player";
 		isSpectator = client->sess.sessionTeam == TEAM_SPECTATOR;
