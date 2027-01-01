@@ -1,0 +1,190 @@
+# Quake III Ultimate Arena HUD and Menus
+
+HUDs and menus are both made of `.menu` files. The format is the one from Team Arena
+(and *missionpackplus*), with the parts Quake Live added to it, and a few additions of
+[our own](#5-what-ultimate-arena-adds).
+
+Those additions are backwards compatible: files made for Team Arena, missionpackplus or
+Quake Live work the same as before, without changes.
+
+This guide is about HUDs, but `menuDef`, `itemDef` and everything from
+[section 3](#3-positions-and-widescreen) on work the same in menus.
+
+## 1. Loading a HUD
+
+A HUD is a small text file that lists `.menu` files. The `cg_hudFiles` cvar says which
+list to load, and `loadhud` applies it without reloading the map:
+
+```
+cg_hudFiles "ui/hud_mpp.txt"
+loadhud
+```
+
+With `cg_hudFiles ""` you get the vanilla Quake III HUD, which doesn't use these files.
+You also get it if the list can't be found.
+
+## 2. A small example
+
+Put both files in `missionpack2/ui/`. `ui/myhud.cfg` lists the HUD and the two scoreboards:
+
+```
+{
+	loadMenu { "ui/myhud.menu" }
+	loadMenu { "ui/score_mpp.menu" }
+	loadMenu { "ui/teamscore_mpp.menu" }
+}
+```
+
+`ui/myhud.menu` shows health and armor in the bottom left corner:
+
+```
+#include "ui/menudef.h"
+
+assetGlobalDef {
+	font "fonts/impact.ttf" 16
+	smallFont "fonts/impact.ttf" 12
+	bigFont "fonts/impact.ttf" 20
+	fadeClamp 1.0
+	fadeCycle 1
+	fadeAmount 0.1
+}
+
+menuDef {
+	name "myStatus"
+	fullScreen MENU_FALSE
+	visible MENU_TRUE
+	rect 10 440 160 30
+	widescreen WIDESCREEN_LEFT
+
+	itemDef {
+		name "background"
+		style WINDOW_STYLE_FILLED
+		rect 0 0 160 30
+		backcolor 0 0 0 .5
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name "health"
+		ownerdraw CG_PLAYER_HEALTH
+		rect 10 0 60 30
+		textalign ITEM_ALIGN_LEFT
+		textaligny 24
+		textscale .5
+		forecolor 1 1 1 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name "armor"
+		ownerdraw CG_PLAYER_ARMOR_VALUE
+		rect 90 0 60 30
+		textalign ITEM_ALIGN_LEFT
+		textaligny 24
+		textscale .5
+		forecolor 1 1 0 1
+		visible 1
+		decoration
+	}
+}
+```
+
+Load it with `cg_hudFiles "ui/myhud.cfg"` and `loadhud`. Run `loadhud` again after
+each change to see it.
+
+Name the list `.cfg`, not `.txt`. Servers with `sv_pure 1`, the default, only let clients
+use loose files ending in `.cfg` or `.menu`. Anything else, such as your own images, has
+to be in a `.pk3` that the server has too.
+
+## 3. Positions and widescreen
+
+The screen is always 640 by 480 units. A `menuDef`'s `rect` is its place on the screen,
+and each `itemDef`'s `rect` is relative to its `menuDef`.
+
+On a wider screen, `widescreen` says where a `menuDef` goes:
+
+| Value | Where |
+| --- | --- |
+| `WIDESCREEN_LEFT` | Left edge of the screen. |
+| `WIDESCREEN_CENTER` | Middle. Also what you get without `widescreen`. |
+| `WIDESCREEN_RIGHT` | Right edge of the screen. |
+
+## 4. Showing things only sometimes
+
+### By cvar
+
+`cvarTest` names a cvar, and the line after it says what to do for which values:
+
+| Keyword | What it does |
+| --- | --- |
+| `showCvar` | Shows the item only for these values. |
+| `hideCvar` | Hides it for these values. |
+| `enableCvar` | Grays the item out, except for these values. |
+| `disableCvar` | Grays it out for these values. |
+
+`cg_gametype` is the current gametype's number, as in the
+[gametype list](SERVER.md#2-gametype-definitions). This shows an item only in Capture
+the Flag and One Flag CTF:
+
+```
+cvarTest "cg_gametype"
+showCvar { "5" ; "6" }
+```
+
+Ultimate Arena can also check [several cvars](#several-cvar-tests-in-one-item) at once.
+
+### By game state
+
+`ownerdrawflag` covers what a cvar can't, such as `CG_SHOW_HEALTHCRITICAL` or
+`CG_SHOW_IF_PLAYER_HAS_FLAG`. If an item has several, one that fits is enough. An item can
+have both flags and a cvar test. The full list is in [`menudef.h`](../src/ui/menudef.h),
+next to the `ownerdraw` names. The ones marked `TODO` there don't work yet.
+
+## 5. What Ultimate Arena adds
+
+### Several cvar tests in one item
+
+Team Arena and Quake Live only allow one `cvarTest` per item. Here an item can have up to
+three, and all of them have to pass. They are matched up in order: the first `cvarTest`
+goes with the first `showCvar`, `hideCvar`, `enableCvar` or `disableCvar`, the second with
+the second, and so on.
+
+This shows an item only in Capture the Flag and One Flag CTF, and only after
+`set my_flagInfo 1`:
+
+```
+cvarTest "cg_gametype"
+showCvar { "5" ; "6" }
+cvarTest "my_flagInfo"
+showCvar { "1" }
+```
+
+The keywords can be mixed. In Create Server, each team bot slot is hidden in gametypes
+without teams, and grayed out unless Fill Mode is List:
+
+```
+cvarTest "ui_gametype"
+hideCvar { "0" ; "1" ; "2" ; "14" }
+cvarTest "bot_minplayers_enforce"
+disableCvar { "1" ; "2" }
+```
+
+Items with one test work as they always have. In Team Arena, an item with several only
+uses the last one, so keep that in mind if your files should work there too.
+
+## 6. Limits
+
+| What | Limit |
+| --- | --- |
+| Size of the list | 4095 characters |
+| `menuDef`s, scoreboards included | 64 |
+| `itemDef`s in a `menuDef` | 192 (96 in Team Arena) |
+| Cvar tests in an `itemDef` | 3 |
+
+Mistakes in a `.menu` file are printed to the console with the file and line.
+
+## 7. Quake Live HUDs
+
+Quake Live's HUD files load without errors, but not everything in them shows up yet.

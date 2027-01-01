@@ -328,3 +328,7 @@ give up with the `forfeit` command.
 Players who ask to join a full duel wait in line and get their turn by how long
 they have waited. The scoreboard shows each player's place. Choosing to spectate
 leaves the line.
+
+---
+
+See also [HUD and Menus](HUD.md) for making custom HUDs.
