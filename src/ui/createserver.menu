@@ -97,7 +97,19 @@ itemDef {
 
 itemDef {
 	name window
-      	rect 433 50 200 183	
+      	rect 433 50 200 73	
+	style WINDOW_STYLE_FILLED
+	border 1
+	bordercolor 1 1 1 .25
+	forecolor 1 1 1 1
+	backcolor 0 0 0 .25
+	visible 1
+	decoration
+}
+
+itemDef {
+	name window
+      	rect 433 125 200 146	
 	style WINDOW_STYLE_FILLED
 	border 1
 	bordercolor 1 1 1 .25
@@ -111,7 +123,7 @@ itemDef {
 
 itemDef {
 	name window
-      	rect 433 235 200 185	
+      	rect 433 273 200 147	
 	style WINDOW_STYLE_FILLED
 	border 1
 	bordercolor 1 1 1 .25
@@ -124,7 +136,7 @@ itemDef {
 }
 itemDef {
 	name window
-      	rect 433 50 200 370	
+      	rect 433 125 200 295	
 	style WINDOW_STYLE_FILLED
 	border 1
 	bordercolor 1 1 1 .25
@@ -773,6 +785,66 @@ itemDef {
 
 
 
+// BOT SETTINGS ABOVE THE LIST
+
+    itemDef {
+      	name advhost
+	group grpsettings
+      	type ITEM_TYPE_SLIDER
+	text "Bot Strength:"
+	cvarfloat "bot_comp_strength" 50 0 100
+      	rect 455 60 172 12 
+      	textalign ITEM_ALIGN_RIGHT
+      	textalignx 65
+      	textaligny 12
+	textscale .25        
+      	forecolor 1 1 1 1
+      	visible 1  
+	cvarTest "g_spSkill"
+	enableCvar { "6" }
+	mouseEnter { fadein message_advhost } 
+	mouseExit { fadeout message_advhost } 
+    	}
+
+    itemDef {
+      	name advhost
+	group grpsettings
+      	type ITEM_TYPE_NUMERICFIELD
+	text "Min. Players:"
+	cvar "bot_minplayers"
+	maxChars 2
+      	rect 455 90 128 12 
+      	textalign ITEM_ALIGN_RIGHT
+      	textalignx 65
+      	textaligny 12
+	textscale .25        
+      	forecolor 1 1 1 1
+      	visible 1  
+	cvarTest "bot_minplayers_enforce"
+	enableCvar { "1" ; "2" }
+	mouseEnter { fadein message_advhost } 
+	mouseExit { fadeout message_advhost } 
+    	}
+
+    itemDef {
+      	name advhost
+	group grpsettings
+      	type ITEM_TYPE_MULTI
+	text "Fill Mode:"
+	cvar "bot_minplayers_enforce"
+	cvarFloatList { "List" 0 "Match" 1 "Fill" 2 }
+      	rect 455 105 128 12 
+      	textalign ITEM_ALIGN_RIGHT
+      	textalignx 65
+      	textaligny 12
+	textscale .25        
+      	forecolor 1 1 1 1
+      	visible 1  
+	mouseEnter { fadein message_advhost } 
+	mouseExit { fadeout message_advhost } 
+    	}
+
+
 // BOT LIST FOR TEAM GAMES
 /*
 itemDef {
@@ -800,11 +872,11 @@ itemDef {
 	cvar "ui_blueTeam"
 	maxChars 32
 	maxPaintChars 10
-	rect 450 46 128 28 
+	rect 450 121 128 22 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 26    
-	 textscale .333     
+      textaligny 22    
+	 textscale .3     
       forecolor 0 0 1 1
       border 0
       bordercolor 0 0 0 0
@@ -819,12 +891,12 @@ itemDef {
       name gametypefield
       style 0	
  	  ownerdraw UI_BLUETEAM1
-      rect 450 76 128 20 
+      rect 450 149 128 16 
 	text "1."
      textalign ITEM_ALIGN_LEFT	
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -840,12 +912,12 @@ itemDef {
       name gametypefield
       style 0	
  	  ownerdraw UI_BLUETEAM2
-      rect 450 98 128 20 
+      rect 450 166 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18 
+      textaligny 14 
 	text "2."   
-	  textscale .333
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -862,11 +934,11 @@ itemDef {
       style 0	
 	text "3."
  	  ownerdraw UI_BLUETEAM3
-      rect 450 120 128 20 
+      rect 450 183 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -883,11 +955,11 @@ itemDef {
       style 0	
 	text "4."
  	  ownerdraw UI_BLUETEAM4
-      rect 450 142 128 20 
+      rect 450 200 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -904,11 +976,11 @@ itemDef {
       style 0	
 	text "5."
  	  ownerdraw UI_BLUETEAM5
-      rect 450 164 128 20 
+      rect 450 217 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -925,11 +997,11 @@ itemDef {
       style 0	
 	text "6."
  	  ownerdraw UI_BLUETEAM6
-      rect 450 186 128 20 
+      rect 450 234 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -946,11 +1018,11 @@ itemDef {
       style 0	
 	text "7."
  	  ownerdraw UI_BLUETEAM7
-      rect 450 208 128 20 
+      rect 450 251 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -990,11 +1062,11 @@ itemDef {
 	cvar "ui_redTeam"
 	maxChars 32
 	maxPaintChars 10
-	      rect 450 230 128 28 
+	      rect 450 269 128 22 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 26    
-	  textscale .333
+      textaligny 22    
+	  textscale .3
       forecolor 1 0 0 1
       border 0
       bordercolor 0 0 0 0
@@ -1009,11 +1081,11 @@ itemDef {
       style 0	
  	  ownerdraw UI_REDTEAM1
 	text "1."
-      rect 450 260 128 20 
+      rect 450 298 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -1030,11 +1102,11 @@ itemDef {
       style 0	
 	text "2."
  	  ownerdraw UI_REDTEAM2
-      rect 450 282 128 20 
+      rect 450 315 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -1051,11 +1123,11 @@ itemDef {
       style 0	
 	text "3."
  	  ownerdraw UI_REDTEAM3
-      rect 450 304 128 20 
+      rect 450 332 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -1072,11 +1144,11 @@ itemDef {
       style 0	
 	text "4."
  	  ownerdraw UI_REDTEAM4
-      rect 450 326 128 20 
+      rect 450 349 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -1093,11 +1165,11 @@ itemDef {
       	style 0	
 	text "5."
 	ownerdraw UI_REDTEAM5
-      	rect 450 348 128 20 
+      	rect 450 366 128 16 
      	textalign ITEM_ALIGN_LEFT		
       	textalignx 0     
-      	textaligny 18    
-	textscale .333
+      	textaligny 14    
+	textscale .3
       	forecolor 1 1 1 1
       	border 0
       	bordercolor 0 0 0 0
@@ -1114,11 +1186,11 @@ itemDef {
       	style 0	
 	text "6."
 	ownerdraw UI_REDTEAM6
-      	rect 450 370 128 20 
+      	rect 450 383 128 16 
      	textalign ITEM_ALIGN_LEFT		
       	textalignx 0     
-      	textaligny 18    
-	textscale .333
+      	textaligny 14    
+	textscale .3
       	forecolor 1 1 1 1
       	border 0
       	bordercolor 0 0 0 0
@@ -1135,11 +1207,11 @@ itemDef {
       	style 0	
 	text "7."
 	ownerdraw UI_REDTEAM7
-      	rect 450 392 128 20 
+      	rect 450 400 128 16 
      	textalign ITEM_ALIGN_LEFT		
       	textalignx 0     
-      	textaligny 18    
-	textscale .333
+      	textaligny 14    
+	textscale .3
       	forecolor 1 1 1 1
       	border 0
       	bordercolor 0 0 0 0
@@ -1159,11 +1231,11 @@ itemDef {
       style 0	
 	text "1."
  	  ownerdraw UI_BLUETEAM1
-      rect 450 65 128 20 
+      rect 450 136 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -1180,11 +1252,11 @@ itemDef {
       style 0	
 	text "2."
  	  ownerdraw UI_REDTEAM1
-      rect 450 90 128 20 
+      rect 450 156 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -1201,11 +1273,11 @@ itemDef {
       style 0
 	text "3."	
  	  ownerdraw UI_BLUETEAM2
-      rect 450 115 128 20 
+      rect 450 176 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -1222,11 +1294,11 @@ itemDef {
       style 0
 	text "4."	
  	  ownerdraw UI_REDTEAM2
-      rect 450 140 128 20 
+      rect 450 196 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -1243,11 +1315,11 @@ itemDef {
       style 0	
 	text "5."
  	  ownerdraw UI_BLUETEAM3
-      rect 450 165 128 20 
+      rect 450 216 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -1270,11 +1342,11 @@ itemDef {
       	style 0	
 	text "6."
 	ownerdraw UI_REDTEAM3
-      	rect 450 190 128 20 
+      	rect 450 236 128 16 
       	textalign ITEM_ALIGN_LEFT		
       	textalignx 0     
-      	textaligny 18    
-	textscale .333
+      	textaligny 14    
+	textscale .3
       	forecolor 1 1 1 1
       	border 0
       	bordercolor 0 0 0 0
@@ -1291,11 +1363,11 @@ itemDef {
       	style 0	
 	text "7."
  	ownerdraw UI_BLUETEAM4
-      	rect 453 215 128 20 
+      	rect 450 256 128 16 
       	textalign ITEM_ALIGN_LEFT		
       	textalignx 0     
-      	textaligny 18    
-	textscale .333
+      	textaligny 14    
+	textscale .3
       	forecolor 1 1 1 1
       	border 0
       	bordercolor 0 0 0 0
@@ -1312,11 +1384,11 @@ itemDef {
       	style 0	
 	text "8."
  	ownerdraw UI_REDTEAM4
-      	rect 450 240 128 20 
+      	rect 450 276 128 16 
       	textalign ITEM_ALIGN_LEFT		
       	textalignx 0     
-      	textaligny 18    
-	textscale .333
+      	textaligny 14    
+	textscale .3
       	forecolor 1 1 1 1
  	border 0
       	bordercolor 0 0 0 0
@@ -1333,11 +1405,11 @@ itemDef {
       style 0
 	text "9."	
  	  ownerdraw UI_BLUETEAM5
-      rect 450 265 128 20 
+      rect 450 296 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -1354,11 +1426,11 @@ itemDef {
       	style 0	
 	text "10."
 	ownerdraw UI_REDTEAM5
-      	rect 443 290 128 20 
+      	rect 444 316 128 16 
      	textalign ITEM_ALIGN_LEFT		
       	textalignx 0     
-      	textaligny 18    
-	textscale .333
+      	textaligny 14    
+	textscale .3
       	forecolor 1 1 1 1
       	border 0
       	bordercolor 0 0 0 0
@@ -1375,11 +1447,11 @@ itemDef {
       style 0
 	text "11."	
  	  ownerdraw UI_BLUETEAM6
-      rect 446 315 128 20 
+      rect 444 336 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -1396,11 +1468,11 @@ itemDef {
       	style 0	
 	text "12."
 	ownerdraw UI_REDTEAM6
-      	rect 443 340 128 20 
+      	rect 444 356 128 16 
      	textalign ITEM_ALIGN_LEFT		
       	textalignx 0     
-      	textaligny 18    
-	textscale .333
+      	textaligny 14    
+	textscale .3
       	forecolor 1 1 1 1
       	border 0
       	bordercolor 0 0 0 0
@@ -1417,11 +1489,11 @@ itemDef {
       style 0
 	text "13."	
  	  ownerdraw UI_BLUETEAM7
-      rect 443 365 128 20 
+      rect 444 376 128 16 
       textalign ITEM_ALIGN_LEFT		
       textalignx 0     
-      textaligny 18    
-	  textscale .333
+      textaligny 14    
+	  textscale .3
       forecolor 1 1 1 1
       border 0
       bordercolor 0 0 0 0
@@ -1438,11 +1510,11 @@ itemDef {
       	style 0	
 	text "14."
 	ownerdraw UI_REDTEAM7
-      	rect 443 390 128 20 
+      	rect 444 396 128 16 
      	textalign ITEM_ALIGN_LEFT		
       	textalignx 0     
-      	textaligny 18    
-	textscale .333
+      	textaligny 14    
+	textscale .3
       	forecolor 1 1 1 1
       	border 0
       	bordercolor 0 0 0 0
