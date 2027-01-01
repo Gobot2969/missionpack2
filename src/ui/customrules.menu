@@ -1016,7 +1016,7 @@
 		type ITEM_TYPE_MULTI
 		text "Blocked Spawns:"
 		cvar "ui_spawnBlocked"
-		cvarFloatList { "Telefrag" 0 "Wait" 1 "Move" 2 }
+		cvarFloatList { "Q3" 0 "Wait" 1 "Move" 2 }
 		rect 526 177 100 10
 		textalign ITEM_ALIGN_RIGHT
 		textalignx 65
