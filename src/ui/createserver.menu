@@ -681,7 +681,7 @@ itemDef {
 	mouseExit { fadeout message_advhost } 
     	}
 
-	itemDef {
+	/*itemDef {
       	name advhost
 	group grpsettings
       	type ITEM_TYPE_YESNO
@@ -698,7 +698,7 @@ itemDef {
 	mouseExit { fadeout message_advhost } 
 		cvarTest "ui_gametype"
 		disableCvar { "0" ; "1" ; "2" ; "14" }
-    	}
+    	}*/
 
     itemDef {
       	name advhost

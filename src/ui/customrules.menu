@@ -1108,6 +1108,8 @@
 		maxchars 6
 		forecolor 1 1 1 1
 		visible 1
+		cvarTest "ui_gametype"
+		enableCvar { "7" }
 		mouseEnter { fadein message_rule }
 		mouseExit { fadeout message_rule }
 	}
@@ -1126,6 +1128,8 @@
 		maxchars 6
 		forecolor 1 1 1 1
 		visible 1
+		cvarTest "ui_gametype"
+		enableCvar { "7" }
 		mouseEnter { fadein message_rule }
 		mouseExit { fadeout message_rule }
 	}
@@ -1144,6 +1148,8 @@
 		maxchars 6
 		forecolor 1 1 1 1
 		visible 1
+		cvarTest "ui_gametype"
+		enableCvar { "7" }
 		mouseEnter { fadein message_rule }
 		mouseExit { fadeout message_rule }
 	}
@@ -1162,6 +1168,8 @@
 		maxchars 6
 		forecolor 1 1 1 1
 		visible 1
+		cvarTest "ui_gametype"
+		enableCvar { "7" }
 		mouseEnter { fadein message_rule }
 		mouseExit { fadeout message_rule }
 	}
