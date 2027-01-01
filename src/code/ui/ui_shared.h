@@ -198,6 +198,18 @@ typedef struct modelDef_s {
 #define CVAR_SHOW			0x00000004
 #define CVAR_HIDE			0x00000008
 
+// ~Dimmskii
+// An item can have several of these. The first cvarTest goes with the first
+// enable/disable/show/hideCvar, the second with the second, and so on.
+#define MAX_CVAR_TESTS 3
+
+typedef struct {
+	const char *cvar;
+	const char *values;		// can contain a list
+	int flags;				// CVAR_ENABLE, CVAR_DISABLE, CVAR_SHOW or CVAR_HIDE
+} cvarTest_t;
+// END Dimmskii
+
 typedef struct itemDef_s {
   Window window;                 // common positional, border, style, layout info
   Rectangle textRect;            // rectangle the text ( if any ) consumes     
@@ -219,8 +231,11 @@ typedef struct itemDef_s {
   const char *onFocus;           // select script
   const char *leaveFocus;        // select script
   const char *cvar;              // associated cvar 
-  const char *cvarTest;          // associated cvar for enable actions
-	const char *enableCvar;			   // enable, disable, show, or hide based on value, this can contain a list
+//  const char *cvarTest;          // associated cvar for enable actions
+//	const char *enableCvar;			   // enable, disable, show, or hide based on value, this can contain a list
+	cvarTest_t cvarTests[MAX_CVAR_TESTS];	 // ~Dimmskii - all of them have to pass
+	int numCvarTests;							 // ~Dimmskii - cvarTest lines parsed
+	int numCvarValues;							 // ~Dimmskii - enable, disable, show and hide lines parsed
 	int cvarFlags;								 //	what type of action to take on cvarenables
   sfxHandle_t focusSound;
 	int numColors;								 // number of color ranges

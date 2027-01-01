@@ -903,6 +903,8 @@ itemDef {
        visible 1 
 	  cvarTest "ui_gametype"
 	  hideCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -924,6 +926,8 @@ itemDef {
        visible 1 
 	  cvarTest "ui_gametype"
 	  hideCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -945,6 +949,8 @@ itemDef {
        visible 1 
 	  cvarTest "ui_gametype"
 	  hideCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -966,6 +972,8 @@ itemDef {
        visible 1 
 	  cvarTest "ui_gametype"
 	  hideCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -987,6 +995,8 @@ itemDef {
       visible 1 
 	  cvarTest "ui_gametype"
 	  hideCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1008,6 +1018,8 @@ itemDef {
       visible 1 
 	  cvarTest "ui_gametype"
 	  hideCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1029,6 +1041,8 @@ itemDef {
       visible 1 
 	  cvarTest "ui_gametype"
 	  hideCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1092,6 +1106,8 @@ itemDef {
       visible 1 
 	  cvarTest "ui_gametype"
 	  hideCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1113,6 +1129,8 @@ itemDef {
        visible 1 
 	  cvarTest "ui_gametype"
 	  hideCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1134,6 +1152,8 @@ itemDef {
        visible 1 
 	  cvarTest "ui_gametype"
 	  hideCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1155,6 +1175,8 @@ itemDef {
       visible 1 
 	  cvarTest "ui_gametype"
 	  hideCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1176,6 +1198,8 @@ itemDef {
       	 visible 1 
 	  cvarTest "ui_gametype"
 	  hideCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" } 
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1197,6 +1221,8 @@ itemDef {
       	 visible 1 
 	  cvarTest "ui_gametype"
 	  hideCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" } 
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1218,6 +1244,8 @@ itemDef {
       	 visible 1 
 	  cvarTest "ui_gametype"
 	  hideCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" } 
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1242,6 +1270,8 @@ itemDef {
         visible 1 
 	  cvarTest "ui_gametype"
 	  showCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1263,6 +1293,8 @@ itemDef {
         visible 1 
 	  cvarTest "ui_gametype"
 	  showCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1284,6 +1316,8 @@ itemDef {
         visible 1 
 	  cvarTest "ui_gametype"
 	  showCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1305,6 +1339,8 @@ itemDef {
        visible 1 
 	  cvarTest "ui_gametype"
 	  showCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1326,6 +1362,8 @@ itemDef {
        visible 1 
 	  cvarTest "ui_gametype"
 	  showCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1353,6 +1391,8 @@ itemDef {
       	 visible 1 
 	  cvarTest "ui_gametype"
 	  showCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1374,6 +1414,8 @@ itemDef {
        	 visible 1 
 	  cvarTest "ui_gametype"
 	 showCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1395,6 +1437,8 @@ itemDef {
        	 visible 1 
 	  cvarTest "ui_gametype"
 	  showCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1416,6 +1460,8 @@ itemDef {
       visible 1 
 	  cvarTest "ui_gametype"
 	showCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1437,6 +1483,8 @@ itemDef {
        visible 1 
 	  cvarTest "ui_gametype"
 	  showCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" } 
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1458,6 +1506,8 @@ itemDef {
       visible 1 
 	  cvarTest "ui_gametype"
 	showCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1479,6 +1529,8 @@ itemDef {
        visible 1 
 	  cvarTest "ui_gametype"
 	  showCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" } 
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1500,6 +1552,8 @@ itemDef {
       visible 1 
 	  cvarTest "ui_gametype"
 	showCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" }
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 
@@ -1521,6 +1575,8 @@ itemDef {
        visible 1 
 	  cvarTest "ui_gametype"
 	  showCvar { "0" ; "1" ; "2" ; "14" }
+	  cvarTest "bot_minplayers_enforce"
+	  disableCvar { "1" ; "2" }
 	action { play "sound/misc/menu1.wav" } 
 	mouseEnter { fadein message_slot } 
 	mouseExit { fadeout message_slot } 

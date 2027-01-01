@@ -1380,10 +1380,12 @@ void Item_RunScript(itemDef_t *item, const char *s) {
 }
 
 
-qboolean Item_EnableShowViaCvar(itemDef_t *item, int flag) {
+//qboolean Item_EnableShowViaCvar(itemDef_t *item, int flag) {
+static qboolean Item_CvarTestPasses(const cvarTest_t *test, int flag) { // ~Dimmskii
   char script[1024], *p;
   memset(script, 0, sizeof(script));
-  if (item && item->enableCvar && *item->enableCvar && item->cvarTest && *item->cvarTest) {
+//  if (item && item->enableCvar && *item->enableCvar && item->cvarTest && *item->cvarTest) {
+  if (test->values && *test->values && test->cvar && *test->cvar) { // ~Dimmskii
 		char buff[1024];
 
 		// ~Dimmskii - no QL gametype remap needed here: cg_gametype (see
@@ -1397,15 +1399,18 @@ qboolean Item_EnableShowViaCvar(itemDef_t *item, int flag) {
 		// only reintroduce a second numbering that needs to be kept in sync
 		// by hand.
 
-	  DC->getCVarString(item->cvarTest, buff, sizeof(buff));
+//	  DC->getCVarString(item->cvarTest, buff, sizeof(buff));
+	  DC->getCVarString(test->cvar, buff, sizeof(buff)); // ~Dimmskii
 
-    Q_strcat(script, 1024, item->enableCvar);
+//    Q_strcat(script, 1024, item->enableCvar);
+    Q_strcat(script, 1024, test->values); // ~Dimmskii
     p = script;
     while (1) {
       const char *val;
       // expect value then ; or NULL, NULL ends list
       if (!String_Parse(&p, &val)) {
-				return (item->cvarFlags & flag) ? qfalse : qtrue;
+//				return (item->cvarFlags & flag) ? qfalse : qtrue;
+				return (test->flags & flag) ? qfalse : qtrue; // ~Dimmskii
       }
 
       if (val[0] == ';' && val[1] == '\0') {
@@ -1413,7 +1418,8 @@ qboolean Item_EnableShowViaCvar(itemDef_t *item, int flag) {
       }
 
 			// enable it if any of the values are true
-			if (item->cvarFlags & flag) {
+//			if (item->cvarFlags & flag) {
+			if (test->flags & flag) { // ~Dimmskii
         if (Q_stricmp(buff, val) == 0) {
 					return qtrue;
 				}
@@ -1425,10 +1431,33 @@ qboolean Item_EnableShowViaCvar(itemDef_t *item, int flag) {
 			}
 
     }
-		return (item->cvarFlags & flag) ? qfalse : qtrue;
+//		return (item->cvarFlags & flag) ? qfalse : qtrue;
+		return (test->flags & flag) ? qfalse : qtrue; // ~Dimmskii
   }
 	return qtrue;
 }
+
+// ~Dimmskii
+/*
+=================
+Item_EnableShowViaCvar
+
+Whether all of an item's tests pass. CVAR_ENABLE looks at the enable and disable
+ones, CVAR_SHOW at the show and hide ones.
+=================
+*/
+qboolean Item_EnableShowViaCvar(itemDef_t *item, int flag) {
+	int i;
+
+	for ( i = 0; i < item->numCvarValues; i++ ) {
+		// the opposite of a flag is the next bit
+		if ( ( item->cvarTests[i].flags & ( flag | ( flag << 1 ) ) ) && !Item_CvarTestPasses( &item->cvarTests[i], flag ) ) {
+			return qfalse;
+		}
+	}
+	return qtrue;
+}
+// END Dimmskii
 
 
 // will optionaly set focus to this item 
@@ -2922,11 +2951,11 @@ void Item_TextColor(itemDef_t *item, vec4_t *newColor) {
 		// items can be enabled and disabled based on cvars
 	}
 
-	if (item->enableCvar && *item->enableCvar && item->cvarTest && *item->cvarTest) {
+//	if (item->enableCvar && *item->enableCvar && item->cvarTest && *item->cvarTest) { // ~Dimmskii - cvarFlags is enough
 		if (item->cvarFlags & (CVAR_ENABLE | CVAR_DISABLE) && !Item_EnableShowViaCvar(item, CVAR_ENABLE)) {
 			memcpy(newColor, &parent->disableColor, sizeof(vec4_t));
 		}
-	}
+//	}
 }
 
 void Item_Text_AutoWrapped_Paint(itemDef_t *item) {
@@ -5184,9 +5213,32 @@ qboolean ItemParse_special( itemDef_t *item, int handle ) {
 }
 
 qboolean ItemParse_cvarTest( itemDef_t *item, int handle ) {
-	if (!PC_String_Parse(handle, &item->cvarTest)) {
+// ~Dimmskii
+//	if (!PC_String_Parse(handle, &item->cvarTest)) {
+	if (item->numCvarTests >= MAX_CVAR_TESTS) {
+		PC_SourceError(handle, "more than %d cvarTests in an item", MAX_CVAR_TESTS);
 		return qfalse;
 	}
+	if (!PC_String_Parse(handle, &item->cvarTests[item->numCvarTests].cvar)) {
+		return qfalse;
+	}
+	item->numCvarTests++;
+// END Dimmskii
+	return qtrue;
+}
+
+// ~Dimmskii - the values of an enable, disable, show or hideCvar
+static qboolean Item_ParseCvarValues( itemDef_t *item, int handle, int flag ) {
+	if (item->numCvarValues >= MAX_CVAR_TESTS) {
+		PC_SourceError(handle, "more than %d cvar conditions in an item", MAX_CVAR_TESTS);
+		return qfalse;
+	}
+	if (!PC_Script_Parse(handle, &item->cvarTests[item->numCvarValues].values)) {
+		return qfalse;
+	}
+	item->cvarTests[item->numCvarValues].flags = flag;
+	item->numCvarValues++;
+	item->cvarFlags |= flag;
 	return qtrue;
 }
 
@@ -5377,35 +5429,39 @@ qboolean ItemParse_ownerdrawFlag( itemDef_t *item, int handle ) {
 }
 
 qboolean ItemParse_enableCvar( itemDef_t *item, int handle ) {
-	if (PC_Script_Parse(handle, &item->enableCvar)) {
-		item->cvarFlags = CVAR_ENABLE;
-		return qtrue;
-	}
-	return qfalse;
+//	if (PC_Script_Parse(handle, &item->enableCvar)) {
+//		item->cvarFlags = CVAR_ENABLE;
+//		return qtrue;
+//	}
+//	return qfalse;
+	return Item_ParseCvarValues( item, handle, CVAR_ENABLE ); // ~Dimmskii
 }
 
 qboolean ItemParse_disableCvar( itemDef_t *item, int handle ) {
-	if (PC_Script_Parse(handle, &item->enableCvar)) {
-		item->cvarFlags = CVAR_DISABLE;
-		return qtrue;
-	}
-	return qfalse;
+//	if (PC_Script_Parse(handle, &item->enableCvar)) {
+//		item->cvarFlags = CVAR_DISABLE;
+//		return qtrue;
+//	}
+//	return qfalse;
+	return Item_ParseCvarValues( item, handle, CVAR_DISABLE ); // ~Dimmskii
 }
 
 qboolean ItemParse_showCvar( itemDef_t *item, int handle ) {
-	if (PC_Script_Parse(handle, &item->enableCvar)) {
-		item->cvarFlags = CVAR_SHOW;
-		return qtrue;
-	}
-	return qfalse;
+//	if (PC_Script_Parse(handle, &item->enableCvar)) {
+//		item->cvarFlags = CVAR_SHOW;
+//		return qtrue;
+//	}
+//	return qfalse;
+	return Item_ParseCvarValues( item, handle, CVAR_SHOW ); // ~Dimmskii
 }
 
 qboolean ItemParse_hideCvar( itemDef_t *item, int handle ) {
-	if (PC_Script_Parse(handle, &item->enableCvar)) {
-		item->cvarFlags = CVAR_HIDE;
-		return qtrue;
-	}
-	return qfalse;
+//	if (PC_Script_Parse(handle, &item->enableCvar)) {
+//		item->cvarFlags = CVAR_HIDE;
+//		return qtrue;
+//	}
+//	return qfalse;
+	return Item_ParseCvarValues( item, handle, CVAR_HIDE ); // ~Dimmskii
 }
 
 
