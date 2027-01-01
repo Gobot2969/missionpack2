@@ -4238,12 +4238,8 @@ static void UI_RunMenuScript(char **args) {
 			trap_Cvar_Set("g_blueTeam", UI_Cvar_VariableString("ui_blueTeam")); // ~Dimmskii
 
 // ~Dimmskii
-			// Fill Mode: the bot slots only count with List. Set 0 for it even if it reads
-			// as 0 already, the game registers the cvar as 1 if it doesn't exist yet
-			botList = ( trap_Cvar_VariableValue( "bot_minplayers_enforce" ) < 1 );
-			if ( botList ) {
-				trap_Cvar_Set( "bot_minplayers_enforce", "0" );
-			}
+			// Fill Mode: the bot slots only count with List
+			botList = ( bot_minplayers_enforce.integer < 1 );
 // END Dimmskii
 
 			trap_Cmd_ExecuteText( EXEC_APPEND, va( "wait ; wait ; map %s\n", uiInfo.mapList[ui_currentNetMap.integer].mapLoadName ) );

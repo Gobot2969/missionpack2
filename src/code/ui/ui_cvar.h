@@ -109,6 +109,10 @@ UI_CVAR( ui_redteam6, "ui_redteam6", "0", CVAR_ARCHIVE )
 UI_CVAR( ui_redteam7, "ui_redteam7", "0", CVAR_ARCHIVE )
 UI_CVAR( ui_blueteam6, "ui_blueteam6", "0", CVAR_ARCHIVE )
 UI_CVAR( ui_blueteam7, "ui_blueteam7", "0", CVAR_ARCHIVE )
+// Bot settings in Create Server, same defaults as in the game module
+UI_CVAR( bot_comp_strength, "bot_comp_strength", "50", CVAR_ARCHIVE )
+UI_CVAR( bot_minplayers, "bot_minplayers", "0", CVAR_SERVERINFO )
+UI_CVAR( bot_minplayers_enforce, "bot_minplayers_enforce", "1", 0 )
 // END Dimmskii
 UI_CVAR( ui_netSource, "ui_netSource", "0", CVAR_ARCHIVE )
 UI_CVAR( ui_menuFiles, "ui_menuFiles", "ui/menus.txt", CVAR_ARCHIVE )
