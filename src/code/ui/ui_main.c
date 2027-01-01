@@ -4215,6 +4215,7 @@ static void UI_RunMenuScript(char **args) {
 		if (Q_stricmp(name, "StartServer") == 0) {
 			int i, clients, oldclients;
 			float skill;
+			qboolean botList; // ~Dimmskii
 			trap_Cvar_Set("cg_thirdPerson", "0");
 			trap_Cvar_Set("cg_cameraOrbit", "0");
 			trap_Cvar_Set("ui_singlePlayerActive", "0");
@@ -4236,7 +4237,14 @@ static void UI_RunMenuScript(char **args) {
 			trap_Cvar_Set("g_redTeam", UI_Cvar_VariableString("ui_redTeam")); // ~Dimmskii
 			trap_Cvar_Set("g_blueTeam", UI_Cvar_VariableString("ui_blueTeam")); // ~Dimmskii
 
-			trap_Cvar_Set( "bot_minplayers_enforce", "0" ); // ~Dimmskii - the menu's bot slots decide
+// ~Dimmskii
+			// Fill Mode: the bot slots only count with List. Set 0 for it even if it reads
+			// as 0 already, the game registers the cvar as 1 if it doesn't exist yet
+			botList = ( trap_Cvar_VariableValue( "bot_minplayers_enforce" ) < 1 );
+			if ( botList ) {
+				trap_Cvar_Set( "bot_minplayers_enforce", "0" );
+			}
+// END Dimmskii
 
 			trap_Cmd_ExecuteText( EXEC_APPEND, va( "wait ; wait ; map %s\n", uiInfo.mapList[ui_currentNetMap.integer].mapLoadName ) );
 			skill = trap_Cvar_VariableValue( "g_spSkill" );
@@ -4263,8 +4271,12 @@ static void UI_RunMenuScript(char **args) {
 
 			trap_Cvar_Set("sv_maxClients", va("%d",clients));
 // ~DIMMSKII
-			UI_SetTeamSizeMin();
-			for (i = 0; i < PLAYERS_PER_TEAM; i++) {
+			if ( botList ) {
+				UI_SetTeamSizeMin();
+			} else {
+				trap_Cvar_Set( "g_teamSizeMin", "1" );
+			}
+			for (i = 0; botList && i < PLAYERS_PER_TEAM; i++) {
 				int bot = trap_Cvar_VariableValue( va("ui_blueteam%i", i+1));
 				if (bot > 1) {
 					Com_sprintf( buff, sizeof(buff), "addbot %s %f %s\n", UI_GetBotNameByNumber(bot-2), skill, "Blue");
