@@ -3631,6 +3631,13 @@ static void UI_Update(const char *name) {
 }
 
 // ~Dimmskii
+/*
+=================
+UI_SetFactoryCvarsFromCustom
+
+Sets the factory cvars to parsed values of ones from custom host options
+=================
+*/
 static void UI_SetFactoryCvarsFromCustom( void ) {
 	int dmflags, wpflags;
 	
@@ -3884,6 +3891,18 @@ static void UI_SetFactoryCvarsFromCustom( void ) {
 	trap_Cvar_SetValue( "g_freezeTeamWipeScore", ui_freezeTeamWipeScore.integer );
 	trap_Cvar_SetValue( "g_freezeTeamWipeRespawn", ui_freezeTeamWipeRespawn.integer );
 }
+
+/*
+=================
+UI_SetCvarsFromFactory
+
+Loads values back into UI custom host options cvars from factory structure
+=================
+*/
+static void UI_SetCvarsFromFactory(gfactory_t *fact) {
+	//TODO Stub
+}
+
 // END Dimmskii
 
 // ~Dimmskii
