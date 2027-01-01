@@ -1390,7 +1390,7 @@ void G_InitBots( qboolean restart ) {
 	G_LoadArenas();
 
 	trap_Cvar_Register( &bot_minplayers, "bot_minplayers", "0", CVAR_SERVERINFO );
-	trap_Cvar_Register( &bot_minplayers_enforce, "bot_minplayers_enforce", "1", 0 ); // ~Dimmskii
+	trap_Cvar_Register( &bot_minplayers_enforce, "bot_minplayers_enforce", "0", 0 ); // ~Dimmskii
 
 	if( g_gametype.integer == GT_SINGLE_PLAYER ) {
 		arenainfo = G_GetArenaInfoByMap( mapname );

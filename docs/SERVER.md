@@ -266,8 +266,8 @@ to be configured directly (server.cfg, command line, or console):
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `bot_minplayers` | `0` | Fills the server up with bots, one per second, and removes them the same way when lowered. In team gametypes this is the total for both teams, rounded up to an even number. `0` = Off; also clears out the bots a previous value filled in. |
-| `bot_minplayers_enforce` | `1` | How `bot_minplayers` counts. `0` = Ignore it and leave all bots alone; Skirmish and Fill Mode `List` in Create Server use this, so your chosen bots stay put. `1` = Players and bots together, as in Quake Live (`Match` in Create Server). `2` = Bots only, so there are always that many however many players join, not rounded (`Fill`). |
+| `bot_minplayers` | `0` | Needs `bot_minplayers_enforce` set to `1` or `2`. Fills the server up with bots, one per second, and removes them the same way when lowered. In team gametypes this is the total for both teams, rounded up to an even number. `0` = Off; also clears out the bots a previous value filled in. |
+| `bot_minplayers_enforce` | `0` | How `bot_minplayers` counts. `0` = Ignore it and leave all bots alone; Skirmish and Fill Mode `List` in Create Server use this, so your chosen bots stay put. `1` = Players and bots together, as in Quake Live (`Match` in Create Server). `2` = Bots only, so there are always that many however many players join, not rounded (`Fill`). |
 | `g_botSpawnList` | ` ` | Space-separated bot names for `bot_minplayers` to use first, e.g. `"sarge visor"`. Names are taken off the list as they are used. After that it picks the bots the map suggests, then random ones. |
 
 While `bot_minplayers` is active it manages every bot, including ones added with
