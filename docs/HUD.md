@@ -7,8 +7,8 @@ HUDs and menus are both made of `.menu` files. The format is the one from Team A
 Those additions are backwards compatible: files made for Team Arena, missionpackplus or
 Quake Live work the same as before, without changes.
 
-This guide is about HUDs, but `menuDef`, `itemDef` and everything from
-[section 3](#3-positions-and-widescreen) on work the same in menus.
+This guide is about HUDs, but `menuDef`, `itemDef` and the cvar tests work the same in
+menus. Menus use `ui_gametype` instead of `cg_gametype`, and can't use `widescreen`.
 
 ## 1. Loading a HUD
 
