@@ -6201,11 +6201,11 @@ void _UI_Init( qboolean inGameLoad ) {
 	uiInfo.serverStatus.currentServerCinematic = -1;
 	uiInfo.previewMovie = -1;
 
-	if (trap_Cvar_VariableValue("ui_TeamArenaFirstRun") == 0) {
+	/*if (trap_Cvar_VariableValue("ui_TeamArenaFirstRun") == 0) {
 		trap_Cvar_Set("s_volume", "0.8");
 		trap_Cvar_Set("s_musicvolume", "0.5");
 		trap_Cvar_Set("ui_TeamArenaFirstRun", "1");
-	}
+	}*/ // ~DIMMSKII -- Nah.
 
 	trap_Cvar_Register(NULL, "debug_protocol", "", 0 );
 
