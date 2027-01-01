@@ -3894,13 +3894,287 @@ static void UI_SetFactoryCvarsFromCustom( void ) {
 
 /*
 =================
+UI_FactoryCvarString
+
+What the server would use for a factory cvar: the factory's value, or the
+game's registered default if the factory doesn't set it. See G_ApplyFactory.
+=================
+*/
+typedef struct {
+	const char	*cvarName;
+	const char	*defaultString;
+} gameCvarDefault_t;
+
+static const gameCvarDefault_t gameCvarDefaults[] = {
+#define G_CVAR( vmCvar, cvarName, defaultString, cvarFlags, modificationCount, trackChange, teamShader ) { cvarName, defaultString },
+	#include "../game/g_cvar.h"
+#define BG_CVAR( vmCvar, cvarName, defaultString, cvarFlags ) { cvarName, defaultString },
+	#include "../game/bg_cvar.h"
+};
+
+static const char *UI_FactoryCvarString( const gfactory_t *fact, const char *cvarName ) {
+	int i;
+
+	i = BG_FactoryCvarIndex( cvarName );
+	if ( i >= 0 && fact->cvar_values[i] != NULL ) {
+		return fact->cvar_values[i];
+	}
+	for ( i = 0; i < ARRAY_LEN( gameCvarDefaults ); i++ ) {
+		if ( !Q_stricmp( gameCvarDefaults[i].cvarName, cvarName ) ) {
+			return gameCvarDefaults[i].defaultString;
+		}
+	}
+	return "";
+}
+
+static void UI_LoadFactoryCvar( const gfactory_t *fact, const char *uiCvar, const char *cvarName ) {
+	trap_Cvar_Set( uiCvar, UI_FactoryCvarString( fact, cvarName ) );
+}
+
+/*
+=================
 UI_SetCvarsFromFactory
 
 Loads values back into UI custom host options cvars from factory structure
 =================
 */
 static void UI_SetCvarsFromFactory(gfactory_t *fact) {
-	//TODO Stub
+	int flags;
+
+	// Same three as picking a factory in Create Server
+	UI_LoadFactoryCvar( fact, "ui_gametype", "g_gametype" );
+	UI_LoadFactoryCvar( fact, "ui_netGameType", "g_gametype" );
+	UI_LoadFactoryCvar( fact, "ui_actualnetGameType", "g_gametype" );
+
+	UI_LoadFactoryCvar( fact, "ui_fraglimit", "fraglimit" );
+	UI_LoadFactoryCvar( fact, "ui_roundlimit", "roundlimit" );
+	UI_LoadFactoryCvar( fact, "ui_capturelimit", "capturelimit" );
+	UI_LoadFactoryCvar( fact, "ui_timelimit", "timelimit" );
+	UI_LoadFactoryCvar( fact, "ui_roundtimelimit", "roundtimelimit" );
+
+	UI_LoadFactoryCvar( fact, "ui_warmup", "g_warmup" );
+	UI_LoadFactoryCvar( fact, "ui_warmupReadyPercentage", "sv_warmupReadyPercentage" );
+	UI_LoadFactoryCvar( fact, "ui_roundWarmupDelay", "g_roundWarmupDelay" );
+	UI_LoadFactoryCvar( fact, "ui_teamsize", "teamsize" );
+	UI_LoadFactoryCvar( fact, "ui_teamForceBalance", "g_teamForceBalance" );
+
+	UI_LoadFactoryCvar( fact, "ui_instagib", "g_instagib" );
+	UI_LoadFactoryCvar( fact, "ui_fastWeaponSwitch", "g_fastWeaponSwitch" );
+	UI_LoadFactoryCvar( fact, "ui_noSelfDamage", "g_noSelfDamage" );
+	UI_LoadFactoryCvar( fact, "ui_itemTimers", "g_itemTimers" );
+	UI_LoadFactoryCvar( fact, "ui_allowHandicap", "g_allowHandicap" );
+
+	UI_LoadFactoryCvar( fact, "ui_friendlyFire", "g_friendlyFire" );
+	UI_LoadFactoryCvar( fact, "ui_teamVisibility", "g_teamVisibility" );
+	UI_LoadFactoryCvar( fact, "ui_itemVisibility", "g_itemVisibility" );
+	UI_LoadFactoryCvar( fact, "ui_allSpec", "g_allSpec" );
+	UI_LoadFactoryCvar( fact, "ui_1FRespawn", "g_1FRespawn" );
+
+	// Split dmflags into the UI cvars
+	flags = atoi( UI_FactoryCvarString( fact, "dmflags" ) );
+	trap_Cvar_SetValue( "ui_dmflags_noFalling", ( flags & DF_NO_FALLING ) != 0 );
+	trap_Cvar_SetValue( "ui_dmflags_fixedFOV", ( flags & DF_FIXED_FOV ) != 0 );
+	trap_Cvar_SetValue( "ui_dmflags_noFootsteps", ( flags & DF_NO_FOOTSTEPS ) != 0 );
+
+	// Split g_startingWeapons into the UI cvars
+	flags = atoi( UI_FactoryCvarString( fact, "g_startingWeapons" ) );
+	flags <<= 1; // shift it all once because of WP_ enum mismatch
+	trap_Cvar_SetValue( "ui_wpflags_g", ( flags & ( 1 << WP_GAUNTLET ) ) != 0 );
+	trap_Cvar_SetValue( "ui_wpflags_mg", ( flags & ( 1 << WP_MACHINEGUN ) ) != 0 );
+	trap_Cvar_SetValue( "ui_wpflags_sg", ( flags & ( 1 << WP_SHOTGUN ) ) != 0 );
+	trap_Cvar_SetValue( "ui_wpflags_gl", ( flags & ( 1 << WP_GRENADE_LAUNCHER ) ) != 0 );
+	trap_Cvar_SetValue( "ui_wpflags_rl", ( flags & ( 1 << WP_ROCKET_LAUNCHER ) ) != 0 );
+	trap_Cvar_SetValue( "ui_wpflags_lg", ( flags & ( 1 << WP_LIGHTNING ) ) != 0 );
+	trap_Cvar_SetValue( "ui_wpflags_rg", ( flags & ( 1 << WP_RAILGUN ) ) != 0 );
+	trap_Cvar_SetValue( "ui_wpflags_pg", ( flags & ( 1 << WP_PLASMAGUN ) ) != 0 );
+	trap_Cvar_SetValue( "ui_wpflags_bfg", ( flags & ( 1 << WP_BFG ) ) != 0 );
+	trap_Cvar_SetValue( "ui_wpflags_grapple", ( flags & ( 1 << WP_GRAPPLING_HOOK ) ) != 0 );
+	trap_Cvar_SetValue( "ui_wpflags_ng", ( flags & ( 1 << WP_NAILGUN ) ) != 0 );
+	trap_Cvar_SetValue( "ui_wpflags_pl", ( flags & ( 1 << WP_PROX_LAUNCHER ) ) != 0 );
+	trap_Cvar_SetValue( "ui_wpflags_cg", ( flags & ( 1 << WP_CHAINGUN ) ) != 0 );
+	trap_Cvar_SetValue( "ui_wpflags_hmg", ( flags & ( 1 << WP_HMG ) ) != 0 );
+
+	// Starting ammo
+	UI_LoadFactoryCvar( fact, "ui_startingAmmo_mg", "g_startingAmmo_mg" );
+	UI_LoadFactoryCvar( fact, "ui_startingAmmo_sg", "g_startingAmmo_sg" );
+	UI_LoadFactoryCvar( fact, "ui_startingAmmo_gl", "g_startingAmmo_gl" );
+	UI_LoadFactoryCvar( fact, "ui_startingAmmo_rl", "g_startingAmmo_rl" );
+	UI_LoadFactoryCvar( fact, "ui_startingAmmo_lg", "g_startingAmmo_lg" );
+	UI_LoadFactoryCvar( fact, "ui_startingAmmo_rg", "g_startingAmmo_rg" );
+	UI_LoadFactoryCvar( fact, "ui_startingAmmo_pg", "g_startingAmmo_pg" );
+	UI_LoadFactoryCvar( fact, "ui_startingAmmo_bfg", "g_startingAmmo_bfg" );
+	UI_LoadFactoryCvar( fact, "ui_startingAmmo_ng", "g_startingAmmo_ng" );
+	UI_LoadFactoryCvar( fact, "ui_startingAmmo_pl", "g_startingAmmo_pl" );
+	UI_LoadFactoryCvar( fact, "ui_startingAmmo_cg", "g_startingAmmo_cg" );
+	UI_LoadFactoryCvar( fact, "ui_startingAmmo_hmg", "g_startingAmmo_hmg" );
+
+	UI_LoadFactoryCvar( fact, "ui_railJump", "g_railJump" );
+	UI_LoadFactoryCvar( fact, "ui_railJumpDamage", "g_railJumpDamage" );
+	UI_LoadFactoryCvar( fact, "ui_forcerespawn", "g_forcerespawn" );
+	UI_LoadFactoryCvar( fact, "ui_spawnBlocked", "g_spawnBlocked" );
+	UI_LoadFactoryCvar( fact, "ui_spawnMinDistance", "g_spawnMinDistance" );
+	UI_LoadFactoryCvar( fact, "ui_maxDeferredSpawns", "g_maxDeferredSpawns" );
+	UI_LoadFactoryCvar( fact, "ui_allowKill", "g_allowKill" );
+	UI_LoadFactoryCvar( fact, "ui_dropPowerups", "g_dropPowerups" );
+	UI_LoadFactoryCvar( fact, "ui_gravity", "g_gravity" );
+	UI_LoadFactoryCvar( fact, "ui_speed", "g_speed" );
+	UI_LoadFactoryCvar( fact, "ui_knockback", "g_knockback" );
+	UI_LoadFactoryCvar( fact, "ui_quadDamageFactor", "g_quadDamageFactor" );
+
+	UI_LoadFactoryCvar( fact, "ui_startingHealth", "g_startingHealth" );
+	UI_LoadFactoryCvar( fact, "ui_startingHealthBonus", "g_startingHealthBonus" );
+	UI_LoadFactoryCvar( fact, "ui_startingArmor", "g_startingArmor" );
+	UI_LoadFactoryCvar( fact, "ui_startingWeapon", "g_startingWeapon" );
+
+	UI_LoadFactoryCvar( fact, "ui_weaponRespawn", "g_weaponRespawn" );
+	UI_LoadFactoryCvar( fact, "ui_ammoRespawn", "g_ammoRespawn" );
+	UI_LoadFactoryCvar( fact, "ui_armorRespawn", "g_armorRespawn" );
+	UI_LoadFactoryCvar( fact, "ui_healthRespawn", "g_healthRespawn" );
+	UI_LoadFactoryCvar( fact, "ui_megahealthRespawn", "g_megahealthRespawn" );
+	UI_LoadFactoryCvar( fact, "ui_powerupRespawn", "g_powerupRespawn" );
+	UI_LoadFactoryCvar( fact, "ui_holdableRespawn", "g_holdableRespawn" );
+
+	// Split removeweapon into the UI cvars
+	flags = atoi( UI_FactoryCvarString( fact, "removeweapon" ) );
+	trap_Cvar_SetValue( "ui_removeweapon_mg", ( flags & 1 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeweapon_sg", ( flags & 2 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeweapon_gl", ( flags & 4 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeweapon_rl", ( flags & 8 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeweapon_lg", ( flags & 16 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeweapon_rg", ( flags & 32 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeweapon_pg", ( flags & 64 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeweapon_bfg", ( flags & 128 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeweapon_ng", ( flags & 256 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeweapon_pl", ( flags & 512 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeweapon_cg", ( flags & 1024 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeweapon_hmg", ( flags & 2048 ) != 0 );
+
+	// Split removeammo into the UI cvars
+	flags = atoi( UI_FactoryCvarString( fact, "removeammo" ) );
+	trap_Cvar_SetValue( "ui_removeammo_mg", ( flags & 1 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeammo_sg", ( flags & 2 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeammo_gl", ( flags & 4 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeammo_rl", ( flags & 8 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeammo_lg", ( flags & 16 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeammo_rg", ( flags & 32 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeammo_pg", ( flags & 64 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeammo_bfg", ( flags & 128 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeammo_ng", ( flags & 256 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeammo_pl", ( flags & 512 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeammo_cg", ( flags & 1024 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeammo_hmg", ( flags & 2048 ) != 0 );
+
+	// Split removeitem into the UI cvars
+	flags = atoi( UI_FactoryCvarString( fact, "removeitem" ) );
+	trap_Cvar_SetValue( "ui_removeitem_armorShard", ( flags & 1 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeitem_armorCombat", ( flags & 2 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeitem_armorBody", ( flags & 4 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeitem_healthSmall", ( flags & 8 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeitem_health", ( flags & 16 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeitem_healthLarge", ( flags & 32 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeitem_healthMega", ( flags & 64 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeitem_teleporter", ( flags & 128 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeitem_medkit", ( flags & 256 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeitem_kamikaze", ( flags & 512 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeitem_portal", ( flags & 1024 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeitem_invulnerability", ( flags & 2048 ) != 0 );
+	trap_Cvar_SetValue( "ui_removeitem_armorJacket", ( flags & 4096 ) != 0 );
+
+	// Split removepowerup into the UI cvars
+	flags = atoi( UI_FactoryCvarString( fact, "removepowerup" ) );
+	trap_Cvar_SetValue( "ui_removepowerup_quad", ( flags & 1 ) != 0 );
+	trap_Cvar_SetValue( "ui_removepowerup_enviro", ( flags & 2 ) != 0 );
+	trap_Cvar_SetValue( "ui_removepowerup_haste", ( flags & 4 ) != 0 );
+	trap_Cvar_SetValue( "ui_removepowerup_invis", ( flags & 8 ) != 0 );
+	trap_Cvar_SetValue( "ui_removepowerup_regen", ( flags & 16 ) != 0 );
+	trap_Cvar_SetValue( "ui_removepowerup_flight", ( flags & 32 ) != 0 );
+	trap_Cvar_SetValue( "ui_removepowerup_scout", ( flags & 64 ) != 0 );
+	trap_Cvar_SetValue( "ui_removepowerup_guard", ( flags & 128 ) != 0 );
+	trap_Cvar_SetValue( "ui_removepowerup_doubler", ( flags & 256 ) != 0 );
+	trap_Cvar_SetValue( "ui_removepowerup_ammoregen", ( flags & 512 ) != 0 );
+
+	UI_LoadFactoryCvar( fact, "ui_damage_g", "g_damage_g" );
+	UI_LoadFactoryCvar( fact, "ui_damage_mg", "g_damage_mg" );
+	UI_LoadFactoryCvar( fact, "ui_damage_sg", "g_damage_sg" );
+	UI_LoadFactoryCvar( fact, "ui_damage_gl", "g_damage_gl" );
+	UI_LoadFactoryCvar( fact, "ui_damage_rl", "g_damage_rl" );
+	UI_LoadFactoryCvar( fact, "ui_damage_lg", "g_damage_lg" );
+	UI_LoadFactoryCvar( fact, "ui_damage_rg", "g_damage_rg" );
+	UI_LoadFactoryCvar( fact, "ui_damage_pg", "g_damage_pg" );
+	UI_LoadFactoryCvar( fact, "ui_damage_bfg", "g_damage_bfg" );
+	UI_LoadFactoryCvar( fact, "ui_damage_gh", "g_damage_gh" );
+	UI_LoadFactoryCvar( fact, "ui_damage_ng", "g_damage_ng" );
+	UI_LoadFactoryCvar( fact, "ui_damage_pl", "g_damage_pl" );
+	UI_LoadFactoryCvar( fact, "ui_damage_cg", "g_damage_cg" );
+	UI_LoadFactoryCvar( fact, "ui_damage_hmg", "g_damage_hmg" );
+
+	UI_LoadFactoryCvar( fact, "ui_splashdamage_gl", "g_splashdamage_gl" );
+	UI_LoadFactoryCvar( fact, "ui_splashdamage_rl", "g_splashdamage_rl" );
+	UI_LoadFactoryCvar( fact, "ui_splashdamage_pg", "g_splashdamage_pg" );
+	UI_LoadFactoryCvar( fact, "ui_splashdamage_bfg", "g_splashdamage_bfg" );
+	UI_LoadFactoryCvar( fact, "ui_splashdamage_pl", "g_splashdamage_pl" );
+	UI_LoadFactoryCvar( fact, "ui_splashradius_gl", "g_splashradius_gl" );
+	UI_LoadFactoryCvar( fact, "ui_splashradius_rl", "g_splashradius_rl" );
+	UI_LoadFactoryCvar( fact, "ui_splashradius_pg", "g_splashradius_pg" );
+	UI_LoadFactoryCvar( fact, "ui_splashradius_bfg", "g_splashradius_bfg" );
+	UI_LoadFactoryCvar( fact, "ui_splashradius_pl", "g_splashradius_pl" );
+
+	UI_LoadFactoryCvar( fact, "ui_weapon_reload_gauntlet", "weapon_reload_gauntlet" );
+	UI_LoadFactoryCvar( fact, "ui_weapon_reload_mg", "weapon_reload_mg" );
+	UI_LoadFactoryCvar( fact, "ui_weapon_reload_sg", "weapon_reload_sg" );
+	UI_LoadFactoryCvar( fact, "ui_weapon_reload_gl", "weapon_reload_gl" );
+	UI_LoadFactoryCvar( fact, "ui_weapon_reload_rl", "weapon_reload_rl" );
+	UI_LoadFactoryCvar( fact, "ui_weapon_reload_lg", "weapon_reload_lg" );
+	UI_LoadFactoryCvar( fact, "ui_weapon_reload_rg", "weapon_reload_rg" );
+	UI_LoadFactoryCvar( fact, "ui_weapon_reload_pg", "weapon_reload_pg" );
+	UI_LoadFactoryCvar( fact, "ui_weapon_reload_bfg", "weapon_reload_bfg" );
+	UI_LoadFactoryCvar( fact, "ui_weapon_reload_hook", "weapon_reload_hook" );
+	UI_LoadFactoryCvar( fact, "ui_weapon_reload_ng", "weapon_reload_ng" );
+	UI_LoadFactoryCvar( fact, "ui_weapon_reload_prox", "weapon_reload_prox" );
+	UI_LoadFactoryCvar( fact, "ui_weapon_reload_cg", "weapon_reload_cg" );
+	UI_LoadFactoryCvar( fact, "ui_weapon_reload_hmg", "weapon_reload_hmg" );
+
+	UI_LoadFactoryCvar( fact, "ui_sgPellets", "g_sgPellets" );
+	UI_LoadFactoryCvar( fact, "ui_sgPelletSpread", "g_sgPelletSpread" );
+
+	UI_LoadFactoryCvar( fact, "ui_velocity_rl", "g_velocity_rl" );
+
+	UI_LoadFactoryCvar( fact, "ui_grappleDelayTime", "g_grappleDelayTime" );
+	UI_LoadFactoryCvar( fact, "ui_grappleHoldTime", "g_grappleHoldTime" );
+	UI_LoadFactoryCvar( fact, "ui_grappleSpeed", "g_grappleSpeed" );
+	UI_LoadFactoryCvar( fact, "ui_grapplePull", "g_grapplePull" );
+
+	UI_LoadFactoryCvar( fact, "ui_nailBounce", "g_nailBounce" );
+
+	UI_LoadFactoryCvar( fact, "ui_proxMineTimeout", "g_proxMineTimeout" );
+
+	UI_LoadFactoryCvar( fact, "ui_obeliskHealth", "g_obeliskHealth" );
+	UI_LoadFactoryCvar( fact, "ui_obeliskRegenPeriod", "g_obeliskRegenPeriod" );
+	UI_LoadFactoryCvar( fact, "ui_obeliskRegenAmount", "g_obeliskRegenAmount" );
+	UI_LoadFactoryCvar( fact, "ui_obeliskRespawnDelay", "g_obeliskRespawnDelay" );
+
+	// Freeze Tag
+	UI_LoadFactoryCvar( fact, "ui_freeze", "g_freeze" );
+	UI_LoadFactoryCvar( fact, "ui_freezeThawTime", "g_freezeThawTime" );
+	UI_LoadFactoryCvar( fact, "ui_freezeThawRadius", "g_freezeThawRadius" );
+	UI_LoadFactoryCvar( fact, "ui_freezeAutoThawTime", "g_freezeAutoThawTime" );
+	UI_LoadFactoryCvar( fact, "ui_freezeRoundDelay", "g_freezeRoundDelay" );
+	UI_LoadFactoryCvar( fact, "ui_freezeEnvironmentalRespawnDelay", "g_freezeEnvironmentalRespawnDelay" );
+	UI_LoadFactoryCvar( fact, "ui_freezeThawWinningTeam", "g_freezeThawWinningTeam" );
+	UI_LoadFactoryCvar( fact, "ui_freezeThawTick", "g_freezeThawTick" );
+	UI_LoadFactoryCvar( fact, "ui_freezeThawThroughSurface", "g_freezeThawThroughSurface" );
+	UI_LoadFactoryCvar( fact, "ui_freezeProtectedSpawnTime", "g_freezeProtectedSpawnTime" );
+	UI_LoadFactoryCvar( fact, "ui_freezeResetWeaponsOnRound", "g_freezeResetWeaponsOnRound" );
+	UI_LoadFactoryCvar( fact, "ui_freezeResetHealthOnRound", "g_freezeResetHealthOnRound" );
+	UI_LoadFactoryCvar( fact, "ui_freezeResetArmorOnRound", "g_freezeResetArmorOnRound" );
+	UI_LoadFactoryCvar( fact, "ui_freezeRemovePowerupsOnRound", "g_freezeRemovePowerupsOnRound" );
+	UI_LoadFactoryCvar( fact, "ui_freezeTeamWipeScore", "g_freezeTeamWipeScore" );
+	UI_LoadFactoryCvar( fact, "ui_freezeTeamWipeRespawn", "g_freezeTeamWipeRespawn" );
+
+	// 0 means the normal 100, so show that
+	if ( atoi( UI_FactoryCvarString( fact, "g_startingHealth" ) ) < 1 ) {
+		trap_Cvar_Set( "ui_startingHealth", "100" );
+	}
 }
 
 // END Dimmskii
@@ -4078,6 +4352,20 @@ static void UI_RunMenuScript(char **args) {
 			UI_LoadArenas();
 			UI_MapCountTotal();
 			Menu_SetFeederSelection(NULL, FEEDER_MAPS_NEW, ui_currentMap.integer, "maps");
+		} else if (Q_stricmp(name, "loadFactory") == 0) { // ~Dimmskii
+			if (uiInfo.factoryIndex >= 0 && uiInfo.factoryIndex < bg_numFactories) {
+				UI_SetCvarsFromFactory(&bg_factories[uiInfo.factoryIndex]);
+			}
+		} else if (Q_stricmp(name, "closePopup") == 0) { // ~Dimmskii - closePopup <popup> <parent>, parent gets the focus back
+			if (String_Parse(args, &name2)) {
+				Menus_CloseByName(name2);
+				if (String_Parse(args, &name2)) {
+					menuDef_t *parent = Menus_FindByName(name2);
+					if (parent) {
+						parent->window.flags |= WINDOW_HASFOCUS;
+					}
+				}
+			}
 		} else if (Q_stricmp(name, "saveControls") == 0) {
 			Controls_SetConfig(qtrue);
 		} else if (Q_stricmp(name, "loadControls") == 0) {
@@ -5132,6 +5420,8 @@ static int UI_FeederCount(float feederID) {
 		return UI_MapCountByGameType(feederID == FEEDER_MAPS ? qtrue : qfalse);
 	} else if (feederID == FEEDER_MAPS_NEW) { // ~Dimmskii
 		return UI_MapCountTotal();
+	} else if (feederID == FEEDER_FACTORIES) { // ~Dimmskii
+		return bg_numFactories;
 	} else if (feederID == FEEDER_SERVERS) {
 		return uiInfo.serverStatus.numDisplayServers;
 	} else if (feederID == FEEDER_SERVERSTATUS) {
@@ -5358,6 +5648,10 @@ static const char *UI_FeederItemText(float feederID, int index, int column, qhan
 		if (index >= 0 && index < uiInfo.demoCount) {
 			return uiInfo.demoList[index];
 		}
+	} else if (feederID == FEEDER_FACTORIES) { // ~Dimmskii
+		if (index >= 0 && index < bg_numFactories) {
+			return bg_factories[index].title;
+		}
 	}
 	return "";
 }
@@ -5497,6 +5791,8 @@ static void UI_FeederSelection(float feederID, int index) {
 		uiInfo.previewMovie = -1;
   } else if (feederID == FEEDER_DEMOS) {
 		uiInfo.demoIndex = index;
+  } else if (feederID == FEEDER_FACTORIES) { // ~Dimmskii
+		uiInfo.factoryIndex = index;
 	}
 }
 

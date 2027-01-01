@@ -136,7 +136,7 @@
 
 	itemDef { // OVERLOAD
 		name window
-		rect 470 245 162 115
+		rect 470 245 162 63
 		style WINDOW_STYLE_FILLED
 		border 1
 		bordercolor 1 1 1 .25
@@ -148,7 +148,19 @@
 
 	itemDef { // PAGE LINKS
 		name window
-		rect 470 362 162 58
+		rect 470 310 162 63
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
+	itemDef { // LOAD FACTORY
+		name window
+		rect 470 375 162 45
 		style WINDOW_STYLE_FILLED
 		border 1
 		bordercolor 1 1 1 .25
@@ -1196,7 +1208,7 @@
 		group grpsettings
 		type ITEM_TYPE_BUTTON
 		text "Item Settings"
-		rect 487 372 128 10
+		rect 487 320 128 10
 		textalign ITEM_ALIGN_CENTER
 		textalignx 64
 		textaligny 10
@@ -1213,7 +1225,7 @@
 		group grpsettings
 		type ITEM_TYPE_BUTTON
 		text "Freeze Tag"
-		rect 487 385 128 10
+		rect 487 333 128 10
 		textalign ITEM_ALIGN_CENTER
 		textalignx 64
 		textaligny 10
@@ -1223,6 +1235,26 @@
 		action { play "sound/misc/menu1.wav" ; hide back_alt ; show back ; hide grpmessage ; close customrules ; open freezesettings }
 		mouseEnter { fadein message_page }
 		mouseExit { fadeout message_page }
+	}
+
+
+// LOAD FACTORY	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_BUTTON
+		text "Load Factory"
+		rect 487 385 128 10
+		textalign ITEM_ALIGN_CENTER
+		textalignx 64
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		action { play "sound/misc/menu1.wav" ; open loadfactory }
+		mouseEnter { fadein message_factory }
+		mouseExit { fadeout message_factory }
 	}
 
 
@@ -2839,6 +2871,22 @@
 		textaligny 25
 		textscale .416
 		text "Select to open page"
+		forecolor 1 1 1 1
+		decoration
+		visible 0
+	}
+
+	itemDef {
+		name message_factory
+		group grpmessage
+		style 0
+		rect 320 430 128 30
+		textalign 1
+		textstyle 1
+		textalignx 0
+		textaligny 25
+		textscale .416
+		text "Start from a factory"
 		forecolor 1 1 1 1
 		decoration
 		visible 0

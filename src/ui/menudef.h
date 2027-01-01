@@ -84,6 +84,7 @@
 #define FEEDER_REDTEAM_STATS				0x12			// TODO: QL Stub - Implement this
 #define FEEDER_BLUETEAM_STATS				0x13			// TODO: QL Stub - Implement this
 #define FEEDER_CVMAPS						0x14			// TODO: QL Stub - Implement this
+#define FEEDER_FACTORIES					0x15			// ~Dimmskii - game factories
 
 // display flags
 #define CG_SHOW_BLUE_TEAM_HAS_REDFLAG     0x00000001

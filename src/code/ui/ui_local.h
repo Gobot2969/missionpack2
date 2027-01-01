@@ -706,6 +706,8 @@ typedef struct {
 	int demoCount;
 	int demoIndex;
 
+	int factoryIndex; // ~Dimmskii - picked in the Load Factory popup
+
 	const char *movieList[MAX_MOVIES];
 	int movieCount;
 	int movieIndex;
