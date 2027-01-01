@@ -620,7 +620,7 @@ itemDef {
 		visible 1
 		cvarTest "ui_hostGameFactory"
 		showCvar { "-1" }
-		action { play "sound/misc/menu1.wav" ; close createserver ; open customrules }
+		action { play "sound/misc/menu1.wav" ; close createserver ; open customrules ; open customrules_weapons ; open customrules_main }
 		mouseEnter { fadein message_customrules }
 		mouseExit { fadeout message_customrules }
 	}

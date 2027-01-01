@@ -1,6 +1,14 @@
 #include "ui/menudef.h"
 
 {
+// A menuDef only holds 96 items (MAX_MENUITEMS), so this page is three of them stacked:
+//   customrules          backgrounds and bars
+//   customrules_main     everything except the weapon table
+//   customrules_weapons  the weapon table
+// Open all three in this order: customrules, customrules_weapons, customrules_main.
+// Keys and clicks go to the menu with the focus, so every item opens its own menu on
+// mouseEnter. The nofocus items cover the other menu's area and take the highlight away.
+
 \\ ADVANCED RULE EDITING MENU FOR WHEN ui_hostGameFactory="-1" -- RESULTING IN g_factory="" \\
 
   menuDef {
@@ -9,37 +17,26 @@
 	fullscreen MENU_TRUE
 	rect 0 0 640 480
 	background "menubacknologo"
-	outOfBoundsClick	
 	focusColor 1 .75 0 1
 	disableColor .5 .5 .5 1
-	onEsc {
-		play "sound/misc/menu3.wav" ; close customrules ; open createserver }
-		onOpen { setitemcolor fadebox backcolor 0 0 0 1 ; 
-		fadeout fadebox ; 
-		uiScript loadArenas_new ;
-		hide lightning ; 
-		hide accept_alt ; 
-		show accept ;
-		hide back_alt ;
-		show back ;
-		hide grpmessage
-	}
-
-itemDef {
-      	name menuback_b
-      	style WINDOW_STYLE_SHADER
-      	rect 0 0 640 480
-     	background "menuback_b"
-      	visible 1
-	decoration
-    }
-
-
-// Spanning BG
+	onEsc { play "sound/misc/menu3.wav" ; close customrules_main ; close customrules_weapons ; close customrules ; open createserver }
+	onOpen { setitemcolor fadebox backcolor 0 0 0 1 ; fadeout fadebox ; uiScript loadArenas_new }
 
 	itemDef {
+		name menuback_b
+		style WINDOW_STYLE_SHADER
+		rect 0 0 640 480
+		background "menuback_b"
+		visible 1
+		decoration
+	}
+
+
+// BACKGROUNDS	//
+
+	itemDef { // Spanning BG
 		name window
-		rect 2 50 630 370	
+		rect 2 50 630 370
 		style WINDOW_STYLE_FILLED
 		border 1
 		bordercolor 1 1 1 .25
@@ -49,12 +46,9 @@ itemDef {
 		decoration
 	}
 
-
-// Column BGs
-
-	itemDef {
+	itemDef { // GENERAL
 		name window
-		rect 2 50 208 370	
+		rect 2 50 150 128
 		style WINDOW_STYLE_FILLED
 		border 1
 		bordercolor 1 1 1 .25
@@ -64,9 +58,9 @@ itemDef {
 		decoration
 	}
 
-	itemDef { // Starting weapons
+	itemDef { // TEAM
 		name window
-		rect 212 50 209 238	
+		rect 2 180 150 63
 		style WINDOW_STYLE_FILLED
 		border 1
 		bordercolor 1 1 1 .25
@@ -76,9 +70,9 @@ itemDef {
 		decoration
 	}
 
-	itemDef { // Starting stuff
+	itemDef { // WARMUP AND TEAM SIZE
 		name window
-		rect 212 290 209 130	
+		rect 2 245 150 63
 		style WINDOW_STYLE_FILLED
 		border 1
 		bordercolor 1 1 1 .25
@@ -88,9 +82,9 @@ itemDef {
 		decoration
 	}
 
-	itemDef {
+	itemDef { // PHYSICS
 		name window
-		rect 423 50 208 370	
+		rect 2 310 150 110
 		style WINDOW_STYLE_FILLED
 		border 1
 		bordercolor 1 1 1 .25
@@ -99,1191 +93,127 @@ itemDef {
 		visible 1
 		decoration
 	}
+
+	itemDef { // STARTING STUFF
+		name window
+		rect 154 258 156 162
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
+	itemDef { // WEAPON EXTRAS
+		name window
+		rect 312 258 156 162
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
+	itemDef { // ITEM RESPAWN
+		name window
+		rect 470 50 162 102
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
+	itemDef { // SPAWNING
+		name window
+		rect 470 154 162 89
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
+	itemDef { // OVERLOAD
+		name window
+		rect 470 245 162 115
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
+	itemDef { // PAGE LINKS
+		name window
+		rect 470 362 162 58
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
+	itemDef { // WEAPONS
+		name window
+		rect 154 50 314 206
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
 
 // TOP BAR	//
 
-  itemDef {
+	itemDef {
 		name levelbar
 		style 2
 		text "CUSTOMIZE GAME RULES"
-		rect 0 5 640 40 
+		rect 0 5 640 40
 		textstyle 6
 		textscale 0.416
-		textalign 1 		// center
-		textalignx 320 		// x alignment point for text
-							// use it to offset left/right text from the edge 
-							// or to center the text on a different point
-		textaligny 27 
-		forecolor 1 1 1 1       
-		style 2
+		textalign 1
+		textalignx 320
+		textaligny 27
+		forecolor 1 1 1 1
 		border 4
 		bordercolor 0.5 0.5 0.5 0.75
 		bordersize 2
 		backcolor 0.25 0.25 0.25 0.75
-		visible 1 
-		decoration 
-    }
-
-
-
-// GENERAL  //
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Instagib:"
-		cvar "ui_instagib"
-		rect 70 60 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Fast Weapon Switch:"
-		cvar "ui_fastWeaponSwitch"
-		rect 70 75 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Self-damage off:"
-		cvar "ui_noSelfDamage"
-		rect 70 90 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Item Timers:"
-		cvar "ui_itemTimers"
-		rect 70 105 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Allow Handicap:"
-		cvar "ui_allowHandicap"
-		rect 70 120 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text "Force Respawn:"
-		cvar "ui_forcerespawn"
-		rect 70 150 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Friendly Fire:"
-		cvar "ui_friendlyFire"
-		rect 70 165 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		cvarTest "ui_gametype"
-		disableCvar { "0" ; "1" ; "2" ; "14" }
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Full Team Visibility:"
-		cvar "ui_teamVisibility"
-		rect 70 180 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		cvarTest "ui_gametype"
-		disableCvar { "0" ; "1" ; "2" ; "14" }
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Spectate Enemies:"
-		cvar "ui_allSpec"
-		rect 70 195 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		cvarTest "ui_gametype"
-		enableCvar { "4" }
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "1F Respawn:"
-		cvar "ui_1FRespawn"
-		rect 70 210 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		cvarTest "ui_gametype"
-		enableCvar { "6" }
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-	
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "No Fall Damage:"
-		cvar "ui_dmflags_noFalling"
-		rect 70 240 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Fixed FOV:"
-		cvar "ui_dmflags_fixedFov"
-		rect 70 255 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "No Footsteps:"
-		cvar "ui_dmflags_noFootsteps"
-		rect 70 270 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-// UI_CVAR( ui_gravity, "ui_gravity", "800", CVAR_ARCHIVE ) //
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text "Gravity:"
-		cvar "ui_gravity"
-		rect 70 300 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-// UI_CVAR( ui_speed, "ui_speed", "320", CVAR_ARCHIVE ) //
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text "Speed:"
-		cvar "ui_speed"
-		rect 70 315 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-// UI_CVAR( ui_knockback, "ui_knockback", "1000", CVAR_ARCHIVE ) //
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text "Knockback:"
-		cvar "ui_knockback"
-		rect 70 330 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-// UI_CVAR( ui_quadDamageFactor, "ui_quadDamageFactor", "3", CVAR_ARCHIVE ) //
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text "Quad Damage Factor:"
-		cvar "ui_quadDamageFactor"
-		rect 70 345 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-
-// UI_CVAR( ui_railJump, "ui_railJump", "0", CVAR_ARCHIVE ) //
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Rail Jump:"
-		cvar "ui_railJump"
-		rect 70 360 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-// UI_CVAR( ui_railJumpDamage, "ui_railJumpDamage", "100", CVAR_ARCHIVE ) //
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text "Rail Jump Damage:"
-		cvar "ui_railJumpDamage"
-		rect 70 375 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-
-
-
-
-
-
-// SECOND COL -- STARTING WEAPONS/AMMO	//
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_TEXT
-		text "Give Weapon:"
-		rect 231 60 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor .8 .8 .8 1
 		visible 1
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_TEXT
-		text "  (Y/N)            (Ammo)"
-		rect 231 60 128 12
-		textalign ITEM_ALIGN_LEFT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor .8 .8 .8 1
-		visible 1
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Gauntlet:"
-		cvar "ui_wpflags_g"
-		rect 231 75 90 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Machinegun:"
-		cvar "ui_wpflags_mg"
-		rect 231 90 90 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Shotgun:"
-		cvar "ui_wpflags_sg"
-		rect 231 105 90 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Grenade:"
-		cvar "ui_wpflags_gl"
-		rect 231 120 90 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Rocket:"
-		cvar "ui_wpflags_rl"
-		rect 231 135 90 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Lightning:"
-		cvar "ui_wpflags_lg"
-		rect 231 150 90 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Railgun:"
-		cvar "ui_wpflags_rg"
-		rect 231 165 90 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Plasma:"
-		cvar "ui_wpflags_pg"
-		rect 231 180 90 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "BFG:"
-		cvar "ui_wpflags_bfg"
-		rect 231 195 90 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Grapple:"
-		cvar "ui_wpflags_grapple"
-		rect 231 210 90 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Nail Gun:"
-		cvar "ui_wpflags_ng"
-		rect 231 225 90 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Prox:"
-		cvar "ui_wpflags_pl"
-		rect 231 240 90 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Chaingun:"
-		cvar "ui_wpflags_cg"
-		rect 231 255 90 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "HMG:"
-		cvar "ui_wpflags_hmg"
-		rect 231 270 90 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-
-
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_TEXT
-		text "---"
-		rect 320 75 80 12
-		textalign ITEM_ALIGN_LEFT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor .8 .8 .8 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text ""
-		cvar "ui_startingAmmo_mg"
-		rect 320 90 80 12
-		textalign ITEM_ALIGN_LEFT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text ""
-		cvar "ui_startingAmmo_sg"
-		rect 320 105 80 12
-		textalign ITEM_ALIGN_LEFT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text ""
-		cvar "ui_startingAmmo_gl"
-		rect 320 120 80 12
-		textalign ITEM_ALIGN_LEFT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text ""
-		cvar "ui_startingAmmo_rl"
-		rect 320 135 80 12
-		textalign ITEM_ALIGN_LEFT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text ""
-		cvar "ui_startingAmmo_lg"
-		rect 320 150 80 12
-		textalign ITEM_ALIGN_LEFT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text ""
-		cvar "ui_startingAmmo_rg"
-		rect 320 165 80 12
-		textalign ITEM_ALIGN_LEFT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text ""
-		cvar "ui_startingAmmo_pg"
-		rect 320 180 80 12
-		textalign ITEM_ALIGN_LEFT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text ""
-		cvar "ui_startingAmmo_bfg"
-		rect 320 195 80 12
-		textalign ITEM_ALIGN_LEFT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_TEXT
-		text "---"
-		rect 320 210 80 12
-		textalign ITEM_ALIGN_LEFT
-		textalignx 65
-		textaligny 12
-		textscale .25        
-		forecolor .8 .8 .8 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text ""
-		cvar "ui_startingAmmo_ng"
-		rect 320 225 80 12
-		textalign ITEM_ALIGN_LEFT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text ""
-		cvar "ui_startingAmmo_pl"
-		rect 320 240 80 12
-		textalign ITEM_ALIGN_LEFT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text ""
-		cvar "ui_startingAmmo_cg"
-		rect 320 255 80 12
-		textalign ITEM_ALIGN_LEFT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text ""
-		cvar "ui_startingAmmo_hmg"
-		rect 320 270 80 12
-		textalign ITEM_ALIGN_LEFT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-
-// SECOND COL -- STARTING STUFF	//
-
-
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text "Starting Health:"
-		cvar "ui_startingHealth"
-		rect 280 300 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text "Bonus Health:"
-		cvar "ui_startingHealthBonus"
-		rect 280 315 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text "Starting Armor:"
-		cvar "ui_startingArmor"
-		rect 280 330 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-
-
-
-// THIRD COL -- Pickup respawns //
-
-// UI_CVAR( ui_weaponRespawn, "ui_weaponRespawn", "5", CVAR_ARCHIVE ) //
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text "Weapon Respawn:"
-		cvar "ui_weaponRespawn"
-		rect 491 60 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-// UI_CVAR( ui_ammoRespawn, "ui_ammoRespawn", "5", CVAR_ARCHIVE ) //
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text "Ammo Respawn:"
-		cvar "ui_ammoRespawn"
-		rect 491 75 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-// UI_CVAR( ui_armorRespawn, "ui_armorRespawn", "25", CVAR_ARCHIVE ) //
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text "Armor Respawn:"
-		cvar "ui_armorRespawn"
-		rect 491 90 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-// UI_CVAR( ui_healthRespawn, "ui_healthRespawn", "35", CVAR_ARCHIVE ) //
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text "Health Respawn:"
-		cvar "ui_healthRespawn"
-		rect 491 105 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-// UI_CVAR( ui_megahealthRespawn, "ui_megahealthRespawn", "35", CVAR_ARCHIVE ) //
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text "Megahealth Respawn:"
-		cvar "ui_megahealthRespawn"
-		rect 491 120 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-// UI_CVAR( ui_powerupRespawn, "ui_powerupRespawn", "120", CVAR_ARCHIVE ) //
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text "Powerup Respawn:"
-		cvar "ui_powerupRespawn"
-		rect 491 135 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
-	}
-
-// UI_CVAR( ui_holdableRespawn, "ui_holdableRespawn", "60", CVAR_ARCHIVE ) //
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_NUMERICFIELD
-		text "Holdable Respawn:"
-		cvar "ui_holdableRespawn"
-		rect 491 150 128 12
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		maxchars 4
-		textaligny 12
-		textscale .25        
-		forecolor 1 1 1 1
-		visible 1  
-		mouseEnter { fadein message_rule } 
-		mouseExit { fadeout message_rule } 
+		decoration
 	}
 
 
 // BACK BAR	//
 
-
 	itemDef {
 		name gotobar
 		style 2
-		rect 0 430 640 30 
-		textscale 0.4
-		textalign 0 		// center
-		textalignx 60 		// x alignment point for text
-							// use it to offset left/right text from the edge 
-							// or to center the text on a different point
-		textaligny 21        
-		style 2
+		rect 0 430 640 30
 		border 4
 		bordercolor 0.5 0.5 0.5 0.75
 		bordersize 2
 		backcolor 0 0 0 .75
-		visible 1 
-		mouseEnter { setcolor backcolor .25 .25 .25 .75 }
-		mouseExit { setcolor backcolor 0 0 0 .75 }
-		decoration 
+		visible 1
+		decoration
 	}
-
-	itemDef {
-		name back
-		style 3
-		background "ui/assets/backarrow.tga"
-		rect 16 424 50 50 
-		visible 1 
-		action {  play "sound/misc/menu3.wav" ; close customrules ; open createserver }
-		mouseEnter { hide back ; show back_alt ; fadein message_back }
-	}
-
-	itemDef {
-		name back_alt
-		style WINDOW_STYLE_SHADER
-		background "ui/assets/backarrow_alt.tga"
-		rect 14 422 54 54 
-		backcolor 0 0 0 0
-		forecolor 1 1 1 1
-		visible 0
-		type ITEM_TYPE_BUTTON
-		mouseExit { hide back_alt ; show back ; fadeout message_back }	  
-		action { play "sound/misc/menu3.wav" ; close customrules ; open createserver }	  
-	}
-
-
-
-//	MESSAGES	//
-
-	itemDef {
-		name message_rule
-		group grpmessage
-		style 0 
-		rect 320 430 128 30
-		textalign 1
-		textstyle 1
-		textalignx 0
-		textaligny 25
-		textscale .416
-		text "Select to edit game rule"
-		forecolor 1 1 1 1
-		decoration 
-		visible 0
-	}
-
-	itemDef {
-		name message_back
-		group grpmessage
-		style 0 
-		rect 320 430 128 30
-		textalign 1
-		textstyle 1
-		textalignx 0
-		textaligny 25
-		textscale .416
-		text "Back"
-		forecolor 1 1 1 1
-		decoration 
-		visible 0
-	}
-
 
 	itemDef {
 		name fadebox
@@ -1292,8 +222,2728 @@ itemDef {
 		forecolor 0 0 0 1
 		backcolor 0 0 0 1
 		rect 0 0 640 480
-		visible 1 
+		visible 1
 		decoration
+	}
+
+}
+
+\\ REST OF THE RULES \\
+
+  menuDef {
+	name "customrules_main"
+	visible 0
+	rect 0 0 640 480
+	focusColor 1 .75 0 1
+	disableColor .5 .5 .5 1
+	onEsc { hide back_alt ; show back ; hide grpmessage ; play "sound/misc/menu3.wav" ; close customrules_main ; close customrules_weapons ; close customrules ; open createserver }
+
+
+// GENERAL	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "InstaGib:"
+		cvar "ui_instagib"
+		rect 45 60 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Fast Weapon Switch:"
+		cvar "ui_fastWeaponSwitch"
+		rect 45 73 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Self-damage off:"
+		cvar "ui_noSelfDamage"
+		rect 45 86 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Item Timers:"
+		cvar "ui_itemTimers"
+		rect 45 99 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Item Visibility:"
+		cvar "ui_itemVisibility"
+		rect 45 112 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Allow Handicap:"
+		cvar "ui_allowHandicap"
+		rect 45 125 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "No Fall Damage:"
+		cvar "ui_dmflags_noFalling"
+		rect 45 138 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Fixed FOV:"
+		cvar "ui_dmflags_fixedFOV"
+		rect 45 151 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "No Footsteps:"
+		cvar "ui_dmflags_noFootsteps"
+		rect 45 164 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// TEAM	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Friendly Fire:"
+		cvar "ui_friendlyFire"
+		rect 45 190 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		cvarTest "ui_gametype"
+		disableCvar { "0" ; "1" ; "2" ; "14" }
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Full Team Visibility:"
+		cvar "ui_teamVisibility"
+		rect 45 203 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		cvarTest "ui_gametype"
+		disableCvar { "0" ; "1" ; "2" ; "14" }
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Spectate Enemies:"
+		cvar "ui_allSpec"
+		rect 45 216 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		cvarTest "ui_gametype"
+		enableCvar { "4" }
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "1F Respawn:"
+		cvar "ui_1FRespawn"
+		rect 45 229 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		cvarTest "ui_gametype"
+		enableCvar { "6" }
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// WARMUP AND TEAM SIZE	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_EDITFIELD
+		text "Ready Percentage:"
+		cvar "ui_warmupReadyPercentage"
+		rect 45 255 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Round Warmup Delay:"
+		cvar "ui_roundWarmupDelay"
+		rect 45 268 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Team Size:"
+		cvar "ui_teamsize"
+		rect 45 281 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Team Force Balance:"
+		cvar "ui_teamForceBalance"
+		rect 45 294 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		cvarTest "ui_gametype"
+		disableCvar { "0" ; "1" ; "2" ; "14" }
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// PHYSICS	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Gravity:"
+		cvar "ui_gravity"
+		rect 45 320 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Speed:"
+		cvar "ui_speed"
+		rect 45 333 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Knockback:"
+		cvar "ui_knockback"
+		rect 45 346 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Quad Damage Factor:"
+		cvar "ui_quadDamageFactor"
+		rect 45 359 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Rail Jumping:"
+		cvar "ui_railJump"
+		rect 45 372 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Rail Jump Damage:"
+		cvar "ui_railJumpDamage"
+		rect 45 385 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// STARTING STUFF	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Starting Health:"
+		cvar "ui_startingHealth"
+		rect 182 268 122 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Health Bonus:"
+		cvar "ui_startingHealthBonus"
+		rect 182 281 122 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Starting Armor:"
+		cvar "ui_startingArmor"
+		rect 182 294 122 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_MULTI
+		text "Starting Weapon:"
+		cvar "ui_startingWeapon"
+		cvarFloatList { "Default" 0 "Gauntlet" 1 "Machine Gun" 2 "Shotgun" 3 "Grenade" 4 "Rocket" 5 "Lightning" 6 "Railgun" 7 "Plasma" 8 "BFG10K" 9 "Grapple" 10 "Nailgun" 11 "Prox" 12 "Chaingun" 13 "HMG" 14 }
+		rect 182 307 122 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// WEAPON EXTRAS	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Shotgun Pellets:"
+		cvar "ui_sgPellets"
+		rect 354 268 108 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Pellet Spread:"
+		cvar "ui_sgPelletSpread"
+		rect 354 281 108 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Rocket Velocity:"
+		cvar "ui_velocity_rl"
+		rect 354 294 108 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Nail Bounce:"
+		cvar "ui_nailBounce"
+		rect 354 307 108 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Prox Mine Timeout:"
+		cvar "ui_proxMineTimeout"
+		rect 354 320 108 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Grapple Delay Time:"
+		cvar "ui_grappleDelayTime"
+		rect 354 333 108 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Grapple Hold Time:"
+		cvar "ui_grappleHoldTime"
+		rect 354 346 108 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Grapple Speed:"
+		cvar "ui_grappleSpeed"
+		rect 354 359 108 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Grapple Pull:"
+		cvar "ui_grapplePull"
+		rect 354 372 108 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// ITEM RESPAWN	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Weapon Respawn:"
+		cvar "ui_weaponRespawn"
+		rect 526 60 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Ammo Respawn:"
+		cvar "ui_ammoRespawn"
+		rect 526 73 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Armor Respawn:"
+		cvar "ui_armorRespawn"
+		rect 526 86 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Health Respawn:"
+		cvar "ui_healthRespawn"
+		rect 526 99 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Mega Health Respawn:"
+		cvar "ui_megahealthRespawn"
+		rect 526 112 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Powerup Respawn:"
+		cvar "ui_powerupRespawn"
+		rect 526 125 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Holdable Respawn:"
+		cvar "ui_holdableRespawn"
+		rect 526 138 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// SPAWNING	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Force Respawn:"
+		cvar "ui_forcerespawn"
+		rect 526 164 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_MULTI
+		text "Blocked Spawns:"
+		cvar "ui_spawnBlocked"
+		cvarFloatList { "Telefrag" 0 "Wait" 1 "Move" 2 }
+		rect 526 177 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Spawn Min Distance:"
+		cvar "ui_spawnMinDistance"
+		rect 526 190 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Max Deferred Spawns:"
+		cvar "ui_maxDeferredSpawns"
+		rect 526 203 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_EDITFIELD
+		text "Allow Kill:"
+		cvar "ui_allowKill"
+		rect 526 216 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Drop Powerups:"
+		cvar "ui_dropPowerups"
+		rect 526 229 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// OVERLOAD	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Obelisk Health:"
+		cvar "ui_obeliskHealth"
+		rect 526 255 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Obelisk Regen Period:"
+		cvar "ui_obeliskRegenPeriod"
+		rect 526 268 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Obelisk Regen Amount:"
+		cvar "ui_obeliskRegenAmount"
+		rect 526 281 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Obelisk Respawn Delay:"
+		cvar "ui_obeliskRespawnDelay"
+		rect 526 294 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_main ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// PAGE LINKS	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_BUTTON
+		text "Item Settings"
+		rect 487 372 128 10
+		textalign ITEM_ALIGN_CENTER
+		textalignx 64
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		action { play "sound/misc/menu1.wav" ; hide back_alt ; show back ; hide grpmessage ; close customrules_main ; close customrules_weapons ; close customrules ; open itemsettings }
+		mouseEnter { open customrules_main ; fadein message_page }
+		mouseExit { fadeout message_page }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_BUTTON
+		text "Freeze Tag"
+		rect 487 385 128 10
+		textalign ITEM_ALIGN_CENTER
+		textalignx 64
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		action { play "sound/misc/menu1.wav" ; hide back_alt ; show back ; hide grpmessage ; close customrules_main ; close customrules_weapons ; close customrules ; open freezesettings }
+		mouseEnter { open customrules_main ; fadein message_page }
+		mouseExit { fadeout message_page }
+	}
+
+
+// BACK	//
+
+	itemDef {
+		name back
+		style 3
+		background "ui/assets/backarrow.tga"
+		rect 16 424 50 50
+		visible 1
+		action { hide back_alt ; show back ; hide grpmessage ; play "sound/misc/menu3.wav" ; close customrules_main ; close customrules_weapons ; close customrules ; open createserver }
+		mouseEnter { open customrules_main ; hide back ; show back_alt ; fadein message_back }
+	}
+
+	itemDef {
+		name back_alt
+		style WINDOW_STYLE_SHADER
+		background "ui/assets/backarrow_alt.tga"
+		rect 14 422 54 54
+		backcolor 0 0 0 0
+		forecolor 1 1 1 1
+		visible 0
+		type ITEM_TYPE_BUTTON
+		mouseExit { hide back_alt ; show back ; fadeout message_back }
+		action { hide back_alt ; show back ; hide grpmessage ; play "sound/misc/menu3.wav" ; close customrules_main ; close customrules_weapons ; close customrules ; open createserver }
+	}
+
+
+// MESSAGES	//
+
+	itemDef {
+		name message_rule
+		group grpmessage
+		style 0
+		rect 320 430 128 30
+		textalign 1
+		textstyle 1
+		textalignx 0
+		textaligny 25
+		textscale .416
+		text "Select to edit game rule"
+		forecolor 1 1 1 1
+		decoration
+		visible 0
+	}
+
+	itemDef {
+		name message_page
+		group grpmessage
+		style 0
+		rect 320 430 128 30
+		textalign 1
+		textstyle 1
+		textalignx 0
+		textaligny 25
+		textscale .416
+		text "Select to open page"
+		forecolor 1 1 1 1
+		decoration
+		visible 0
+	}
+
+	itemDef {
+		name message_back
+		group grpmessage
+		style 0
+		rect 320 430 128 30
+		textalign 1
+		textstyle 1
+		textalignx 0
+		textaligny 25
+		textscale .416
+		text "Back"
+		forecolor 1 1 1 1
+		decoration
+		visible 0
+	}
+
+
+// WEAPON TABLE AREA	//
+
+	itemDef {
+		name nofocus
+		type ITEM_TYPE_BUTTON
+		style 0
+		text ""
+		rect 154 50 314 206
+		forecolor 1 1 1 1
+		visible 1
+	}
+
+}
+
+\\ WEAPON TABLE \\
+
+  menuDef {
+	name "customrules_weapons"
+	visible 0
+	rect 0 0 640 480
+	focusColor 1 .75 0 1
+	disableColor .5 .5 .5 1
+	onEsc { hide grpmessage ; play "sound/misc/menu3.wav" ; close customrules_main ; close customrules_weapons ; close customrules ; open createserver }
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "Weapon:"
+		rect 182 60 128 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "(Y/N)"
+		rect 254 60 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "(Ammo)"
+		rect 286 60 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "(Dmg)"
+		rect 328 60 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "(Spl)"
+		rect 363 60 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "(Rad)"
+		rect 392 60 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "(Reload)"
+		rect 423 60 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Gauntlet:"
+		cvar "ui_wpflags_g"
+		rect 182 73 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 286 73 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_damage_g"
+		rect 328 73 33 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 363 73 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 392 73 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_weapon_reload_gauntlet"
+		rect 423 73 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Machine Gun:"
+		cvar "ui_wpflags_mg"
+		rect 182 86 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_startingAmmo_mg"
+		rect 286 86 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_damage_mg"
+		rect 328 86 33 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 363 86 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 392 86 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_weapon_reload_mg"
+		rect 423 86 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Shotgun:"
+		cvar "ui_wpflags_sg"
+		rect 182 99 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_startingAmmo_sg"
+		rect 286 99 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_damage_sg"
+		rect 328 99 33 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 363 99 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 392 99 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_weapon_reload_sg"
+		rect 423 99 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Grenade Launcher:"
+		cvar "ui_wpflags_gl"
+		rect 182 112 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_startingAmmo_gl"
+		rect 286 112 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_damage_gl"
+		rect 328 112 33 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_splashdamage_gl"
+		rect 363 112 27 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_splashradius_gl"
+		rect 392 112 29 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_weapon_reload_gl"
+		rect 423 112 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Rocket Launcher:"
+		cvar "ui_wpflags_rl"
+		rect 182 125 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_startingAmmo_rl"
+		rect 286 125 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_damage_rl"
+		rect 328 125 33 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_splashdamage_rl"
+		rect 363 125 27 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_splashradius_rl"
+		rect 392 125 29 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_weapon_reload_rl"
+		rect 423 125 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Lightning Gun:"
+		cvar "ui_wpflags_lg"
+		rect 182 138 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_startingAmmo_lg"
+		rect 286 138 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_damage_lg"
+		rect 328 138 33 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 363 138 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 392 138 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_weapon_reload_lg"
+		rect 423 138 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Railgun:"
+		cvar "ui_wpflags_rg"
+		rect 182 151 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_startingAmmo_rg"
+		rect 286 151 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_damage_rg"
+		rect 328 151 33 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 363 151 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 392 151 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_weapon_reload_rg"
+		rect 423 151 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Plasma Gun:"
+		cvar "ui_wpflags_pg"
+		rect 182 164 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_startingAmmo_pg"
+		rect 286 164 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_damage_pg"
+		rect 328 164 33 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_splashdamage_pg"
+		rect 363 164 27 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_splashradius_pg"
+		rect 392 164 29 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_weapon_reload_pg"
+		rect 423 164 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "BFG10K:"
+		cvar "ui_wpflags_bfg"
+		rect 182 177 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_startingAmmo_bfg"
+		rect 286 177 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_damage_bfg"
+		rect 328 177 33 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_splashdamage_bfg"
+		rect 363 177 27 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_splashradius_bfg"
+		rect 392 177 29 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_weapon_reload_bfg"
+		rect 423 177 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Grappling Hook:"
+		cvar "ui_wpflags_grapple"
+		rect 182 190 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 286 190 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_damage_gh"
+		rect 328 190 33 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 363 190 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 392 190 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_weapon_reload_hook"
+		rect 423 190 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Nailgun:"
+		cvar "ui_wpflags_ng"
+		rect 182 203 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_startingAmmo_ng"
+		rect 286 203 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_damage_ng"
+		rect 328 203 33 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 363 203 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 392 203 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_weapon_reload_ng"
+		rect 423 203 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Prox Launcher:"
+		cvar "ui_wpflags_pl"
+		rect 182 216 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_startingAmmo_pl"
+		rect 286 216 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_damage_pl"
+		rect 328 216 33 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_splashdamage_pl"
+		rect 363 216 27 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_splashradius_pl"
+		rect 392 216 29 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_weapon_reload_prox"
+		rect 423 216 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Chaingun:"
+		cvar "ui_wpflags_cg"
+		rect 182 229 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_startingAmmo_cg"
+		rect 286 229 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_damage_cg"
+		rect 328 229 33 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 363 229 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 392 229 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_weapon_reload_cg"
+		rect 423 229 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "HMG:"
+		cvar "ui_wpflags_hmg"
+		rect 182 242 100 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_startingAmmo_hmg"
+		rect 286 242 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_damage_hmg"
+		rect 328 242 33 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 363 242 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "---"
+		rect 392 242 128 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text ""
+		cvar "ui_weapon_reload_hmg"
+		rect 423 242 40 10
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 10
+		textscale .21
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { open customrules_weapons ; fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// MESSAGES	//
+
+	itemDef {
+		name message_rule
+		group grpmessage
+		style 0
+		rect 320 430 128 30
+		textalign 1
+		textstyle 1
+		textalignx 0
+		textaligny 25
+		textscale .416
+		text "Select to edit game rule"
+		forecolor 1 1 1 1
+		decoration
+		visible 0
+	}
+
+
+// AREA AROUND THE WEAPON TABLE	//
+
+	itemDef {
+		name nofocus
+		type ITEM_TYPE_BUTTON
+		style 0
+		text ""
+		rect 2 50 152 370
+		forecolor 1 1 1 1
+		visible 1
+	}
+
+	itemDef {
+		name nofocus
+		type ITEM_TYPE_BUTTON
+		style 0
+		text ""
+		rect 154 258 314 162
+		forecolor 1 1 1 1
+		visible 1
+	}
+
+	itemDef {
+		name nofocus
+		type ITEM_TYPE_BUTTON
+		style 0
+		text ""
+		rect 468 50 164 370
+		forecolor 1 1 1 1
+		visible 1
 	}
 
 }

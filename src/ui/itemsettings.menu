@@ -1,0 +1,1160 @@
+#include "ui/menudef.h"
+
+{
+\\ ITEM REMOVAL PAGE OF THE CUSTOM RULES \\
+
+  menuDef {
+	name "itemsettings"
+	visible 0
+	fullscreen MENU_TRUE
+	rect 0 0 640 480
+	background "menubacknologo"
+	focusColor 1 .75 0 1
+	disableColor .5 .5 .5 1
+	onEsc { hide back_alt ; show back ; hide grpmessage ; play "sound/misc/menu3.wav" ; close itemsettings ; open customrules ; open customrules_weapons ; open customrules_main }
+	onOpen { setitemcolor fadebox backcolor 0 0 0 1 ; fadeout fadebox ; hide back_alt ; show back ; hide grpmessage }
+
+	itemDef {
+		name menuback_b
+		style WINDOW_STYLE_SHADER
+		rect 0 0 640 480
+		background "menuback_b"
+		visible 1
+		decoration
+	}
+
+
+// BACKGROUNDS	//
+
+	itemDef { // Spanning BG
+		name window
+		rect 2 50 630 370
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
+	itemDef { // WEAPONS AND AMMO
+		name window
+		rect 2 50 228 370
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
+	itemDef { // ITEMS
+		name window
+		rect 232 50 200 370
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
+	itemDef { // POWERUPS
+		name window
+		rect 434 50 198 370
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
+
+// TOP BAR	//
+
+	itemDef {
+		name levelbar
+		style 2
+		text "ITEM SETTINGS"
+		rect 0 5 640 40
+		textstyle 6
+		textscale 0.416
+		textalign 1
+		textalignx 320
+		textaligny 27
+		forecolor 1 1 1 1
+		border 4
+		bordercolor 0.5 0.5 0.5 0.75
+		bordersize 2
+		backcolor 0.25 0.25 0.25 0.75
+		visible 1
+		decoration
+	}
+
+
+// WEAPONS AND AMMO	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "Remove:"
+		rect 53 60 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "(Weapon)"
+		rect 126 60 128 12
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 12
+		textscale .25
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "(Ammo)"
+		rect 186 60 128 12
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 12
+		textscale .25
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Machine Gun:"
+		cvar "ui_removeweapon_mg"
+		rect 53 75 120 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text ""
+		cvar "ui_removeammo_mg"
+		rect 194 75 34 12
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Shotgun:"
+		cvar "ui_removeweapon_sg"
+		rect 53 90 120 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text ""
+		cvar "ui_removeammo_sg"
+		rect 194 90 34 12
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Grenade Launcher:"
+		cvar "ui_removeweapon_gl"
+		rect 53 105 120 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text ""
+		cvar "ui_removeammo_gl"
+		rect 194 105 34 12
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Rocket Launcher:"
+		cvar "ui_removeweapon_rl"
+		rect 53 120 120 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text ""
+		cvar "ui_removeammo_rl"
+		rect 194 120 34 12
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Lightning Gun:"
+		cvar "ui_removeweapon_lg"
+		rect 53 135 120 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text ""
+		cvar "ui_removeammo_lg"
+		rect 194 135 34 12
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Railgun:"
+		cvar "ui_removeweapon_rg"
+		rect 53 150 120 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text ""
+		cvar "ui_removeammo_rg"
+		rect 194 150 34 12
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Plasma Gun:"
+		cvar "ui_removeweapon_pg"
+		rect 53 165 120 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text ""
+		cvar "ui_removeammo_pg"
+		rect 194 165 34 12
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "BFG10K:"
+		cvar "ui_removeweapon_bfg"
+		rect 53 180 120 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text ""
+		cvar "ui_removeammo_bfg"
+		rect 194 180 34 12
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Nailgun:"
+		cvar "ui_removeweapon_ng"
+		rect 53 195 120 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text ""
+		cvar "ui_removeammo_ng"
+		rect 194 195 34 12
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Prox Launcher:"
+		cvar "ui_removeweapon_pl"
+		rect 53 210 120 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text ""
+		cvar "ui_removeammo_pl"
+		rect 194 210 34 12
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Chaingun:"
+		cvar "ui_removeweapon_cg"
+		rect 53 225 120 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text ""
+		cvar "ui_removeammo_cg"
+		rect 194 225 34 12
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "HMG:"
+		cvar "ui_removeweapon_hmg"
+		rect 53 240 120 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text ""
+		cvar "ui_removeammo_hmg"
+		rect 194 240 34 12
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// ITEMS	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "Remove Item:"
+		rect 295 60 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "(Y/N)"
+		rect 368 60 128 12
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 12
+		textscale .25
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Armor Shard:"
+		cvar "ui_removeitem_armorShard"
+		rect 295 75 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Green Armor:"
+		cvar "ui_removeitem_armorJacket"
+		rect 295 90 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Yellow Armor:"
+		cvar "ui_removeitem_armorCombat"
+		rect 295 105 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Red Armor:"
+		cvar "ui_removeitem_armorBody"
+		rect 295 120 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "5 Health:"
+		cvar "ui_removeitem_healthSmall"
+		rect 295 135 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "25 Health:"
+		cvar "ui_removeitem_health"
+		rect 295 150 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "50 Health:"
+		cvar "ui_removeitem_healthLarge"
+		rect 295 165 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Mega Health:"
+		cvar "ui_removeitem_healthMega"
+		rect 295 180 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Personal Teleporter:"
+		cvar "ui_removeitem_teleporter"
+		rect 295 210 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Medkit:"
+		cvar "ui_removeitem_medkit"
+		rect 295 225 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Kamikaze:"
+		cvar "ui_removeitem_kamikaze"
+		rect 295 240 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Portal:"
+		cvar "ui_removeitem_portal"
+		rect 295 255 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Invulnerability:"
+		cvar "ui_removeitem_invulnerability"
+		rect 295 270 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// POWERUPS	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "Remove Powerup:"
+		rect 497 60 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_TEXT
+		text "(Y/N)"
+		rect 570 60 128 12
+		textalign ITEM_ALIGN_LEFT
+		textalignx 0
+		textaligny 12
+		textscale .25
+		forecolor .8 .8 .8 1
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Quad Damage:"
+		cvar "ui_removepowerup_quad"
+		rect 497 75 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Battle Suit:"
+		cvar "ui_removepowerup_enviro"
+		rect 497 90 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Haste:"
+		cvar "ui_removepowerup_haste"
+		rect 497 105 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Invisibility:"
+		cvar "ui_removepowerup_invis"
+		rect 497 120 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Regeneration:"
+		cvar "ui_removepowerup_regen"
+		rect 497 135 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Flight:"
+		cvar "ui_removepowerup_flight"
+		rect 497 150 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Scout:"
+		cvar "ui_removepowerup_scout"
+		rect 497 180 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Guard:"
+		cvar "ui_removepowerup_guard"
+		rect 497 195 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Doubler:"
+		cvar "ui_removepowerup_doubler"
+		rect 497 210 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Ammo Regen:"
+		cvar "ui_removepowerup_ammoregen"
+		rect 497 225 128 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// CLEAR / SELECT ALL	//
+
+	// A script is cut off at 1024 characters, so each button sets half of the cvars and then
+	// gives the focus to a hidden item, whose onFocus sets the rest and hands it back.
+
+	itemDef {
+		name clearall
+		group grpsettings
+		type ITEM_TYPE_BUTTON
+		text "Clear"
+		rect 469 375 128 12
+		textalign ITEM_ALIGN_CENTER
+		textalignx 64
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		action { play "sound/misc/menu1.wav" ; setcvar ui_removeweapon_mg 0 ; setcvar ui_removeammo_mg 0 ; setcvar ui_removeweapon_sg 0 ; setcvar ui_removeammo_sg 0 ; setcvar ui_removeweapon_gl 0 ; setcvar ui_removeammo_gl 0 ; setcvar ui_removeweapon_rl 0 ; setcvar ui_removeammo_rl 0 ; setcvar ui_removeweapon_lg 0 ; setcvar ui_removeammo_lg 0 ; setcvar ui_removeweapon_rg 0 ; setcvar ui_removeammo_rg 0 ; setcvar ui_removeweapon_pg 0 ; setcvar ui_removeammo_pg 0 ; setcvar ui_removeweapon_bfg 0 ; setcvar ui_removeammo_bfg 0 ; setcvar ui_removeweapon_ng 0 ; setcvar ui_removeammo_ng 0 ; setcvar ui_removeweapon_pl 0 ; setcvar ui_removeammo_pl 0 ; setcvar ui_removeweapon_cg 0 ; setcvar ui_removeammo_cg 0 ; setcvar ui_removeweapon_hmg 0 ; setcvar ui_removeammo_hmg 0 ; setfocus clearall2 }
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name clearall2
+		type ITEM_TYPE_BUTTON
+		style 0
+		text ""
+		rect 0 0 0 0
+		forecolor 1 1 1 1
+		visible 0
+		onFocus { setcvar ui_removeitem_armorShard 0 ; setcvar ui_removeitem_armorJacket 0 ; setcvar ui_removeitem_armorCombat 0 ; setcvar ui_removeitem_armorBody 0 ; setcvar ui_removeitem_healthSmall 0 ; setcvar ui_removeitem_health 0 ; setcvar ui_removeitem_healthLarge 0 ; setcvar ui_removeitem_healthMega 0 ; setcvar ui_removeitem_teleporter 0 ; setcvar ui_removeitem_medkit 0 ; setcvar ui_removeitem_kamikaze 0 ; setcvar ui_removeitem_portal 0 ; setcvar ui_removeitem_invulnerability 0 ; setcvar ui_removepowerup_quad 0 ; setcvar ui_removepowerup_enviro 0 ; setcvar ui_removepowerup_haste 0 ; setcvar ui_removepowerup_invis 0 ; setcvar ui_removepowerup_regen 0 ; setcvar ui_removepowerup_flight 0 ; setcvar ui_removepowerup_scout 0 ; setcvar ui_removepowerup_guard 0 ; setcvar ui_removepowerup_doubler 0 ; setcvar ui_removepowerup_ammoregen 0 ; setfocus clearall }
+	}
+
+	itemDef {
+		name selectall
+		group grpsettings
+		type ITEM_TYPE_BUTTON
+		text "Select All"
+		rect 469 390 128 12
+		textalign ITEM_ALIGN_CENTER
+		textalignx 64
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		action { play "sound/misc/menu1.wav" ; setcvar ui_removeweapon_mg 1 ; setcvar ui_removeammo_mg 1 ; setcvar ui_removeweapon_sg 1 ; setcvar ui_removeammo_sg 1 ; setcvar ui_removeweapon_gl 1 ; setcvar ui_removeammo_gl 1 ; setcvar ui_removeweapon_rl 1 ; setcvar ui_removeammo_rl 1 ; setcvar ui_removeweapon_lg 1 ; setcvar ui_removeammo_lg 1 ; setcvar ui_removeweapon_rg 1 ; setcvar ui_removeammo_rg 1 ; setcvar ui_removeweapon_pg 1 ; setcvar ui_removeammo_pg 1 ; setcvar ui_removeweapon_bfg 1 ; setcvar ui_removeammo_bfg 1 ; setcvar ui_removeweapon_ng 1 ; setcvar ui_removeammo_ng 1 ; setcvar ui_removeweapon_pl 1 ; setcvar ui_removeammo_pl 1 ; setcvar ui_removeweapon_cg 1 ; setcvar ui_removeammo_cg 1 ; setcvar ui_removeweapon_hmg 1 ; setcvar ui_removeammo_hmg 1 ; setfocus selectall2 }
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name selectall2
+		type ITEM_TYPE_BUTTON
+		style 0
+		text ""
+		rect 0 0 0 0
+		forecolor 1 1 1 1
+		visible 0
+		onFocus { setcvar ui_removeitem_armorShard 1 ; setcvar ui_removeitem_armorJacket 1 ; setcvar ui_removeitem_armorCombat 1 ; setcvar ui_removeitem_armorBody 1 ; setcvar ui_removeitem_healthSmall 1 ; setcvar ui_removeitem_health 1 ; setcvar ui_removeitem_healthLarge 1 ; setcvar ui_removeitem_healthMega 1 ; setcvar ui_removeitem_teleporter 1 ; setcvar ui_removeitem_medkit 1 ; setcvar ui_removeitem_kamikaze 1 ; setcvar ui_removeitem_portal 1 ; setcvar ui_removeitem_invulnerability 1 ; setcvar ui_removepowerup_quad 1 ; setcvar ui_removepowerup_enviro 1 ; setcvar ui_removepowerup_haste 1 ; setcvar ui_removepowerup_invis 1 ; setcvar ui_removepowerup_regen 1 ; setcvar ui_removepowerup_flight 1 ; setcvar ui_removepowerup_scout 1 ; setcvar ui_removepowerup_guard 1 ; setcvar ui_removepowerup_doubler 1 ; setcvar ui_removepowerup_ammoregen 1 ; setfocus selectall }
+	}
+
+
+// BACK BAR	//
+
+	itemDef {
+		name gotobar
+		style 2
+		rect 0 430 640 30
+		border 4
+		bordercolor 0.5 0.5 0.5 0.75
+		bordersize 2
+		backcolor 0 0 0 .75
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name back
+		style 3
+		background "ui/assets/backarrow.tga"
+		rect 16 424 50 50
+		visible 1
+		action { hide back_alt ; show back ; hide grpmessage ; play "sound/misc/menu3.wav" ; close itemsettings ; open customrules ; open customrules_weapons ; open customrules_main }
+		mouseEnter { hide back ; show back_alt ; fadein message_back }
+	}
+
+	itemDef {
+		name back_alt
+		style WINDOW_STYLE_SHADER
+		background "ui/assets/backarrow_alt.tga"
+		rect 14 422 54 54
+		backcolor 0 0 0 0
+		forecolor 1 1 1 1
+		visible 0
+		type ITEM_TYPE_BUTTON
+		mouseExit { hide back_alt ; show back ; fadeout message_back }
+		action { hide back_alt ; show back ; hide grpmessage ; play "sound/misc/menu3.wav" ; close itemsettings ; open customrules ; open customrules_weapons ; open customrules_main }
+	}
+
+
+// MESSAGES	//
+
+	itemDef {
+		name message_rule
+		group grpmessage
+		style 0
+		rect 320 430 128 30
+		textalign 1
+		textstyle 1
+		textalignx 0
+		textaligny 25
+		textscale .416
+		text "Select to edit game rule"
+		forecolor 1 1 1 1
+		decoration
+		visible 0
+	}
+
+	itemDef {
+		name message_back
+		group grpmessage
+		style 0
+		rect 320 430 128 30
+		textalign 1
+		textstyle 1
+		textalignx 0
+		textaligny 25
+		textscale .416
+		text "Back"
+		forecolor 1 1 1 1
+		decoration
+		visible 0
+	}
+
+	itemDef {
+		name fadebox
+		style WINDOW_STYLE_FILLED
+		background "ui/assets/fadebox.tga"
+		forecolor 0 0 0 1
+		backcolor 0 0 0 1
+		rect 0 0 640 480
+		visible 1
+		decoration
+	}
+
+}
+
+}

@@ -11,6 +11,8 @@
 	loadMenu { "ui/sp_demo.menu" }
  	loadMenu { "ui/createserver.menu" }
 	loadMenu { "ui/customrules.menu" }
+	loadMenu { "ui/itemsettings.menu" }
+	loadMenu { "ui/freezesettings.menu" }
 	loadMenu { "ui/maps.menu" }
 	loadMenu { "ui/controls.menu" }
 	loadMenu { "ui/cdkey.menu" }

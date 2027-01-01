@@ -1,0 +1,472 @@
+#include "ui/menudef.h"
+
+{
+\\ FREEZE TAG PAGE OF THE CUSTOM RULES \\
+
+  menuDef {
+	name "freezesettings"
+	visible 0
+	fullscreen MENU_TRUE
+	rect 0 0 640 480
+	background "menubacknologo"
+	focusColor 1 .75 0 1
+	disableColor .5 .5 .5 1
+	onEsc { hide back_alt ; show back ; hide grpmessage ; play "sound/misc/menu3.wav" ; close freezesettings ; open customrules ; open customrules_weapons ; open customrules_main }
+	onOpen { setitemcolor fadebox backcolor 0 0 0 1 ; fadeout fadebox ; hide back_alt ; show back ; hide grpmessage }
+
+	itemDef {
+		name menuback_b
+		style WINDOW_STYLE_SHADER
+		rect 0 0 640 480
+		background "menuback_b"
+		visible 1
+		decoration
+	}
+
+
+// BACKGROUNDS	//
+
+	itemDef { // Spanning BG
+		name window
+		rect 2 50 630 370
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
+	itemDef { // THAWING
+		name window
+		rect 2 50 208 370
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
+	itemDef { // ROUNDS AND RESPAWNING
+		name window
+		rect 212 50 209 58
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
+	itemDef { // TEAM WIPE
+		name window
+		rect 212 110 209 310
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
+	itemDef { // ROUND RESET
+		name window
+		rect 423 50 209 370
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
+
+// TOP BAR	//
+
+	itemDef {
+		name levelbar
+		style 2
+		text "FREEZE TAG SETTINGS"
+		rect 0 5 640 40
+		textstyle 6
+		textscale 0.416
+		textalign 1
+		textalignx 320
+		textaligny 27
+		forecolor 1 1 1 1
+		border 4
+		bordercolor 0.5 0.5 0.5 0.75
+		bordersize 2
+		backcolor 0.25 0.25 0.25 0.75
+		visible 1
+		decoration
+	}
+
+
+// THAWING	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Thaw Time:"
+		cvar "ui_freezeThawTime"
+		rect 82 60 122 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Thaw Radius:"
+		cvar "ui_freezeThawRadius"
+		rect 82 75 122 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Auto Thaw Time:"
+		cvar "ui_freezeAutoThawTime"
+		rect 82 90 122 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Thaw Tick:"
+		cvar "ui_freezeThawTick"
+		rect 82 105 122 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Thaw Through Surface:"
+		cvar "ui_freezeThawThroughSurface"
+		rect 82 120 122 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Thaw Winning Team:"
+		cvar "ui_freezeThawWinningTeam"
+		rect 82 135 122 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// ROUNDS AND RESPAWNING	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Round Delay:"
+		cvar "ui_freezeRoundDelay"
+		rect 303 60 112 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Protected Spawn Time:"
+		cvar "ui_freezeProtectedSpawnTime"
+		rect 303 75 112 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Environmental Respawn:"
+		cvar "ui_freezeEnvironmentalRespawnDelay"
+		rect 303 90 112 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// TEAM WIPE	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_NUMERICFIELD
+		text "Team Wipe Score:"
+		cvar "ui_freezeTeamWipeScore"
+		rect 303 120 112 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		maxchars 6
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_MULTI
+		text "Team Wipe Respawn:"
+		cvar "ui_freezeTeamWipeRespawn"
+		cvarFloatList { "Nobody" 0 "Team" 1 "All" 2 }
+		rect 303 135 112 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// ROUND RESET	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Reset Weapons On Round:"
+		cvar "ui_freezeResetWeaponsOnRound"
+		rect 528 60 98 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Reset Health On Round:"
+		cvar "ui_freezeResetHealthOnRound"
+		rect 528 75 98 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Reset Armor On Round:"
+		cvar "ui_freezeResetArmorOnRound"
+		rect 528 90 98 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Remove Powerups On Round:"
+		cvar "ui_freezeRemovePowerupsOnRound"
+		rect 528 105 98 12
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 12
+		textscale .25
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// BACK BAR	//
+
+	itemDef {
+		name gotobar
+		style 2
+		rect 0 430 640 30
+		border 4
+		bordercolor 0.5 0.5 0.5 0.75
+		bordersize 2
+		backcolor 0 0 0 .75
+		visible 1
+		decoration
+	}
+
+	itemDef {
+		name back
+		style 3
+		background "ui/assets/backarrow.tga"
+		rect 16 424 50 50
+		visible 1
+		action { hide back_alt ; show back ; hide grpmessage ; play "sound/misc/menu3.wav" ; close freezesettings ; open customrules ; open customrules_weapons ; open customrules_main }
+		mouseEnter { hide back ; show back_alt ; fadein message_back }
+	}
+
+	itemDef {
+		name back_alt
+		style WINDOW_STYLE_SHADER
+		background "ui/assets/backarrow_alt.tga"
+		rect 14 422 54 54
+		backcolor 0 0 0 0
+		forecolor 1 1 1 1
+		visible 0
+		type ITEM_TYPE_BUTTON
+		mouseExit { hide back_alt ; show back ; fadeout message_back }
+		action { hide back_alt ; show back ; hide grpmessage ; play "sound/misc/menu3.wav" ; close freezesettings ; open customrules ; open customrules_weapons ; open customrules_main }
+	}
+
+
+// MESSAGES	//
+
+	itemDef {
+		name message_rule
+		group grpmessage
+		style 0
+		rect 320 430 128 30
+		textalign 1
+		textstyle 1
+		textalignx 0
+		textaligny 25
+		textscale .416
+		text "Select to edit game rule"
+		forecolor 1 1 1 1
+		decoration
+		visible 0
+	}
+
+	itemDef {
+		name message_back
+		group grpmessage
+		style 0
+		rect 320 430 128 30
+		textalign 1
+		textstyle 1
+		textalignx 0
+		textaligny 25
+		textscale .416
+		text "Back"
+		forecolor 1 1 1 1
+		decoration
+		visible 0
+	}
+
+	itemDef {
+		name fadebox
+		style WINDOW_STYLE_FILLED
+		background "ui/assets/fadebox.tga"
+		forecolor 0 0 0 1
+		backcolor 0 0 0 1
+		rect 0 0 640 480
+		visible 1
+		decoration
+	}
+
+}
+
+}
