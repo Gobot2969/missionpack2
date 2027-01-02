@@ -248,6 +248,7 @@ itemDef {
       	border 0
       	bordercolor 0 0 0 0
 	action { ui_script FindPlayer }
+      	onAccept { uiScript FindPlayer }
       	visible 1 
     	}
 

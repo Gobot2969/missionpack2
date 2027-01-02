@@ -109,6 +109,7 @@ itemDef {
 	forecolor 1 1 1 1
 	backcolor 0 0 .5 .25
 	outlinecolor .1 .1 .7 .5
+	onAccept { play "sound/misc/menu3.wav" ; close maps ; open createserver }
 	visible 1
 	columns 1 2 190 25
 	mouseEnter { fadein message_arena ; setitemcolor maplist bordercolor .7 0 0 1 } 

@@ -235,6 +235,40 @@ place in the order, and Tab goes on from there.
 
 Team Arena skips all of these keywords with a message in the console.
 
+### Going into items
+
+Enter, or A on a gamepad, goes *into* an item that has a value or a list. Until Esc or Enter
+gets out again, the arrow keys belong to the item: left and right change a choice, a Yes/No
+or a slider, and a list scrolls. Every change counts right away, and getting out keeps it. Tab
+gets out too, and so do Up and Down, except in a list. Arrows blink around a choice in the
+meantime. A list has a border in the menu's `focusColor`, which blinks while you are inside.
+Clicks work as they always have.
+
+`onAccept` in an `itemDef` is a script for Enter while inside the item, after getting out of
+it. Nothing else runs it, unlike `action`, which runs at every change. Text fields can have one
+too. A list without it runs its `doubleClick`, and an empty `onAccept { }` prevents that.
+
+This goes back to Create Server with the map that was picked:
+
+```
+itemDef {
+  name maplist
+  type ITEM_TYPE_LISTBOX
+  feeder FEEDER_MAPS_NEW
+  onAccept { play "sound/misc/menu3.wav" ; close maps ; open createserver }
+  ...
+}
+```
+
+Unlike the keywords above, this one breaks the item in Team Arena, because of the `{ }`. If a
+file should work there too, put it in an `#ifdef` with something that only our `menudef.h` has:
+
+```
+#ifdef NAV_LAYOUT_ALL
+  onAccept { play "sound/misc/menu3.wav" ; close maps ; open createserver }
+#endif
+```
+
 ## 6. Limits
 
 | What | Limit |

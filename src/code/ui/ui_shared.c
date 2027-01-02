@@ -61,7 +61,11 @@ static qboolean menuNavActive;		// the keys moved the focus last, not the mouse
 static menuDef_t *menuNavPending;	// just opened, may need its first focus
 static menuDef_t *menuNavOver;		// the keys are in this menu, while menuNavHome is the one in use
 static menuDef_t *menuNavHome;
+static itemDef_t *menuNavItem;		// Enter went into this one, so it gets the arrow keys
+static int menuNavItemTime;			// for the blinking arrows
 static itemDef_t *Menu_NavTab(menuDef_t *menu, int step);
+static void Item_TextField_NavMove(itemDef_t *item, int key);
+static void Item_NavPaint(itemDef_t *item);
 static void Menu_NavOpened(void);
 void Menu_HandleKey(menuDef_t *menu, int key, qboolean down);
 // END Dimmskii
@@ -2282,25 +2286,24 @@ qboolean Item_TextField_HandleKey(itemDef_t *item, int key) {
 			}
 		}
 
-		if (key == K_TAB || key == K_DOWNARROW || key == K_KP_DOWNARROW) {
-			newItem = Menu_SetNextCursorItem(item->parent);
-			if (newItem && (newItem->type == ITEM_TYPE_EDITFIELD || newItem->type == ITEM_TYPE_NUMERICFIELD)) {
-				g_editItem = newItem;
-			} else if (newItem) { // ~Dimmskii - or it goes on editing the one we left
-				g_editingField = qfalse;
-				g_editItem = NULL;
-			}
+		// ~Dimmskii - by where things are, and back with Shift+Tab
+		if ( key == K_TAB || key == K_DOWNARROW || key == K_KP_DOWNARROW || key == K_UPARROW || key == K_KP_UPARROW ) {
+			Item_TextField_NavMove( item, key );
 		}
+//		if (key == K_TAB || key == K_DOWNARROW || key == K_KP_DOWNARROW) {
+//			newItem = Menu_SetNextCursorItem(item->parent);
+//			if (newItem && (newItem->type == ITEM_TYPE_EDITFIELD || newItem->type == ITEM_TYPE_NUMERICFIELD)) {
+//				g_editItem = newItem;
+//			}
+//		}
 
-		if (key == K_UPARROW || key == K_KP_UPARROW) {
-			newItem = Menu_SetPrevCursorItem(item->parent);
-			if (newItem && (newItem->type == ITEM_TYPE_EDITFIELD || newItem->type == ITEM_TYPE_NUMERICFIELD)) {
-				g_editItem = newItem;
-			} else if (newItem) { // ~Dimmskii
-				g_editingField = qfalse;
-				g_editItem = NULL;
-			}
-		}
+//		if (key == K_UPARROW || key == K_KP_UPARROW) {
+//			newItem = Menu_SetPrevCursorItem(item->parent);
+//			if (newItem && (newItem->type == ITEM_TYPE_EDITFIELD || newItem->type == ITEM_TYPE_NUMERICFIELD)) {
+//				g_editItem = newItem;
+//			}
+//		}
+		// END Dimmskii
 
 		if ( key == K_ENTER || key == K_KP_ENTER || key == K_ESCAPE)  {
 			return qfalse;
@@ -2679,6 +2682,7 @@ void  Menus_Activate(menuDef_t *menu) {
 	// ~Dimmskii
 	menuNavPending = menu;
 	menuNavOver = NULL;
+	menuNavItem = NULL;
 	// END Dimmskii
 	if (menu->onOpen) {
 		itemDef_t item;
@@ -3549,6 +3553,7 @@ only the first one counts until it is let go.
 
 static int navHeldButton, navHeldKey, navHeldTime;	// time is 0 if the engine repeats it
 static int navOtherButton, navOtherKey;				// the ignored one
+static int navEnterButton, navEnterTime;			// the one that pressed Enter last
 
 static void Menu_NavHeld( int button, int key ) {
 	navHeldButton = button;
@@ -3564,6 +3569,22 @@ static qboolean Menu_NavIsStick( int button ) {
 }
 
 qboolean Display_NavHold( int button, int key, qboolean down ) {
+	// holding Enter down must not go into an item and right out of it again
+	if ( button == navEnterButton && down ) {
+		if ( DC->realTime - navEnterTime < 1500 ) {
+			navEnterTime = DC->realTime;
+			return qfalse;
+		}
+	}
+	if ( !( button & K_CHAR_FLAG ) ) {
+		if ( down ) {
+			navEnterButton = ( key == K_ENTER ) ? button : 0;
+			navEnterTime = DC->realTime;
+		} else if ( button == navEnterButton ) {
+			navEnterButton = 0;
+		}
+	}
+
 	if ( !down ) {
 		if ( button == navOtherButton ) {
 			navOtherButton = 0;
@@ -3619,6 +3640,293 @@ void Display_NavFrame( void ) {
 }
 
 /*
+=======================================================================
+
+  INSIDE AN ITEM
+
+  Enter goes into an item that has a value or a list, and Escape or Enter gets out again.
+  In between the arrow keys belong to the item. Text fields are the same, but have their
+  own g_editingField for it.
+
+=======================================================================
+*/
+
+// whether Enter goes into it instead of pressing it
+static qboolean Item_NavCanEnter( itemDef_t *item ) {
+	switch ( item->type ) {
+		case ITEM_TYPE_LISTBOX:
+			return item->typeData ? qtrue : qfalse;
+		case ITEM_TYPE_YESNO:
+			return item->cvar ? qtrue : qfalse;
+		case ITEM_TYPE_MULTI:
+		case ITEM_TYPE_SLIDER:
+			return ( item->cvar && item->typeData ) ? qtrue : qfalse;
+#ifndef CGAME
+		case ITEM_TYPE_OWNERDRAW:
+			// the ones in UI_OwnerDrawHandleKey
+			switch ( item->window.ownerDraw ) {
+				case UI_HANDICAP:
+				case UI_EFFECTS:
+				case UI_CLANNAME:
+				case UI_GAMETYPE:
+				case UI_JOINGAMETYPE:
+				case UI_HOSTGAMEFACTORY:
+				case UI_SKILL:
+				case UI_NETSOURCE:
+				case UI_NETFILTER:
+				case UI_OPPONENT_NAME:
+				case UI_BOTNAME:
+				case UI_BOTSKILL:
+				case UI_REDBLUE:
+				case UI_CROSSHAIR:
+				case UI_SELECTEDPLAYER:
+					return qtrue;
+			}
+			return ( ( item->window.ownerDraw >= UI_BLUETEAM1 && item->window.ownerDraw <= UI_BLUETEAM7 )
+				|| ( item->window.ownerDraw >= UI_REDTEAM1 && item->window.ownerDraw <= UI_REDTEAM7 ) ) ? qtrue : qfalse;
+#endif
+	}
+	return qfalse;
+}
+
+// the item that the keys are inside of, if it is still there
+static itemDef_t *Menu_NavInside( menuDef_t *menu ) {
+	if ( menuNavItem && ( !menuNavActive || menuNavItem->parent != menu || !( menuNavItem->window.flags & WINDOW_HASFOCUS )
+		|| !Item_NavPresent( menuNavItem ) || !Item_NavEnabled( menuNavItem ) ) ) {
+		menuNavItem = NULL;
+	}
+	return menuNavItem;
+}
+
+/*
+=================
+Display_NavInside
+
+Whether Escape only gets out of an item, and not out of the menu.
+=================
+*/
+qboolean Display_NavInside( void ) {
+	return ( g_editingField || g_waitingForKey || Menu_NavInside( Menu_GetFocused() ) ) ? qtrue : qfalse;
+}
+
+/*
+=================
+Item_NavAccept
+
+Enter inside an item: its onAccept, or the double click of a list that has none.
+=================
+*/
+static void Item_NavAccept( itemDef_t *item ) {
+	listBoxDef_t	*list;
+
+	if ( item->nav && item->nav->accept ) {
+		Item_RunScript( item, item->nav->accept );
+	} else if ( item->type == ITEM_TYPE_LISTBOX ) {
+		list = (listBoxDef_t *)item->typeData;
+		if ( list->doubleClick && DC->feederCount( item->special ) > 0 ) {
+			Item_RunScript( item, list->doubleClick );
+		}
+	}
+}
+
+/*
+=================
+Item_NavStep
+
+Changes the value like a click of the left or right mouse button. Sliders move by about 5%.
+=================
+*/
+static void Item_NavStep( itemDef_t *item, int dir ) {
+	int				key = ( dir > 0 ) ? K_MOUSE1 : K_MOUSE2;
+	float			step, value;
+	editFieldDef_t	*range;
+
+	switch ( item->type ) {
+		case ITEM_TYPE_YESNO:
+			Item_YesNo_HandleKey( item, key );
+			break;
+		case ITEM_TYPE_MULTI:
+			Item_Multi_HandleKey( item, key );
+			break;
+		case ITEM_TYPE_OWNERDRAW:
+			Item_OwnerDraw_HandleKey( item, key );
+			break;
+		case ITEM_TYPE_SLIDER:
+			range = (editFieldDef_t *)item->typeData;
+			step = ( range->maxVal - range->minVal ) / 20;
+			if ( step > 1 ) {
+				step = (int)step;
+			}
+			if ( step <= 0 ) {
+				return;
+			}
+			// go to the next whole step, the mouse can leave it in between
+			value = ( DC->getCVarValue( item->cvar ) - range->minVal ) / step;
+			value = ( dir > 0 ) ? floor( value + 0.01f ) + 1 : ceil( value - 0.01f ) - 1;
+			value = range->minVal + value * step;
+			if ( value < range->minVal ) {
+				value = range->minVal;
+			} else if ( value > range->maxVal ) {
+				value = range->maxVal;
+			}
+			DC->setCVar( item->cvar, va( "%f", value ) );
+			break;
+	}
+	Item_Action( item );
+	menuNavItemTime = DC->realTime;
+}
+
+/*
+=================
+Item_NavKey
+
+A key while inside an item. Returns qfalse if it is for the menu after all.
+=================
+*/
+static qboolean Item_NavKey( itemDef_t *item, int key ) {
+	qboolean	sideways = qfalse;
+
+	switch ( key ) {
+		case K_ESCAPE:
+			menuNavItem = NULL;
+			return qtrue;
+		case K_ENTER:
+			menuNavItem = NULL;
+			Item_NavAccept( item );
+			return qtrue;
+		case K_TAB:
+		case K_MOUSE1:
+		case K_MOUSE2:
+		case K_MOUSE3:
+			menuNavItem = NULL;
+			return qfalse;
+		case K_LEFTARROW:
+		case K_KP_LEFTARROW:
+		case K_RIGHTARROW:
+		case K_KP_RIGHTARROW:
+			sideways = qtrue;
+			// fall through
+		case K_UPARROW:
+		case K_KP_UPARROW:
+		case K_DOWNARROW:
+		case K_KP_DOWNARROW:
+			if ( item->type == ITEM_TYPE_LISTBOX ) {
+				if ( sideways != ( ( item->window.flags & WINDOW_HORIZONTAL ) != 0 ) ) {
+					return qtrue;	// has to get out first
+				}
+				break;
+			}
+			if ( !sideways ) {
+				menuNavItem = NULL;
+				return qfalse;
+			}
+			Item_NavStep( item, ( key == K_RIGHTARROW || key == K_KP_RIGHTARROW ) ? 1 : -1 );
+			return qtrue;
+	}
+	if ( item->type == ITEM_TYPE_LISTBOX && Item_ListBox_HandleKey( item, key, qtrue, qtrue ) ) {
+		Item_Action( item );
+		return qtrue;
+	}
+	return qfalse;
+}
+
+/*
+=================
+Item_TextField_NavMove
+
+Tab, Up or Down while editing. Goes on editing if that leads to another field.
+=================
+*/
+static void Item_TextField_NavMove( itemDef_t *item, int key ) {
+	menuDef_t	*menu = (menuDef_t *)item->parent;
+	itemDef_t	*next;
+
+	if ( key == K_TAB ) {
+		Menu_NavTab( menu, trap_Key_IsDown( K_SHIFT ) ? -1 : 1 );
+	} else {
+		Menu_NavMove( menu, ( key == K_UPARROW || key == K_KP_UPARROW ) ? NAV_UP : NAV_DOWN );
+	}
+	next = Menu_NavFocused( menu );
+	if ( next && ( next->type == ITEM_TYPE_EDITFIELD || next->type == ITEM_TYPE_NUMERICFIELD ) ) {
+		g_editItem = next;
+	} else {
+		g_editingField = qfalse;
+		g_editItem = NULL;
+	}
+}
+
+#define NAV_ARROW	7.0f	// how wide the arrows can be
+#define NAV_BORDER	1.5f	// of lists
+
+/*
+=================
+Item_NavPaint
+
+Shows that the keys are on a list, and arrows around the choice that they are changing.
+=================
+*/
+static void Item_NavPaint( itemDef_t *item ) {
+	float		x, y, w, arrow, scale;
+	rectDef_t	rect;
+	qboolean	inside = ( item == menuNavItem );
+	menuDef_t	*menu = (menuDef_t *)item->parent;
+
+	if ( !menuNavActive || !( item->window.flags & WINDOW_HASFOCUS ) ) {
+		return;
+	}
+	if ( inside && ( ( DC->realTime - menuNavItemTime ) / BLINK_DIVISOR ) & 1 ) {
+		return;
+	}
+	if ( item->type == ITEM_TYPE_LISTBOX ) {
+		rect = item->window.rect;
+		DC->fillRect( rect.x, rect.y, rect.w, NAV_BORDER, menu->focusColor );
+		DC->fillRect( rect.x, rect.y + rect.h - NAV_BORDER, rect.w, NAV_BORDER, menu->focusColor );
+		DC->fillRect( rect.x, rect.y, NAV_BORDER, rect.h, menu->focusColor );
+		DC->fillRect( rect.x + rect.w - NAV_BORDER, rect.y, NAV_BORDER, rect.h, menu->focusColor );
+		return;
+	}
+	if ( !inside || item->type == ITEM_TYPE_SLIDER ) {
+		return;
+	}
+
+	x = item->textRect.x;
+	y = item->textRect.y;
+	w = 0;
+	if ( item->text ) {
+		x += item->textRect.w + 8;
+	}
+	switch ( item->type ) {
+		case ITEM_TYPE_YESNO:
+			w = DC->textWidth( DC->getCVarValue( item->cvar ) != 0 ? "Yes" : "No", item->textscale, 0 );
+			break;
+		case ITEM_TYPE_MULTI:
+			w = DC->textWidth( Item_Multi_Setting( item ), item->textscale, 0 );
+			break;
+#ifndef CGAME
+		case ITEM_TYPE_OWNERDRAW:
+			y = item->window.rect.y + item->textaligny;
+			if ( !item->text ) {
+				x = item->window.rect.x + item->textalignx;
+			} else if ( !item->text[0] ) {
+				x -= 8;
+			}
+			w = UI_ChoiceWidth( item->window.ownerDraw, item->textscale, item->window.rect.w );
+			break;
+#endif
+	}
+	// the left one has to fit between the label and the value
+	scale = item->textscale;
+	arrow = DC->textWidth( "<", scale, 0 );
+	if ( arrow > NAV_ARROW ) {
+		y -= DC->textHeight( "<", scale, 0 ) * ( 1 - NAV_ARROW / arrow ) / 2;
+		scale *= NAV_ARROW / arrow;
+		arrow = NAV_ARROW;
+	}
+	DC->drawText( x - arrow - 1, y, scale, menu->focusColor, "<", 0, 0, item->textStyle );
+	DC->drawText( x + w + 1, y, scale, menu->focusColor, ">", 0, 0, item->textStyle );
+}
+
+/*
 =================
 Menu_NavKey
 
@@ -3627,7 +3935,6 @@ Returns qtrue if the key was used to move around.
 */
 static qboolean Menu_NavKey( menuDef_t *menu, int key ) {
 	navDir_t	dir;
-	itemDef_t	*item;
 
 	switch ( key ) {
 		case K_TAB:
@@ -3651,14 +3958,6 @@ static qboolean Menu_NavKey( menuDef_t *menu, int key ) {
 			break;
 		default:
 			return qfalse;
-	}
-
-	// a list scrolls with two of the directions
-	item = Menu_NavFocused( menu );
-	if ( item && item->type == ITEM_TYPE_LISTBOX && Item_NavPresent( item ) && Item_NavEnabled( item )
-		&& Rect_ContainsPoint( &item->window.rect, DC->cursorx, DC->cursory )
-		&& ( dir == NAV_LEFT || dir == NAV_RIGHT ) == ( ( item->window.flags & WINDOW_HORIZONTAL ) != 0 ) ) {
-		return qfalse;
 	}
 
 	Menu_NavMove( menu, dir );
@@ -3689,8 +3988,14 @@ void Menu_HandleKey(menuDef_t *menu, int key, qboolean down) {
 
 	if (g_editingField && down) {
 		if (!Item_TextField_HandleKey(g_editItem, key)) {
+			item = g_editItem; // ~Dimmskii
 			g_editingField = qfalse;
 			g_editItem = NULL;
+			// ~Dimmskii
+			if ( key == K_ENTER ) {
+				Item_NavAccept( item );
+			}
+			// END Dimmskii
 			inHandler = qfalse;
 			return;
 		} else if (key == K_MOUSE1 || key == K_MOUSE2 || key == K_MOUSE3) {
@@ -3721,6 +4026,10 @@ void Menu_HandleKey(menuDef_t *menu, int key, qboolean down) {
 	}
 
 	// ~Dimmskii
+	if ( down && !g_editingField && Menu_NavInside( menu ) && Item_NavKey( menuNavItem, key ) ) {
+		inHandler = qfalse;
+		return;
+	}
 	over = Menu_NavCurrent( menu );
 	if ( down && !g_editingField && Menu_NavKey( over, key ) ) {
 		inHandler = qfalse;
@@ -3742,20 +4051,21 @@ void Menu_HandleKey(menuDef_t *menu, int key, qboolean down) {
 		}
 	}
 
-	// ~Dimmskii - in another menu only lists take keys, to scroll
-	if ( over != menu ) {
-		item = Menu_NavFocused( over );
-		if ( item && ( item->type != ITEM_TYPE_LISTBOX || key == K_ESCAPE ) ) {
-			item = NULL;
-		}
-	}
-	// it may have been hidden or grayed out since it got the focus
+	// ~Dimmskii - it may have been hidden or grayed out since it got the focus
 	if ( item && ( !Item_EnableShowViaCvar( item, CVAR_ENABLE ) || !Item_EnableShowViaCvar( item, CVAR_SHOW ) ) ) {
 		item = NULL;
 	}
-	// sliders go by where the mouse is, so don't let Enter set them to anything
-	if ( menuNavActive && key == K_ENTER && item && item->type == ITEM_TYPE_SLIDER ) {
-		item = NULL;
+	if ( key == K_ENTER && item && Item_NavCanEnter( item ) ) {
+		if ( down ) {
+			Menu_NavFocus( menu, item );
+			menuNavItem = item;
+			menuNavItemTime = DC->realTime;
+		}
+		inHandler = qfalse;
+		return;
+	}
+	if ( key == K_ENTER && down ) {
+		menuNavActive = qtrue;	// so that a menu it opens gets its first focus
 	}
 	// binds keep every key to themselves, but this one has to get out of the menu
 	if ( key == K_ESCAPE && item && item->type == ITEM_TYPE_BIND ) {
@@ -5354,6 +5664,7 @@ void Item_Paint(itemDef_t *item) {
     default:
       break;
   }
+	Item_NavPaint( item ); // ~Dimmskii
 
 }
 
@@ -6208,6 +6519,10 @@ qboolean ItemParse_navPrev( itemDef_t *item, int handle ) {
 	return ItemParse_navTo( item, handle, NAV_PREV );
 }
 
+qboolean ItemParse_onAccept( itemDef_t *item, int handle ) {
+	return ( Item_NavHints( item ) && PC_Script_Parse( handle, &item->nav->accept ) ) ? qtrue : qfalse;
+}
+
 qboolean ItemParse_navSkip( itemDef_t *item, int handle ) {
 	if ( !Item_NavHints( item ) ) {
 		return qfalse;
@@ -6599,6 +6914,7 @@ keywordHash_t itemParseKeywords[] = {
 	{"navNext", ItemParse_navNext, NULL},
 	{"navPrev", ItemParse_navPrev, NULL},
 	{"navSkip", ItemParse_navSkip, NULL},
+	{"onAccept", ItemParse_onAccept, NULL},
 	// End DIMMSKII
 	{NULL, NULL, NULL}
 };
@@ -7144,6 +7460,10 @@ void Menu_PaintAll(void) {
 
 void Menu_Reset(void) {
 	menuCount = 0;
+	// ~Dimmskii
+	menuNavPending = menuNavOver = menuNavHome = NULL;
+	menuNavItem = NULL;
+	// END Dimmskii
 }
 
 displayContextDef_t *Display_GetContext(void) {

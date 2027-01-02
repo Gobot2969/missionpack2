@@ -3112,6 +3112,65 @@ static qboolean UI_SelectedPlayer_HandleKey(int flags, float *special, int key) 
 }
 
 
+// ~Dimmskii
+/*
+=================
+UI_ChoiceWidth
+
+How wide the value of an ownerdraw choice is, for the arrows around it. Not part of
+UI_OwnerDrawWidth, because that also moves the text of centered items.
+=================
+*/
+int UI_ChoiceWidth( int ownerDraw, float scale, float w ) {
+	int			value;
+	qboolean	blue;
+	const char	*s;
+
+	switch ( ownerDraw ) {
+		case UI_EFFECTS:
+			return 128;
+		case UI_CROSSHAIR:
+			return w;
+		case UI_JOINGAMETYPE:
+			s = uiInfo.joinGameTypes[ui_joinGameType.integer].gameType;
+			break;
+		case UI_BOTNAME:
+			value = uiInfo.botIndex;
+			s = UI_GetBotNameByNumber( value >= UI_GetNumBots() ? 0 : value );
+			break;
+		case UI_BOTSKILL:
+			s = ( uiInfo.skillIndex >= 0 && uiInfo.skillIndex < numSkillLevels ) ? skillLevels[uiInfo.skillIndex] : "";
+			break;
+		case UI_REDBLUE:
+			s = ( uiInfo.redBlue == 0 ) ? "Red" : "Blue";
+			break;
+		case UI_OPPONENT_NAME:
+			s = UI_Cvar_VariableString( "ui_opponentName" );
+			break;
+		case UI_SELECTEDPLAYER:
+			s = UI_Cvar_VariableString( uiInfo.teamLeader ? "cg_selectedPlayerName" : "name" );
+			break;
+		default:
+			blue = ( ownerDraw >= UI_BLUETEAM1 && ownerDraw <= UI_BLUETEAM7 );
+			if ( !blue && ( ownerDraw < UI_REDTEAM1 || ownerDraw > UI_REDTEAM7 ) ) {
+				return UI_OwnerDrawWidth( ownerDraw, scale );
+			}
+			// that one counts the number in front of the name too
+			value = trap_Cvar_VariableValue( blue ? va( "ui_blueteam%i", ownerDraw - UI_BLUETEAM1 + 1 ) : va( "ui_redteam%i", ownerDraw - UI_REDTEAM1 + 1 ) );
+			if ( value <= 0 ) {
+				s = "Closed";
+			} else if ( value == 1 ) {
+				s = "Human";
+			} else {
+				value -= 2;
+				s = UI_GetBotNameByNumber( value >= UI_GetNumBots() ? 0 : value );
+			}
+			break;
+	}
+	return Text_Width( s, scale, 0 );
+}
+// END Dimmskii
+
 static qboolean UI_OwnerDrawHandleKey(int ownerDraw, int flags, float *special, int key) {
   switch (ownerDraw) {
     case UI_HANDICAP:
@@ -6560,7 +6619,8 @@ void _UI_KeyEvent( int key, qboolean down ) {
   if (Menu_Count() > 0) {
     menuDef_t *menu = Menu_GetFocused();
 		if (menu) {
-			if (key == K_ESCAPE && down && !Menus_AnyFullScreenVisible()) {
+//			if (key == K_ESCAPE && down && !Menus_AnyFullScreenVisible()) {
+			if (key == K_ESCAPE && down && !Menus_AnyFullScreenVisible() && !Display_NavInside()) { // ~Dimmskii - gets out of the item first
 				Menus_CloseAll();
 			} else {
 				Menu_HandleKey(menu, key, down );

@@ -224,6 +224,7 @@ typedef struct {
 	const char *id;					// navId
 	const char *to[NUM_NAV_DIRS];	// navUp, navDown, navLeft, navRight, navNext, navPrev. NULL if not set, "" to stop
 	qboolean skip;					// navSkip
+	const char *accept;				// onAccept script, NULL if not set
 } navHints_t;
 // END Dimmskii
 
@@ -491,6 +492,8 @@ void		Display_NavStop( void );
 int			Display_NavTranslateKey( int key );
 qboolean	Display_NavHold( int button, int key, qboolean down );
 void		Display_NavFrame( void );
+qboolean	Display_NavInside( void );
+int			UI_ChoiceWidth( int ownerDraw, float scale, float w );	// in ui_main.c
 // END Dimmskii
 
 #endif

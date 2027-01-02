@@ -92,6 +92,7 @@ itemDef {
 	forecolor 1 1 1 1
 	backcolor 0 0 .5 .25
 	outlinecolor .1 .1 .7 .5
+	onAccept { close demo ; uiScript RunDemo }
 	visible 1
 	mouseEnter { fadein message_demos ; setitemcolor demolist bordercolor .7 0 0 1 } 
 	mouseExit { fadeout message_demos ; setitemcolor demolist bordercolor .5 .5 .5 .5 } 
