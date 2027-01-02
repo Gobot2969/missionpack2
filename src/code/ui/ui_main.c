@@ -1274,7 +1274,8 @@ static void UI_DrawClanCinematic(rectDef_t *rect, float scale, vec4_t color) {
 
 static void UI_DrawPreviewCinematic(rectDef_t *rect, float scale, vec4_t color) {
 	if (uiInfo.previewMovie > -2) {
-		uiInfo.previewMovie = trap_CIN_PlayCinematic(va("%s.roq", uiInfo.movieList[uiInfo.movieIndex]), 0, 0, 0, 0, (CIN_loop | CIN_silent) );
+//		uiInfo.previewMovie = trap_CIN_PlayCinematic(va("%s.roq", uiInfo.movieList[uiInfo.movieIndex]), 0, 0, 0, 0, (CIN_loop | CIN_silent) );
+		uiInfo.previewMovie = trap_CIN_PlayCinematic(va("%s.roq", uiInfo.movieFiles[uiInfo.movieIndex]), 0, 0, 0, 0, (CIN_loop | CIN_silent) ); // ~Dimmskii
 		if (uiInfo.previewMovie >= 0) {
 		  trap_CIN_RunCinematic(uiInfo.previewMovie);
 			trap_CIN_SetExtents(uiInfo.previewMovie, rect->x, rect->y, rect->w, rect->h);
@@ -3417,6 +3418,7 @@ static void UI_LoadMovies() {
 			if (!Q_stricmp(moviename +  len - 4,".roq")) {
 				moviename[len-4] = '\0';
 			}
+			uiInfo.movieFiles[i] = String_Alloc(moviename); // ~Dimmskii - before the capitals
 			Q_strupr(moviename);
 			uiInfo.movieList[i] = String_Alloc(moviename);
 			moviename += len + 1;
@@ -3432,6 +3434,7 @@ static void UI_LoadMovies() {
 UI_LoadDemos
 ===============
 */
+/*
 static void UI_LoadDemos() {
 	char	demolist[4096];
 	char demoExt[32];
@@ -3461,6 +3464,46 @@ static void UI_LoadDemos() {
 	}
 
 }
+*/
+// ~Dimmskii
+/*
+===============
+UI_LoadDemos
+
+Lists the demos of every protocol, and leaves it to the engine which ones it can play. Names
+are in capitals like in Team Arena, but the file is opened by its real name, since that
+matters on Linux.
+===============
+*/
+static void UI_LoadDemos() {
+	static char	demolist[16384];
+	char		name[MAX_QPATH], demoExt[32];
+	char		*demoname, *ext;
+	int			i, count;
+
+	Com_sprintf( demoExt, sizeof( demoExt ), ".dm_%d", (int)trap_Cvar_VariableValue( "protocol" ) );
+
+	uiInfo.demoCount = 0;
+	count = trap_FS_GetFileList( "demos", "", demolist, sizeof( demolist ) );
+	demoname = demolist;
+	for ( i = 0; i < count && uiInfo.demoCount < MAX_DEMOS; i++, demoname += strlen( demoname ) + 1 ) {
+		ext = Q_strrchr( demoname, '.' );
+		if ( !ext || Q_stricmpn( ext, ".dm", 3 ) || strchr( demoname, '"' ) ) {
+			continue;
+		}
+		uiInfo.demoFiles[uiInfo.demoCount] = String_Alloc( demoname );
+
+		// only other protocols show their extension
+		Q_strncpyz( name, demoname, sizeof( name ) );
+		if ( !Q_stricmp( ext, demoExt ) && ext - demoname < sizeof( name ) ) {
+			name[ext - demoname] = '\0';
+		}
+		Q_strupr( name );
+		uiInfo.demoList[uiInfo.demoCount] = String_Alloc( name );
+		uiInfo.demoCount++;
+	}
+}
+// END Dimmskii
 
 
 static qboolean UI_SetNextMap(int actual, int index) {
@@ -4470,12 +4513,18 @@ static void UI_RunMenuScript(char **args) {
 			if (uiInfo.previewMovie >= 0) {
 			  trap_CIN_StopCinematic(uiInfo.previewMovie);
 			}
-			trap_Cmd_ExecuteText( EXEC_APPEND, va("cinematic %s.roq 2\n", uiInfo.movieList[uiInfo.movieIndex]));
+//			trap_Cmd_ExecuteText( EXEC_APPEND, va("cinematic %s.roq 2\n", uiInfo.movieList[uiInfo.movieIndex]));
+			trap_Cmd_ExecuteText( EXEC_APPEND, va("cinematic \"%s.roq\" 2\n", uiInfo.movieFiles[uiInfo.movieIndex])); // ~Dimmskii
 		} else if (Q_stricmp(name, "RunMod") == 0) {
 			trap_Cvar_Set( "fs_game", uiInfo.modList[uiInfo.modIndex].modName);
 			trap_Cmd_ExecuteText( EXEC_APPEND, "vid_restart;" );
 		} else if (Q_stricmp(name, "RunDemo") == 0) {
-			trap_Cmd_ExecuteText( EXEC_APPEND, va("demo %s\n", uiInfo.demoList[uiInfo.demoIndex]));
+//			trap_Cmd_ExecuteText( EXEC_APPEND, va("demo %s\n", uiInfo.demoList[uiInfo.demoIndex]));
+			// ~Dimmskii
+			if ( uiInfo.demoIndex >= 0 && uiInfo.demoIndex < uiInfo.demoCount ) {
+				trap_Cmd_ExecuteText( EXEC_APPEND, va( "demo \"%s\"\n", uiInfo.demoFiles[uiInfo.demoIndex] ) );
+			}
+			// END Dimmskii
 		} else if (Q_stricmp(name, "Quake3") == 0) {
 			trap_Cvar_Set( "fs_game", "");
 			trap_Cmd_ExecuteText( EXEC_APPEND, "vid_restart;" );

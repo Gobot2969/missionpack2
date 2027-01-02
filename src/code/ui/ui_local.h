@@ -703,12 +703,14 @@ typedef struct {
 	int modIndex;
 
 	const char *demoList[MAX_DEMOS];
+	const char *demoFiles[MAX_DEMOS];	// ~Dimmskii - real names, demoList is in capitals
 	int demoCount;
 	int demoIndex;
 
 	int factoryIndex; // ~Dimmskii - picked in the Load Factory popup
 
 	const char *movieList[MAX_MOVIES];
+	const char *movieFiles[MAX_MOVIES];	// ~Dimmskii
 	int movieCount;
 	int movieIndex;
 	int previewMovie;
