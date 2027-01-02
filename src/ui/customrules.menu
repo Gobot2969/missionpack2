@@ -423,18 +423,17 @@
 	itemDef {
 		name general
 		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "1F Respawn:"
-		cvar "ui_1FRespawn"
+		type ITEM_TYPE_EDITFIELD
+		text "Allow Kill:"
+		cvar "ui_allowKill"
 		rect 45 229 101 10
 		textalign ITEM_ALIGN_RIGHT
 		textalignx 65
 		textaligny 10
 		textscale .21
+		maxchars 6
 		forecolor 1 1 1 1
 		visible 1
-		cvarTest "ui_gametype"
-		enableCvar { "6" }
 		mouseEnter { fadein message_rule }
 		mouseExit { fadeout message_rule }
 	}
@@ -1135,17 +1134,18 @@
 	itemDef {
 		name general
 		group grpsettings
-		type ITEM_TYPE_EDITFIELD
-		text "Allow Kill:"
-		cvar "ui_allowKill"
+		type ITEM_TYPE_YESNO
+		text "1F Respawn:"
+		cvar "ui_1FRespawn"
 		rect 526 216 100 10
 		textalign ITEM_ALIGN_RIGHT
 		textalignx 65
 		textaligny 10
 		textscale .21
-		maxchars 6
 		forecolor 1 1 1 1
 		visible 1
+		cvarTest "ui_gametype"
+		enableCvar { "6" }
 		mouseEnter { fadein message_rule }
 		mouseExit { fadeout message_rule }
 	}
