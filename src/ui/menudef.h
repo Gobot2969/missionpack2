@@ -27,6 +27,11 @@
 #define	WIDESCREEN_CENTER 2				// Centers the adjusted 640 to the middle of screen
 #define	WIDESCREEN_RIGHT 3				// Shifts adjusted 640 to the right screen remainder
 
+// ~Dimmskii - navLayout: which of the arrow keys move in a menu
+#define	NAV_LAYOUT_ALL 0
+#define	NAV_LAYOUT_VERTICAL 1			// up and down
+#define	NAV_LAYOUT_HORIZONTAL 2			// left and right
+
 #define	FONT_DEFAULT 0                    // TODO: QL Stub - Implement this
 #define	FONT_SANS 1                       // TODO: QL Stub - Implement this
 #define	FONT_MONO 2                       // TODO: QL Stub - Implement this

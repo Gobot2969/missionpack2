@@ -167,6 +167,7 @@
 
 	itemDef {
 		name general
+		navRight "envrespawn"
 		group grpsettings
 		type ITEM_TYPE_YESNO
 		text "Thaw Tick:"
@@ -257,6 +258,7 @@
 
 	itemDef {
 		name general
+		navId "envrespawn"
 		group grpsettings
 		type ITEM_TYPE_NUMERICFIELD
 		text "Environmental Respawn:"
@@ -368,6 +370,8 @@
 
 	itemDef {
 		name general
+		navLeft "envrespawn"
+		navDown "back"
 		group grpsettings
 		type ITEM_TYPE_YESNO
 		text "Remove Powerups On Round:"

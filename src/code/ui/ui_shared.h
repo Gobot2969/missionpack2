@@ -208,6 +208,21 @@ typedef struct {
 	const char *values;		// can contain a list
 	int flags;				// CVAR_ENABLE, CVAR_DISABLE, CVAR_SHOW or CVAR_HIDE
 } cvarTest_t;
+
+typedef enum {
+	NAV_UP,
+	NAV_DOWN,
+	NAV_LEFT,
+	NAV_RIGHT,
+	NUM_NAV_DIRS
+} navDir_t;
+
+// only for items that have any of the nav keywords
+typedef struct {
+	const char *id;					// navId
+	const char *to[NUM_NAV_DIRS];	// navUp, navDown, navLeft, navRight. NULL if not set, "" to stop
+	qboolean skip;					// navSkip
+} navHints_t;
 // END Dimmskii
 
 typedef struct itemDef_s {
@@ -243,6 +258,7 @@ typedef struct itemDef_s {
 	float special;								 // used for feeder id's etc.. diff per type
   int cursorPos;                 // cursor position in characters
 	void *typeData;								 // type specific data ptr's	
+	navHints_t *nav;							 // ~Dimmskii - NULL if it has none
 } itemDef_t;
 
 typedef struct {
@@ -254,6 +270,8 @@ typedef struct {
 	qboolean widescreenSet;					// qtrue if the "widescreen" menu keyword was parsed
 	Rectangle backgroundRect;				// source image bounds for the "backgroundSize" aspect-crop path
 	qboolean backgroundSizeSet;			// qtrue if the "backgroundSize" menu keyword was parsed
+	int navLayout;									// NAV_LAYOUT_* from menudef.h
+	const char *navFirst;						// item that gets the first focus
 	// END Dimmskii
   int itemCount;										// number of items;
   int fontIndex;										// 

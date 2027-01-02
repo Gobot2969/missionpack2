@@ -5,6 +5,7 @@
 
 menuDef {
     	name "options_menu"
+	navLayout NAV_LAYOUT_VERTICAL
     	visible 0
     	fullscreen 0
 	rect 186 0 443 426
@@ -52,6 +53,7 @@ itemDef {
 
 itemDef {
 	name ctr_hud
+	navRight "ctr_display"
 	text "HUD"
 	type 1
 	textscale .3
@@ -85,6 +87,7 @@ itemDef {
 
 	itemDef {
       		name hud
+      		navUp "ctr_hud"
 		group grpOptions
       		type ITEM_TYPE_MULTI
 		text "Hud Style:"
@@ -234,6 +237,9 @@ itemDef {
 
 itemDef {
 	name ctr_display
+	navId "ctr_display"
+	navLeft "ctr_hud"
+	navRight "ctr_players"
 	text "Display"
 	type 1
 	textscale .3
@@ -267,6 +273,7 @@ itemDef {
 
 	itemDef {
       		name display
+      		navUp "ctr_display"
 		group grpOptions
       		type ITEM_TYPE_YESNO
 		text "Marks On Walls:"
@@ -472,6 +479,9 @@ itemDef {
 
 itemDef {
 	name ctr_display
+	navId "ctr_players"
+	navLeft "ctr_display"
+	navRight "ctr_sounds"
 	text "Players"
 	type 1
 	textscale .3
@@ -505,6 +515,7 @@ itemDef {
 	
 	itemDef {
       		name players
+      		navUp "ctr_players"
 		group grpOptions
       		type ITEM_TYPE_YESNO
 		text "Force Models (Legacy):"
@@ -708,6 +719,8 @@ itemDef {
 
 itemDef {
 	name ctr_sounds
+	navLeft "ctr_players"
+	navRight "ctr_comms"
 	text "Sounds"
 	type 1
 	textscale .3
@@ -741,6 +754,7 @@ itemDef {
 	
 	itemDef {
       		name sounds
+      		navUp "ctr_sounds"
 		group grpOptions
       		type ITEM_TYPE_MULTI
 		text "Kill Beep Style:"
@@ -773,6 +787,7 @@ itemDef {
 
 itemDef {
 	name ctr_comms
+	navLeft "ctr_sounds"
 	text "Comms"
 	type 1
 	textscale .3
@@ -806,6 +821,7 @@ itemDef {
 
 	itemDef {
       		name comms
+      		navUp "ctr_comms"
 		group grpOptions
       		type ITEM_TYPE_YESNO
 		text "Voices Off:"

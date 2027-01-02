@@ -435,6 +435,7 @@
 
 	itemDef {
 		name general
+		navRight "megahealth"
 		group grpsettings
 		type ITEM_TYPE_YESNO
 		text ""
@@ -537,6 +538,7 @@
 
 	itemDef {
 		name general
+		navDown "back"
 		group grpsettings
 		type ITEM_TYPE_YESNO
 		text ""
@@ -706,6 +708,7 @@
 
 	itemDef {
 		name general
+		navId "megahealth"
 		group grpsettings
 		type ITEM_TYPE_YESNO
 		text "Mega Health:"
@@ -960,6 +963,7 @@
 
 	itemDef {
 		name general
+		navLeft "megahealth"
 		group grpsettings
 		type ITEM_TYPE_YESNO
 		text "Guard:"

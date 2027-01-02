@@ -174,6 +174,51 @@ disableCvar { "1" ; "2" }
 Items with one test work as they always have. In Team Arena, an item with several only
 uses the last one, so keep that in mind if your files should work there too.
 
+### Keyboard and gamepad hints
+
+Menus work with the arrow keys and a gamepad as they are: a direction goes to the closest
+item on that side. Use these where that isn't the one you want. All of them are optional.
+
+In a `menuDef`:
+
+| Keyword | Meaning |
+| --- | --- |
+| `navLayout` | `NAV_LAYOUT_ALL` (the default), `NAV_LAYOUT_VERTICAL` or `NAV_LAYOUT_HORIZONTAL`: which directions move. |
+| `navFirst "item"` | Where to start when the menu opens, instead of the top left. |
+
+In an `itemDef`:
+
+| Keyword | Meaning |
+| --- | --- |
+| `navId "id"` | An id for the keywords here. Scripts don't see it, so it never clashes with a `name`. |
+| `navUp`, `navDown`, `navLeft`, `navRight "item"` | Where that direction goes. `""` stops there. |
+| `navSkip` | The arrow keys and Tab pass over the item. |
+
+`"item"` is a `navId`, `name` or `group` in the same menu, tried in that order. If several
+items match, the closest one that can be used is taken, so a group means the nearest item in
+it. If the match is grayed out, the move goes on from there. If nothing visible matches, it is
+as if the hint wasn't there.
+
+A hint also works in a direction that `navLayout` doesn't have. Game Options uses that: its
+rows only go up and down, and only the tabs on top go sideways:
+
+```
+menuDef {
+  name "options_menu"
+  navLayout NAV_LAYOUT_VERTICAL
+  ...
+  itemDef {
+    name ctr_sounds
+    navLeft "ctr_players"
+    navRight "ctr_comms"
+    ...
+  }
+}
+```
+
+Tab goes through the items in the order they are in the file. Team Arena skips these keywords
+with a message in the console.
+
 ## 6. Limits
 
 | What | Limit |

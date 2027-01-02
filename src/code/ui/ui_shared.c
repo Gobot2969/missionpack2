@@ -2756,13 +2756,6 @@ static rectDef_t *Item_CorrectedTextRect(itemDef_t *item) {
 =======================================================================
 */
 
-typedef enum {
-	NAV_UP,
-	NAV_DOWN,
-	NAV_LEFT,
-	NAV_RIGHT
-} navDir_t;
-
 #define NAV_MIN_DIST	3		// closer than this is on the same row or column
 #define NAV_OTHER_ROW	10000	// sideways, only leave the row if nothing else is on it
 
@@ -2810,6 +2803,15 @@ static qboolean Item_NavPresent( itemDef_t *item ) {
 		return item->action ? qtrue : qfalse;
 	}
 	return qtrue;
+}
+
+// one the keys can go to, which navSkip prevents
+static qboolean Item_NavTarget( itemDef_t *item ) {
+	return ( Item_NavPresent( item ) && !( item->nav && item->nav->skip ) ) ? qtrue : qfalse;
+}
+
+static const char *Item_NavHint( itemDef_t *item, navDir_t dir ) {
+	return ( item && item->nav ) ? item->nav->to[dir] : NULL;
 }
 
 static void Item_NavRect( itemDef_t *item, rectDef_t *rect ) {
@@ -2897,7 +2899,7 @@ static itemDef_t *Menu_NavNearest( menuDef_t *menu, itemDef_t *from, const rectD
 	itemDef_t	*best = NULL;
 
 	for ( i = 0; i < menu->itemCount; i++ ) {
-		if ( menu->items[i] == from || !Item_NavPresent( menu->items[i] ) ) {
+		if ( menu->items[i] == from || !Item_NavTarget( menu->items[i] ) ) {
 			continue;
 		}
 		Item_NavRect( menu->items[i], &b );
@@ -2944,7 +2946,7 @@ static itemDef_t *Menu_NavSameColumn( menuDef_t *menu, itemDef_t *gray, const re
 
 	Item_NavRect( gray, &a );
 	for ( i = 0; i < menu->itemCount; i++ ) {
-		if ( menu->items[i] == gray || !Item_NavPresent( menu->items[i] ) || !Item_NavEnabled( menu->items[i] ) ) {
+		if ( menu->items[i] == gray || !Item_NavTarget( menu->items[i] ) || !Item_NavEnabled( menu->items[i] ) ) {
 			continue;
 		}
 		Item_NavRect( menu->items[i], &b );
@@ -2968,10 +2970,52 @@ static itemDef_t *Menu_NavSameColumn( menuDef_t *menu, itemDef_t *gray, const re
 
 /*
 =================
+Menu_NavFind
+
+Finds the item that a hint goes to, by navId, then name, then group. Of several it is the
+closest usable one, or the closest grayed out one if there is no other.
+=================
+*/
+static itemDef_t *Menu_NavFind( menuDef_t *menu, const char *ref, itemDef_t *from, const rectDef_t *a ) {
+	int			i, pass;
+	float		dx, dy, dist, bestDist = 0;
+	qboolean	enabled, bestEnabled = qfalse;
+	const char	*name;
+	rectDef_t	b;
+	itemDef_t	*item, *best = NULL;
+
+	for ( pass = 0; pass < 3 && !best; pass++ ) {
+		for ( i = 0; i < menu->itemCount; i++ ) {
+			item = menu->items[i];
+			if ( pass == 0 ) {
+				name = item->nav ? item->nav->id : NULL;
+			} else {
+				name = ( pass == 1 ) ? item->window.name : item->window.group;
+			}
+			if ( item == from || !name || Q_stricmp( name, ref ) || !Item_NavTarget( item ) ) {
+				continue;
+			}
+			Item_NavRect( item, &b );
+			dx = ( b.x + b.w / 2 ) - ( a->x + a->w / 2 );
+			dy = ( b.y + b.h / 2 ) - ( a->y + a->h / 2 );
+			dist = dx * dx + dy * dy;
+			enabled = Item_NavEnabled( item );
+			if ( !best || ( enabled && !bestEnabled ) || ( enabled == bestEnabled && dist < bestDist ) ) {
+				best = item;
+				bestDist = dist;
+				bestEnabled = enabled;
+			}
+		}
+	}
+	return best;
+}
+
+/*
+=================
 Menu_NavFirst
 
-Where to start in a menu: the topmost usable item, the leftmost of those. Not on an
-ownerdraw that may be only a picture, though.
+Where to start in a menu: its navFirst, or else the topmost usable item, the leftmost of
+those. Not on an ownerdraw that may be only a picture, though.
 =================
 */
 static itemDef_t *Menu_NavFirst( menuDef_t *menu ) {
@@ -2979,8 +3023,16 @@ static itemDef_t *Menu_NavFirst( menuDef_t *menu ) {
 	rectDef_t	a, b;
 	itemDef_t	*best = NULL;
 
+	if ( menu->navFirst ) {
+		best = Menu_NavFind( menu, menu->navFirst, NULL, &menu->window.rect );
+		if ( best && Item_NavEnabled( best ) ) {
+			return best;
+		}
+		best = NULL;
+	}
+
 	for ( i = 0; i < menu->itemCount; i++ ) {
-		if ( !Item_NavPresent( menu->items[i] ) || !Item_NavEnabled( menu->items[i] ) ) {
+		if ( !Item_NavTarget( menu->items[i] ) || !Item_NavEnabled( menu->items[i] ) ) {
 			continue;
 		}
 		if ( menu->items[i]->type == ITEM_TYPE_OWNERDRAW && !menu->items[i]->action && !menu->items[i]->mouseEnter ) {
@@ -3005,10 +3057,15 @@ Menu_NavMove
 Moves the focus to the next item in a direction and stops at the edge. Grayed out items
 are stepped through: the search goes on from where they are. Sideways that could miss a
 whole column, so the rest of the grayed out item's column goes first.
+
+A hint on an item goes before all that, and also works in a direction that the menu's
+navLayout doesn't have.
 =================
 */
 static qboolean Menu_NavMove( menuDef_t *menu, navDir_t dir ) {
 	int			i;
+	qboolean	allowed;
+	const char	*hint;
 	rectDef_t	start, rect;
 	itemDef_t	*item, *next, *other;
 
@@ -3021,18 +3078,35 @@ static qboolean Menu_NavMove( menuDef_t *menu, navDir_t dir ) {
 		start.w = start.h = 0;
 	}
 
+	allowed = qtrue;
+	if ( menu->navLayout == NAV_LAYOUT_VERTICAL ) {
+		allowed = ( dir == NAV_UP || dir == NAV_DOWN );
+	} else if ( menu->navLayout == NAV_LAYOUT_HORIZONTAL ) {
+		allowed = ( dir == NAV_LEFT || dir == NAV_RIGHT );
+	}
+
 	rect = start;
 	next = item;
 	for ( i = 0; i < menu->itemCount; i++ ) {
-		next = Menu_NavNearest( menu, next, &rect, dir );
-		if ( !next ) {
+		hint = Item_NavHint( next, dir );
+		if ( hint && !*hint ) {
+			break;		// "" stops here
+		}
+		other = hint ? Menu_NavFind( menu, hint, next, &rect ) : NULL;
+		if ( other ) {
+			allowed = qtrue;
+		} else if ( allowed ) {
+			other = Menu_NavNearest( menu, next, &rect, dir );
+		}
+		next = other;
+		if ( !next || next == item ) {
 			break;
 		}
 		if ( Item_NavEnabled( next ) ) {
 			if ( Menu_NavFocus( menu, next ) ) {
 				return qtrue;
 			}
-		} else if ( dir == NAV_LEFT || dir == NAV_RIGHT ) {
+		} else if ( ( dir == NAV_LEFT || dir == NAV_RIGHT ) && !Item_NavHint( next, dir ) ) {
 			other = Menu_NavSameColumn( menu, next, &start, dir );
 			if ( other && Menu_NavFocus( menu, other ) ) {
 				return qtrue;
@@ -3072,7 +3146,7 @@ static itemDef_t *Menu_NavTab( menuDef_t *menu, int step ) {
 		} else if ( index < 0 ) {
 			index = menu->itemCount - 1;
 		}
-		if ( menu->items[index] != item && Item_NavPresent( menu->items[index] ) && Item_NavEnabled( menu->items[index] )
+		if ( menu->items[index] != item && Item_NavTarget( menu->items[index] ) && Item_NavEnabled( menu->items[index] )
 			&& Menu_NavFocus( menu, menu->items[index] ) ) {
 			return Menu_NavFocused( menu );
 		}
@@ -4117,11 +4191,6 @@ static const int g_bindCount = sizeof(g_bindings) / sizeof(bind_t);
 //#endif
 */
 
-/*
-=================
-Controls_GetKeyAssignment
-=================
-*/
 // ~Dimmskii
 // How many keys the engine has. The original has 256, newer ones put the gamepad after
 // that. It must not be asked for the binding of one it doesn't have.
@@ -4141,6 +4210,11 @@ static int Controls_NumKeys( void ) {
 }
 // END Dimmskii
 
+/*
+=================
+Controls_GetKeyAssignment
+=================
+*/
 static void Controls_GetKeyAssignment (char *command, int *twokeys)
 {
 	int		count;
@@ -5791,6 +5865,48 @@ qboolean ItemParse_font( itemDef_t *item, int handle ) {
 	// TODO: QL Stub. Implement this.
 	return qtrue;
 }
+
+static navHints_t *Item_NavHints( itemDef_t *item ) {
+	if ( !item->nav ) {
+		item->nav = UI_Alloc( sizeof( navHints_t ) );
+		if ( item->nav ) {
+			memset( item->nav, 0, sizeof( navHints_t ) );
+		}
+	}
+	return item->nav;
+}
+
+static qboolean ItemParse_navTo( itemDef_t *item, int handle, navDir_t dir ) {
+	return ( Item_NavHints( item ) && PC_String_Parse( handle, &item->nav->to[dir] ) ) ? qtrue : qfalse;
+}
+
+qboolean ItemParse_navId( itemDef_t *item, int handle ) {
+	return ( Item_NavHints( item ) && PC_String_Parse( handle, &item->nav->id ) ) ? qtrue : qfalse;
+}
+
+qboolean ItemParse_navUp( itemDef_t *item, int handle ) {
+	return ItemParse_navTo( item, handle, NAV_UP );
+}
+
+qboolean ItemParse_navDown( itemDef_t *item, int handle ) {
+	return ItemParse_navTo( item, handle, NAV_DOWN );
+}
+
+qboolean ItemParse_navLeft( itemDef_t *item, int handle ) {
+	return ItemParse_navTo( item, handle, NAV_LEFT );
+}
+
+qboolean ItemParse_navRight( itemDef_t *item, int handle ) {
+	return ItemParse_navTo( item, handle, NAV_RIGHT );
+}
+
+qboolean ItemParse_navSkip( itemDef_t *item, int handle ) {
+	if ( !Item_NavHints( item ) ) {
+		return qfalse;
+	}
+	item->nav->skip = qtrue;
+	return qtrue;
+}
 // End DIMMSKII
 
 qboolean ItemParse_onFocus( itemDef_t *item, int handle ) {
@@ -6167,6 +6283,12 @@ keywordHash_t itemParseKeywords[] = {
 	{"doubleclick", ItemParse_doubleClick, NULL},
 	// ~DIMMSKII
 	{"font", ItemParse_font, NULL},
+	{"navId", ItemParse_navId, NULL},
+	{"navUp", ItemParse_navUp, NULL},
+	{"navDown", ItemParse_navDown, NULL},
+	{"navLeft", ItemParse_navLeft, NULL},
+	{"navRight", ItemParse_navRight, NULL},
+	{"navSkip", ItemParse_navSkip, NULL},
 	// End DIMMSKII
 	{NULL, NULL, NULL}
 };
@@ -6292,6 +6414,18 @@ qboolean MenuParse_widescreen( itemDef_t *item, int handle ) {
 	menu->widescreen = i;
 	menu->widescreenSet = qtrue;
 	return qtrue;
+}
+
+qboolean MenuParse_navLayout( itemDef_t *item, int handle ) {
+	menuDef_t *menu = (menuDef_t*)item;
+
+	return PC_Int_Parse( handle, &menu->navLayout );
+}
+
+qboolean MenuParse_navFirst( itemDef_t *item, int handle ) {
+	menuDef_t *menu = (menuDef_t*)item;
+
+	return PC_String_Parse( handle, &menu->navFirst );
 }
 //END DIMM
 
@@ -6598,6 +6732,8 @@ keywordHash_t menuParseKeywords[] = {
 	{"fadeAmount", MenuParse_fadeAmount, NULL},
 	// ~DIMMSKII
 	{"widescreen", MenuParse_widescreen, NULL},
+	{"navLayout", MenuParse_navLayout, NULL},
+	{"navFirst", MenuParse_navFirst, NULL},
 	// END DIMM
 	{NULL, NULL, NULL}
 };

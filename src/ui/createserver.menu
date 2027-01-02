@@ -173,6 +173,7 @@ itemDef {
 
 itemDef {
       	name gametypefield
+      	navLeft ""
       	style 0	
 	ownerdraw UI_HOSTGAMEFACTORY
 	text "Rules:"
@@ -191,6 +192,7 @@ itemDef {
 
 itemDef {
       	name gametypefield
+      	navRight ""
       	style 0	
 	ownerdraw UI_SKILL
 	textstyle 6
@@ -279,6 +281,7 @@ itemDef {
 		
     itemDef {
       	name host
+      	navRight "autojoin"
 	group grpsettings
  	type ITEM_TYPE_YESNO
 	text "Require Password:"
@@ -370,6 +373,7 @@ itemDef {
 	
 	itemDef {
       	name host
+      	navRight "filterbans"
 	group grpsettings
       	type ITEM_TYPE_YESNO
 	text "Auto Download:"
@@ -601,6 +605,7 @@ itemDef {
 
 	itemDef {
 		name customrules
+		navId "warmup"
 		group grpsettings
 		type ITEM_TYPE_NUMERICFIELD
 		text "Warmup Time:"
@@ -620,6 +625,7 @@ itemDef {
 
 	itemDef {
 		name customrules
+		navId "customize"
 		group grpsettings
 		type ITEM_TYPE_BUTTON
 		text "Customize Rules"
@@ -678,6 +684,7 @@ itemDef {
 
     itemDef { // Also consider g_teamautojoin as well, when an appropriate gtenum is selected in ui
 	name advhost
+	navId "autojoin"
 	group grpsettings
       	type ITEM_TYPE_YESNO
 	text "Auto-Join:"	// text "Team Auto-Join:"
@@ -765,6 +772,8 @@ itemDef {
 
     itemDef {
       	name advhost
+      	navId "filterbans"
+      	navDown "accept"
 	group grpsettings
       	type ITEM_TYPE_YESNO
 	text "Filter Bans:"
@@ -935,6 +944,7 @@ itemDef {
 
 itemDef {
       name gametypefield
+      navLeft "customize"
       style 0	
 	text "3."
  	  ownerdraw UI_BLUETEAM3
@@ -1256,6 +1266,7 @@ itemDef {
 
 itemDef {
       name gametypefield
+      navLeft "warmup"
       style 0	
 	text "1."
  	  ownerdraw UI_BLUETEAM1

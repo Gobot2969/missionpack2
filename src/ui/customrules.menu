@@ -221,6 +221,8 @@
 
 	itemDef {
 		name general
+		navId "gametype"
+		navRight "gauntlet"
 		group grpsettings
 		type ITEM_TYPE_MULTI
 		text "Game Type:"
@@ -443,6 +445,7 @@
 
 	itemDef {
 		name general
+		navRight "hmg"
 		group grpsettings
 		type ITEM_TYPE_EDITFIELD
 		text "Ready Percentage:"
@@ -541,6 +544,7 @@
 
 	itemDef {
 		name general
+		navRight "handicap"
 		group grpsettings
 		type ITEM_TYPE_NUMERICFIELD
 		text "Speed:"
@@ -595,6 +599,8 @@
 
 	itemDef {
 		name general
+		navLeft ""
+		navRight "itemvisibility"
 		group grpsettings
 		type ITEM_TYPE_YESNO
 		text "Rail Jumping:"
@@ -612,6 +618,8 @@
 
 	itemDef {
 		name general
+		navLeft ""
+		navRight "itemvisibility"
 		group grpsettings
 		type ITEM_TYPE_NUMERICFIELD
 		text "Rail Jump Damage:"
@@ -708,6 +716,7 @@
 
 	itemDef {
 		name general
+		navId "handicap"
 		group grpsettings
 		type ITEM_TYPE_YESNO
 		text "Allow Handicap:"
@@ -745,6 +754,8 @@
 
 	itemDef {
 		name general
+		navId "itemvisibility"
+		navDown "back"
 		group grpsettings
 		type ITEM_TYPE_YESNO
 		text "Item Visibility:"
@@ -835,6 +846,7 @@
 
 	itemDef {
 		name general
+		navId "proxmine"
 		group grpsettings
 		type ITEM_TYPE_NUMERICFIELD
 		text "Prox Mine Timeout:"
@@ -889,6 +901,7 @@
 
 	itemDef {
 		name general
+		navLeft "itemvisibility"
 		group grpsettings
 		type ITEM_TYPE_NUMERICFIELD
 		text "Grapple Speed:"
@@ -907,6 +920,7 @@
 
 	itemDef {
 		name general
+		navLeft "itemvisibility"
 		group grpsettings
 		type ITEM_TYPE_NUMERICFIELD
 		text "Grapple Pull:"
@@ -928,6 +942,7 @@
 
 	itemDef {
 		name general
+		navLeft "gauntlet_reload"
 		group grpsettings
 		type ITEM_TYPE_NUMERICFIELD
 		text "Weapon Respawn:"
@@ -1174,6 +1189,7 @@
 
 	itemDef {
 		name general
+		navLeft "hmg_reload"
 		group grpsettings
 		type ITEM_TYPE_NUMERICFIELD
 		text "Obelisk Health:"
@@ -1274,6 +1290,7 @@
 
 	itemDef {
 		name general
+		navLeft "proxmine"
 		group grpsettings
 		type ITEM_TYPE_BUTTON
 		text "Freeze Config"
@@ -1421,6 +1438,7 @@
 
 	itemDef {
 		name general
+		navId "gauntlet"
 		group grpsettings
 		type ITEM_TYPE_YESNO
 		text "Gauntlet:"
@@ -1501,6 +1519,7 @@
 
 	itemDef {
 		name general
+		navId "gauntlet_reload"
 		group grpsettings
 		type ITEM_TYPE_NUMERICFIELD
 		text ""
@@ -2758,6 +2777,7 @@
 
 	itemDef {
 		name general
+		navId "hmg"
 		group grpsettings
 		type ITEM_TYPE_YESNO
 		text "HMG:"
@@ -2841,6 +2861,7 @@
 
 	itemDef {
 		name general
+		navId "hmg_reload"
 		group grpsettings
 		type ITEM_TYPE_NUMERICFIELD
 		text ""

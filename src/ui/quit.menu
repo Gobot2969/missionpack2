@@ -5,6 +5,8 @@
 
 menuDef {
 	name "quit_popmenu"
+	navLayout NAV_LAYOUT_HORIZONTAL
+	navFirst "no"
     	visible 0
     	fullscreen 0
     	//rect 217 200 210 85
