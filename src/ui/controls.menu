@@ -5,6 +5,7 @@
 
 menuDef {
     	name "control_menu"
+	navLayout NAV_LAYOUT_VERTICAL
     	visible 0
     	fullscreen 0
 	rect 186 0 443 426
@@ -71,6 +72,7 @@ itemDef {
 
 itemDef {
 	name ctr_look
+	navRight "ctr_move"
 	text "Look"
 	type 1
 	textscale .3
@@ -101,6 +103,7 @@ itemDef {
 
 	itemDef {
       		name look
+      		navUp "ctr_look"
 		group grpControls
       		type ITEM_TYPE_BIND
 		text "Lookup:"
@@ -213,6 +216,8 @@ itemDef {
 
 itemDef {
 	name ctr_move
+	navLeft "ctr_look"
+	navRight "ctr_shoot"
 	text "Move"
 	type 1
 	textscale .3
@@ -244,6 +249,7 @@ itemDef {
 
 	itemDef {
       		name move
+      		navUp "ctr_move"
 		group grpControls
       		type ITEM_TYPE_YESNO
 		text "Always Run:"
@@ -439,6 +445,8 @@ itemDef {
 
 itemDef {
 	name ctr_shoot
+	navLeft "ctr_move"
+	navRight "ctr_miscellaneous"
 	text "Shoot"
 	type 1
 	textscale .3
@@ -470,6 +478,7 @@ itemDef {
 	
 	itemDef {
       		name shoot				
+      		navUp "ctr_shoot"
 		group grpControls
       		type ITEM_TYPE_BIND
 		text "Attack:"
@@ -763,6 +772,8 @@ itemDef {
 
 	itemDef {
 	name ctr_miscellaneous
+	navLeft "ctr_shoot"
+	navRight "ctr_orders"
 	text "Misc"
 	type 1
 	textscale .3
@@ -793,6 +804,7 @@ itemDef {
 
 	itemDef {
       		name misc
+      		navUp "ctr_miscellaneous"
 		group grpControls
       		type ITEM_TYPE_BIND
 		text "Show Scores:"
@@ -924,6 +936,8 @@ itemDef {
 
 	itemDef {
 	name ctr_orders
+	navLeft "ctr_miscellaneous"
+	navRight "ctr_chat"
 	text "Orders"
 	type 1
 	textscale .3
@@ -953,6 +967,7 @@ itemDef {
 
 	itemDef {
       		name orders
+      		navUp "ctr_orders"
 		group grpControls
     		type ITEM_TYPE_BIND
 		text "Next Team Member:"
@@ -1177,6 +1192,7 @@ itemDef {
 
 itemDef {
 	name ctr_chat
+	navLeft "ctr_orders"
 	text "Chat"
 	type 1
 	textscale .3
@@ -1206,6 +1222,7 @@ itemDef {
 
 itemDef {
       		name chat
+      		navUp "ctr_chat"
 		group grpControls
       		type ITEM_TYPE_BIND
 		text "Gesture:"

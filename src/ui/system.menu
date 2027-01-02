@@ -5,6 +5,7 @@
 
 menuDef {
     	name "system_menu"
+	navLayout NAV_LAYOUT_VERTICAL
     	visible 0
     	fullscreen 0
 	rect 186 0 443 426
@@ -45,6 +46,7 @@ itemDef {
 
 itemDef {
 	name ctr_graphics
+	navRight "ctr_sound"
 	text "Graphics"
 	type 1
 	textscale .3
@@ -79,6 +81,7 @@ itemDef {
 
 	itemDef {
     	name graphics				
+    	navUp "ctr_graphics"
 		group grpSystem
 		text "Quality:"
    		type ITEM_TYPE_MULTI	
@@ -399,6 +402,8 @@ itemDef {
 
 itemDef {
 	name ctr_sound
+	navLeft "ctr_graphics"
+	navRight "ctr_network"
 	text "Sound"
 	type 1
 	textscale .3
@@ -431,6 +436,7 @@ itemDef {
 
 	itemDef {
       		name sound
+      		navUp "ctr_sound"
 		group grpSystem
       		type ITEM_TYPE_SLIDER
 		text "Effects Volume:"
@@ -505,6 +511,7 @@ itemDef {
 
 itemDef {
 	name ctr_network
+	navLeft "ctr_sound"
 	text "Network"
 	type 1
 	textscale .3
@@ -537,6 +544,7 @@ itemDef {
 
 itemDef {
       		name network
+      		navUp "ctr_network"
 		group grpSystem
       		type ITEM_TYPE_MULTI
 		text "Net Data Rate:"
