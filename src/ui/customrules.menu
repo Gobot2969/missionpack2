@@ -88,7 +88,19 @@
 
 	itemDef { // STARTING STUFF
 		name window
-		rect 154 258 156 162
+		rect 154 258 156 76
+		style WINDOW_STYLE_FILLED
+		border 1
+		bordercolor 1 1 1 .25
+		forecolor 1 1 1 1
+		backcolor 0 0 0 .25
+		visible 1
+		decoration
+	}
+
+	itemDef { // ITEM INFO
+		name window
+		rect 154 336 156 84
 		style WINDOW_STYLE_FILLED
 		border 1
 		bordercolor 1 1 1 .25
@@ -210,10 +222,11 @@
 	itemDef {
 		name general
 		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "InstaGib:"
-		cvar "ui_instagib"
-		rect 45 60 101 10
+		type ITEM_TYPE_MULTI
+		text "Game Type:"
+		cvar "ui_gametype"
+		cvarFloatList { "Free For All" 0 "Tournament" 1 "TDM" 3 "Clan Arena" 4 "Capture the Flag" 5 "One Flag CTF" 6 "Overload" 7 "Harvester" 8 "Freeze Tag" 9 "Arena" 14 }
+		rect -3 60 153 10
 		textalign ITEM_ALIGN_RIGHT
 		textalignx 65
 		textaligny 10
@@ -228,9 +241,45 @@
 		name general
 		group grpsettings
 		type ITEM_TYPE_YESNO
+		text "InstaGib:"
+		cvar "ui_instagib"
+		rect 45 86 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Freeze Tag:"
+		cvar "ui_freeze"
+		rect 45 99 101 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		cvarTest "ui_gametype"
+		disableCvar { "0" ; "1" ; "2" ; "9" ; "14" }
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
 		text "Fast Weapon Switch:"
 		cvar "ui_fastWeaponSwitch"
-		rect 45 73 101 10
+		rect 45 112 101 10
 		textalign ITEM_ALIGN_RIGHT
 		textalignx 65
 		textaligny 10
@@ -247,7 +296,7 @@
 		type ITEM_TYPE_YESNO
 		text "Self-damage off:"
 		cvar "ui_noSelfDamage"
-		rect 45 86 101 10
+		rect 45 125 101 10
 		textalign ITEM_ALIGN_RIGHT
 		textalignx 65
 		textaligny 10
@@ -256,57 +305,6 @@
 		visible 1
 		cvarTest "ui_gametype"
 		disableCvar { "4" ; "14" }
-		mouseEnter { fadein message_rule }
-		mouseExit { fadeout message_rule }
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Item Timers:"
-		cvar "ui_itemTimers"
-		rect 45 99 101 10
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 10
-		textscale .21
-		forecolor 1 1 1 1
-		visible 1
-		mouseEnter { fadein message_rule }
-		mouseExit { fadeout message_rule }
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Item Visibility:"
-		cvar "ui_itemVisibility"
-		rect 45 112 101 10
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 10
-		textscale .21
-		forecolor 1 1 1 1
-		visible 1
-		mouseEnter { fadein message_rule }
-		mouseExit { fadeout message_rule }
-	}
-
-	itemDef {
-		name general
-		group grpsettings
-		type ITEM_TYPE_YESNO
-		text "Allow Handicap:"
-		cvar "ui_allowHandicap"
-		rect 45 125 101 10
-		textalign ITEM_ALIGN_RIGHT
-		textalignx 65
-		textaligny 10
-		textscale .21
-		forecolor 1 1 1 1
-		visible 1
 		mouseEnter { fadein message_rule }
 		mouseExit { fadeout message_rule }
 	}
@@ -708,6 +706,60 @@
 		mouseExit { fadeout message_rule }
 	}
 
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Allow Handicap:"
+		cvar "ui_allowHandicap"
+		rect 182 320 122 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+
+// ITEM INFO	//
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Item Timers:"
+		cvar "ui_itemTimers"
+		rect 182 346 122 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
+
+	itemDef {
+		name general
+		group grpsettings
+		type ITEM_TYPE_YESNO
+		text "Item Visibility:"
+		cvar "ui_itemVisibility"
+		rect 182 359 122 10
+		textalign ITEM_ALIGN_RIGHT
+		textalignx 65
+		textaligny 10
+		textscale .21
+		forecolor 1 1 1 1
+		visible 1
+		mouseEnter { fadein message_rule }
+		mouseExit { fadeout message_rule }
+	}
 
 // WEAPON EXTRAS	//
 
