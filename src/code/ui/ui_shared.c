@@ -3324,13 +3324,92 @@ static qboolean Menu_NavMove( menuDef_t *menu, navDir_t dir ) {
 
 /*
 =================
+Menu_NavTabFind
+
+The index of the item that a navNext or navPrev goes to. Unlike with the arrows it can be
+a hidden one, which still has its place in the order.
+=================
+*/
+static int Menu_NavTabFind( menuDef_t *menu, const char *ref, itemDef_t *from ) {
+	int			i, pass;
+	const char	*name;
+	rectDef_t	rect;
+	itemDef_t	*item;
+
+	Item_NavRect( from, &rect );
+	item = Menu_NavFind( menu, ref, from, &rect );
+	for ( pass = 0; pass < 3; pass++ ) {
+		for ( i = 0; i < menu->itemCount; i++ ) {
+			if ( item ) {
+				if ( menu->items[i] == item ) {
+					return i;
+				}
+				continue;
+			}
+			if ( pass == 0 ) {
+				name = menu->items[i]->nav ? menu->items[i]->nav->id : NULL;
+			} else {
+				name = ( pass == 1 ) ? menu->items[i]->window.name : menu->items[i]->window.group;
+			}
+			if ( menu->items[i] != from && name && !Q_stricmp( name, ref ) ) {
+				return i;
+			}
+		}
+	}
+	return -1;
+}
+
+/*
+=================
+Menu_NavTabStep
+
+One step in the order of Tab: the item's hint, or else its neighbor in the file. Without a
+navPrev, going back first looks for an item whose navNext goes here. Returns -1 to stop.
+=================
+*/
+static int Menu_NavTabStep( menuDef_t *menu, int index, int step ) {
+	int			i, to;
+	const char	*hint;
+
+	if ( index >= 0 && index < menu->itemCount ) {
+		hint = Item_NavHint( menu->items[index], step > 0 ? NAV_NEXT : NAV_PREV );
+		if ( hint ) {
+			if ( !*hint ) {
+				return -1;
+			}
+			to = Menu_NavTabFind( menu, hint, menu->items[index] );
+			if ( to >= 0 ) {
+				return to;
+			}
+		} else if ( step < 0 ) {
+			for ( i = 0; i < menu->itemCount; i++ ) {
+				hint = Item_NavHint( menu->items[i], NAV_NEXT );
+				if ( i != index && hint && *hint && Menu_NavTabFind( menu, hint, menu->items[i] ) == index ) {
+					return i;
+				}
+			}
+		}
+	}
+
+	index += step;
+	if ( index >= menu->itemCount ) {
+		return 0;
+	}
+	return ( index < 0 ) ? menu->itemCount - 1 : index;
+}
+
+/*
+=================
 Menu_NavTab
 
-Next or previous usable item in the order they are in the file, around the ends.
+Next or previous usable item in the order they are in the file, around the ends, unless
+navNext and navPrev say something else.
 =================
 */
 static itemDef_t *Menu_NavTab( menuDef_t *menu, int step ) {
 	int			i, index;
+	const char	*hint;
+	rectDef_t	rect;
 	itemDef_t	*item = Menu_NavFocused( menu );
 
 	index = ( step > 0 ) ? -1 : menu->itemCount;
@@ -3340,11 +3419,16 @@ static itemDef_t *Menu_NavTab( menuDef_t *menu, int step ) {
 		}
 	}
 	for ( i = 0; i < menu->itemCount; i++ ) {
-		index += step;
-		if ( index >= menu->itemCount ) {
-			index = 0;
-		} else if ( index < 0 ) {
-			index = menu->itemCount - 1;
+		if ( index >= 0 && index < menu->itemCount ) {
+			hint = Item_NavHint( menu->items[index], step > 0 ? NAV_NEXT : NAV_PREV );
+			Item_NavRect( menu->items[index], &rect );
+			if ( hint && Menu_NavToOther( menu, hint, &rect ) ) {
+				return Menu_NavFocused( menuNavOver ? menuNavOver : menuNavHome );
+			}
+		}
+		index = Menu_NavTabStep( menu, index, step );
+		if ( index < 0 ) {
+			break;
 		}
 		if ( menu->items[index] != item && Item_NavTarget( menu->items[index] ) && Item_NavEnabled( menu->items[index] )
 			&& Menu_NavFocus( menu, menu->items[index] ) ) {
@@ -6116,6 +6200,14 @@ qboolean ItemParse_navRight( itemDef_t *item, int handle ) {
 	return ItemParse_navTo( item, handle, NAV_RIGHT );
 }
 
+qboolean ItemParse_navNext( itemDef_t *item, int handle ) {
+	return ItemParse_navTo( item, handle, NAV_NEXT );
+}
+
+qboolean ItemParse_navPrev( itemDef_t *item, int handle ) {
+	return ItemParse_navTo( item, handle, NAV_PREV );
+}
+
 qboolean ItemParse_navSkip( itemDef_t *item, int handle ) {
 	if ( !Item_NavHints( item ) ) {
 		return qfalse;
@@ -6504,6 +6596,8 @@ keywordHash_t itemParseKeywords[] = {
 	{"navDown", ItemParse_navDown, NULL},
 	{"navLeft", ItemParse_navLeft, NULL},
 	{"navRight", ItemParse_navRight, NULL},
+	{"navNext", ItemParse_navNext, NULL},
+	{"navPrev", ItemParse_navPrev, NULL},
 	{"navSkip", ItemParse_navSkip, NULL},
 	// End DIMMSKII
 	{NULL, NULL, NULL}

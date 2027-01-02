@@ -192,6 +192,7 @@ In an `itemDef`:
 | --- | --- |
 | `navId "id"` | An id for the keywords here. Scripts don't see it, so it never clashes with a `name`. |
 | `navUp`, `navDown`, `navLeft`, `navRight "item"` | Where that direction goes. `""` stops there. |
+| `navNext "item"`, `navPrev "item"` | Where Tab and Shift+Tab go. `""` stops there. |
 | `navSkip` | The arrow keys and Tab pass over the item. |
 
 `"item"` is a `navId`, `name` or `group` in the same menu, tried in that order. If several
@@ -225,8 +226,14 @@ never let go, and `""` on an item also keeps it from leaving.
 To go to an item of another menu, write `"menuname/item"`, for example
 `navLeft "setup_menu/controls"`. It only counts while that menu is visible.
 
-Tab goes through the items in the order they are in the file. Team Arena skips these keywords
-with a message in the console.
+Tab goes through the items in the order they are in the file, and Shift+Tab goes back. With
+`navNext` the order can be different without moving anything in the file. From the item it
+goes to, Tab carries on in file order, so a block of items takes one `navNext` to get in and
+one on its last item to get out. Shift+Tab follows the same way back by itself: `navPrev` is
+only for when it should go somewhere else. An item that is hidden or grayed out keeps its
+place in the order, and Tab goes on from there.
+
+Team Arena skips all of these keywords with a message in the console.
 
 ## 6. Limits
 

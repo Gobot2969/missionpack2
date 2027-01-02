@@ -214,13 +214,15 @@ typedef enum {
 	NAV_DOWN,
 	NAV_LEFT,
 	NAV_RIGHT,
+	NAV_NEXT,						// Tab
+	NAV_PREV,						// Shift+Tab
 	NUM_NAV_DIRS
 } navDir_t;
 
 // only for items that have any of the nav keywords
 typedef struct {
 	const char *id;					// navId
-	const char *to[NUM_NAV_DIRS];	// navUp, navDown, navLeft, navRight. NULL if not set, "" to stop
+	const char *to[NUM_NAV_DIRS];	// navUp, navDown, navLeft, navRight, navNext, navPrev. NULL if not set, "" to stop
 	qboolean skip;					// navSkip
 } navHints_t;
 // END Dimmskii
