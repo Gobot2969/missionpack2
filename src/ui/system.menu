@@ -46,6 +46,7 @@ itemDef {
 
 itemDef {
 	name ctr_graphics
+	navPage "graphics"
 	navRight "ctr_sound"
 	text "Graphics"
 	type 1
@@ -402,6 +403,7 @@ itemDef {
 
 itemDef {
 	name ctr_sound
+	navPage "sound"
 	navLeft "ctr_graphics"
 	navRight "ctr_network"
 	text "Sound"
@@ -511,6 +513,7 @@ itemDef {
 
 itemDef {
 	name ctr_network
+	navPage "network"
 	navLeft "ctr_sound"
 	text "Network"
 	type 1

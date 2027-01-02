@@ -3495,6 +3495,9 @@ static const navPadKey_t navPadKeys[] = {
 	{ "PAD0_A", K_ENTER },
 	{ "PAD0_B", K_ESCAPE },
 	{ "PAD0_BACK", K_ESCAPE },
+	{ "PAD0_X", K_BACKSPACE },
+	{ "PAD0_LEFTSHOULDER", K_PGUP },
+	{ "PAD0_RIGHTSHOULDER", K_PGDN },
 	{ NULL, 0 }
 };
 
@@ -3729,6 +3732,12 @@ static void Item_NavAccept( itemDef_t *item ) {
 	}
 }
 
+static void Item_NavEscape( itemDef_t *item ) {
+	if ( item->nav && item->nav->escape ) {
+		Item_RunScript( item, item->nav->escape );
+	}
+}
+
 /*
 =================
 Item_NavStep
@@ -3789,6 +3798,7 @@ static qboolean Item_NavKey( itemDef_t *item, int key ) {
 	switch ( key ) {
 		case K_ESCAPE:
 			menuNavItem = NULL;
+			Item_NavEscape( item );
 			return qtrue;
 		case K_ENTER:
 			menuNavItem = NULL;
@@ -3825,6 +3835,150 @@ static qboolean Item_NavKey( itemDef_t *item, int key ) {
 	}
 	if ( item->type == ITEM_TYPE_LISTBOX && Item_ListBox_HandleKey( item, key, qtrue, qtrue ) ) {
 		Item_Action( item );
+		return qtrue;
+	}
+	return qfalse;
+}
+
+/*
+=======================================================================
+
+  PAGES
+
+  The shoulder buttons of a gamepad, or Page Up and Page Down, go through the items that
+  have a navPage. It names what the item opens, which is how to tell which page is open.
+
+=======================================================================
+*/
+
+static qboolean Menu_NavPageOpen( menuDef_t *menu, const char *page ) {
+	int			i;
+	menuDef_t	*other;
+	qboolean	found = qfalse;
+
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		if ( !Q_stricmp( menu->items[i]->window.name, page )
+			|| ( menu->items[i]->window.group && !Q_stricmp( menu->items[i]->window.group, page ) ) ) {
+			if ( menu->items[i]->window.flags & WINDOW_VISIBLE ) {
+				return qtrue;
+			}
+			found = qtrue;
+		}
+	}
+	other = found ? NULL : Menus_FindByName( page );
+	return ( other && ( other->window.flags & WINDOW_VISIBLE ) ) ? qtrue : qfalse;
+}
+
+/*
+=================
+Menu_NavPageStep
+
+Opens the next or previous page of a menu, or runs its onNextPage or onPrevPage at the end.
+home is the menu in use, which can be another one. Returns qfalse if there was nothing to do.
+=================
+*/
+static qboolean Menu_NavPageStep( menuDef_t *home, menuDef_t *menu, int step ) {
+	int			i, open = -1;
+	const char	*script;
+	itemDef_t	*item;
+	itemDef_t	it;
+	menuDef_t	*from;
+
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		item = menu->items[i];
+		if ( item->nav && item->nav->page && Menu_NavPageOpen( menu, item->nav->page ) ) {
+			open = i;
+			break;
+		}
+	}
+	for ( i = open + step; i >= 0 && i < menu->itemCount; i += step ) {
+		item = menu->items[i];
+		if ( !item->nav || !item->nav->page || !Item_NavTarget( item ) || !Item_NavEnabled( item ) ) {
+			continue;
+		}
+		from = Menu_NavCurrent( home );
+		if ( !( from == menu ? Menu_NavFocus( menu, item ) : Menu_NavSwitch( from, menu, item ) ) ) {
+			continue;
+		}
+		if ( menu == home ) {
+			Item_Action( item );
+		} else {
+			Menus_HandleOOBClick( home, K_ENTER, qtrue );
+		}
+		return qtrue;
+	}
+
+	script = ( step > 0 ) ? menu->onNextPage : menu->onPrevPage;
+	if ( script ) {
+		menuNavActive = qtrue;
+		it.parent = menu;
+		Item_RunScript( &it, script );
+		return qtrue;
+	}
+	return qfalse;
+}
+
+static qboolean Menu_NavPageKey( menuDef_t *home, int key ) {
+	int			i, step;
+	itemDef_t	*item;
+
+	if ( key == K_PGUP || key == K_KP_PGUP ) {
+		step = -1;
+	} else if ( key == K_PGDN || key == K_KP_PGDN ) {
+		step = 1;
+	} else {
+		return qfalse;
+	}
+	// those also scroll the list under the mouse
+	item = Menu_NavFocused( home );
+	if ( !menuNavActive && item && item->type == ITEM_TYPE_LISTBOX && Rect_ContainsPoint( &item->window.rect, DC->cursorx, DC->cursory ) ) {
+		return qfalse;
+	}
+
+	// at the last page of this menu go on with the ones it was opened from
+	if ( Menu_NavPageStep( home, home, step ) ) {
+		return qtrue;
+	}
+	for ( i = menuCount - 1; i >= 0; i-- ) {
+		if ( &Menus[i] != home && Menu_NavReachable( &Menus[i] ) && Menu_NavPageStep( home, &Menus[i], step ) ) {
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+
+/*
+=================
+Display_NavBack
+
+Escape on a page of the in-game menu: goes back to the bar it was opened from. Only if the
+page was used with keys, the mouse still closes everything. Returns qfalse if there is
+nothing to go back to.
+=================
+*/
+qboolean Display_NavBack( void ) {
+	int			i;
+	itemDef_t	*item = NULL;
+	menuDef_t	*menu, *home = Menu_GetFocused();
+
+	if ( !menuNavActive || !home ) {
+		return qfalse;
+	}
+	for ( i = menuCount - 1; i >= 0; i-- ) {
+		menu = &Menus[i];
+		if ( menu == home || !Menu_NavReachable( menu ) || !Menu_NavFirst( menu ) ) {
+			continue;
+		}
+		if ( menu->cursorItem >= 0 && menu->cursorItem < menu->itemCount ) {
+			item = menu->items[menu->cursorItem];
+		}
+		if ( !item || !Item_NavTarget( item ) || !Item_NavEnabled( item ) ) {
+			item = Menu_NavFirst( menu );
+		}
+		Menu_RunCloseScript( home );
+		home->window.flags &= ~( WINDOW_HASFOCUS | WINDOW_VISIBLE );
+		Menus_Activate( menu );
+		Menu_NavFocus( menu, item );
 		return qtrue;
 	}
 	return qfalse;
@@ -3994,6 +4148,8 @@ void Menu_HandleKey(menuDef_t *menu, int key, qboolean down) {
 			// ~Dimmskii
 			if ( key == K_ENTER ) {
 				Item_NavAccept( item );
+			} else if ( key == K_ESCAPE ) {
+				Item_NavEscape( item );
 			}
 			// END Dimmskii
 			inHandler = qfalse;
@@ -4027,6 +4183,10 @@ void Menu_HandleKey(menuDef_t *menu, int key, qboolean down) {
 
 	// ~Dimmskii
 	if ( down && !g_editingField && Menu_NavInside( menu ) && Item_NavKey( menuNavItem, key ) ) {
+		inHandler = qfalse;
+		return;
+	}
+	if ( down && !g_editingField && Menu_NavPageKey( menu, key ) ) {
 		inHandler = qfalse;
 		return;
 	}
@@ -4066,6 +4226,16 @@ void Menu_HandleKey(menuDef_t *menu, int key, qboolean down) {
 	}
 	if ( key == K_ENTER && down ) {
 		menuNavActive = qtrue;	// so that a menu it opens gets its first focus
+	}
+	if ( key == K_BACKSPACE && item && item->type == ITEM_TYPE_BIND ) {
+		// clears it without having to press Enter first
+		if ( down ) {
+			g_waitingForKey = qtrue;
+			g_bindItem = item;
+			Item_Bind_HandleKey( item, key, down );
+		}
+		inHandler = qfalse;
+		return;
 	}
 	// binds keep every key to themselves, but this one has to get out of the menu
 	if ( key == K_ESCAPE && item && item->type == ITEM_TYPE_BIND ) {
@@ -5092,6 +5262,14 @@ qboolean Item_Bind_HandleKey(itemDef_t *item, int key, qboolean down) {
 			case K_BACKSPACE:
 				id = BindingIDFromName(item->cvar);
 				if (id != -1) {
+					// ~Dimmskii - or they come back with the next visit
+					if ( g_bindings[id].bind1 != -1 ) {
+						DC->setBinding( g_bindings[id].bind1, "" );
+					}
+					if ( g_bindings[id].bind2 != -1 ) {
+						DC->setBinding( g_bindings[id].bind2, "" );
+					}
+					// END Dimmskii
 					g_bindings[id].bind1 = -1;
 					g_bindings[id].bind2 = -1;
 				}
@@ -6523,6 +6701,14 @@ qboolean ItemParse_onAccept( itemDef_t *item, int handle ) {
 	return ( Item_NavHints( item ) && PC_Script_Parse( handle, &item->nav->accept ) ) ? qtrue : qfalse;
 }
 
+qboolean ItemParse_onEscape( itemDef_t *item, int handle ) {
+	return ( Item_NavHints( item ) && PC_Script_Parse( handle, &item->nav->escape ) ) ? qtrue : qfalse;
+}
+
+qboolean ItemParse_navPage( itemDef_t *item, int handle ) {
+	return ( Item_NavHints( item ) && PC_String_Parse( handle, &item->nav->page ) ) ? qtrue : qfalse;
+}
+
 qboolean ItemParse_navSkip( itemDef_t *item, int handle ) {
 	if ( !Item_NavHints( item ) ) {
 		return qfalse;
@@ -6914,7 +7100,9 @@ keywordHash_t itemParseKeywords[] = {
 	{"navNext", ItemParse_navNext, NULL},
 	{"navPrev", ItemParse_navPrev, NULL},
 	{"navSkip", ItemParse_navSkip, NULL},
+	{"navPage", ItemParse_navPage, NULL},
 	{"onAccept", ItemParse_onAccept, NULL},
+	{"onEscape", ItemParse_onEscape, NULL},
 	// End DIMMSKII
 	{NULL, NULL, NULL}
 };
@@ -7052,6 +7240,18 @@ qboolean MenuParse_navFirst( itemDef_t *item, int handle ) {
 	menuDef_t *menu = (menuDef_t*)item;
 
 	return PC_String_Parse( handle, &menu->navFirst );
+}
+
+qboolean MenuParse_onPrevPage( itemDef_t *item, int handle ) {
+	menuDef_t *menu = (menuDef_t*)item;
+
+	return PC_Script_Parse( handle, &menu->onPrevPage );
+}
+
+qboolean MenuParse_onNextPage( itemDef_t *item, int handle ) {
+	menuDef_t *menu = (menuDef_t*)item;
+
+	return PC_Script_Parse( handle, &menu->onNextPage );
 }
 //END DIMM
 
@@ -7360,6 +7560,8 @@ keywordHash_t menuParseKeywords[] = {
 	{"widescreen", MenuParse_widescreen, NULL},
 	{"navLayout", MenuParse_navLayout, NULL},
 	{"navFirst", MenuParse_navFirst, NULL},
+	{"onPrevPage", MenuParse_onPrevPage, NULL},
+	{"onNextPage", MenuParse_onNextPage, NULL},
 	// END DIMM
 	{NULL, NULL, NULL}
 };

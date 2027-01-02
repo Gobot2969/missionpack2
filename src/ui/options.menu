@@ -53,6 +53,7 @@ itemDef {
 
 itemDef {
 	name ctr_hud
+	navPage "hud"
 	navRight "ctr_display"
 	text "HUD"
 	type 1
@@ -237,6 +238,7 @@ itemDef {
 
 itemDef {
 	name ctr_display
+	navPage "display"
 	navId "ctr_display"
 	navLeft "ctr_hud"
 	navRight "ctr_players"
@@ -479,6 +481,7 @@ itemDef {
 
 itemDef {
 	name ctr_display
+	navPage "players"
 	navId "ctr_players"
 	navLeft "ctr_display"
 	navRight "ctr_sounds"
@@ -719,6 +722,7 @@ itemDef {
 
 itemDef {
 	name ctr_sounds
+	navPage "sounds"
 	navLeft "ctr_players"
 	navRight "ctr_comms"
 	text "Sounds"
@@ -787,6 +791,7 @@ itemDef {
 
 itemDef {
 	name ctr_comms
+	navPage "comms"
 	navLeft "ctr_sounds"
 	text "Comms"
 	type 1

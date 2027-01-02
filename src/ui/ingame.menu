@@ -43,6 +43,7 @@ itemDef {
 itemdef
 	{
 	name about
+	navPage "ingame_about"
 	text "About"
 	rect 0 0 68 30
 	type 1
@@ -71,6 +72,7 @@ itemdef
 
  itemDef {
       	name join
+      	navPage "ingame_join"
       	text "Join"
  type 1
  style WINDOW_STYLE_FILLED
@@ -103,6 +105,7 @@ itemdef
 
  itemDef {
       	name orders
+      	navPage "ingame_orders"
       	text "Orders"
  type 1
  style WINDOW_STYLE_FILLED
@@ -134,6 +137,7 @@ itemdef
 
  itemDef {
       	name addBot
+      	navPage "ingame_addbot"
       	text "Add Bot"
  type 1
  style WINDOW_STYLE_FILLED
@@ -228,6 +232,7 @@ itemdef
 
 itemDef {
       	name vote
+      	navPage "ingame_vote"
       	text "Vote"
 	type 1
 	style WINDOW_STYLE_FILLED
@@ -260,6 +265,7 @@ itemdef
 
 itemDef {
       	name callvote
+      	navPage "ingame_callvote"
       	text "CallVote"
 	type 1
 	style WINDOW_STYLE_FILLED
@@ -291,6 +297,7 @@ itemdef
 	}
 itemDef {
       	name leave
+      	navPage "ingame_leave"
       	text "Exit"
 	type 1
 	style WINDOW_STYLE_FILLED
