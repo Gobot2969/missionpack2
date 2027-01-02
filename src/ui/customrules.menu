@@ -426,7 +426,7 @@
 		type ITEM_TYPE_MULTI
 		text "Allow Kill:"
 		cvar "ui_allowKill"
-		cvarFloatList { "No" -1 "Yes" 0 "1 Sec" 1000 "3 Sec" 3000 "5 Sec" 5000 "10 Sec" 10000 }
+		cvarFloatList { "No" -1 "Yes" 0 "1 sec" 1000 "3 sec" 3000 "5 sec" 5000 "10 sec" 10000 }
 		rect 45 229 101 10
 		textalign ITEM_ALIGN_RIGHT
 		textalignx 65
@@ -1276,7 +1276,7 @@
 		name general
 		group grpsettings
 		type ITEM_TYPE_BUTTON
-		text "Freeze Tag"
+		text "Freeze Config"
 		rect 487 333 128 10
 		textalign ITEM_ALIGN_CENTER
 		textalignx 64
@@ -1284,6 +1284,8 @@
 		textscale .21
 		forecolor 1 1 1 1
 		visible 1
+		cvarTest "ui_gametype"
+		disableCvar { "0" ; "1" ; "2" ; "14" }
 		action { play "sound/misc/menu1.wav" ; hide back_alt ; show back ; hide grpmessage ; close customrules ; open freezesettings }
 		mouseEnter { fadein message_page }
 		mouseExit { fadeout message_page }
