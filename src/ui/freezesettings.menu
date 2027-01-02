@@ -12,6 +12,7 @@
 	focusColor 1 .75 0 1
 	disableColor .5 .5 .5 1
 	onEsc { hide back_alt ; show back ; hide grpmessage ; play "sound/misc/menu3.wav" ; close freezesettings ; open customrules }
+	onPrevPage { hide back_alt ; show back ; hide grpmessage ; play "sound/misc/menu3.wav" ; close freezesettings ; open customrules }
 	onOpen { setitemcolor fadebox backcolor 0 0 0 1 ; fadeout fadebox ; hide back_alt ; show back ; hide grpmessage }
 
 	itemDef {

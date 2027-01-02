@@ -224,7 +224,9 @@ typedef struct {
 	const char *id;					// navId
 	const char *to[NUM_NAV_DIRS];	// navUp, navDown, navLeft, navRight, navNext, navPrev. NULL if not set, "" to stop
 	qboolean skip;					// navSkip
+	const char *page;				// navPage, what the item opens
 	const char *accept;				// onAccept script, NULL if not set
+	const char *escape;				// onEscape script
 } navHints_t;
 // END Dimmskii
 
@@ -275,6 +277,8 @@ typedef struct {
 	qboolean backgroundSizeSet;			// qtrue if the "backgroundSize" menu keyword was parsed
 	int navLayout;									// NAV_LAYOUT_* from menudef.h
 	const char *navFirst;						// item that gets the first focus
+	const char *onPrevPage;					// scripts for the shoulder buttons of a gamepad
+	const char *onNextPage;
 	// END Dimmskii
   int itemCount;										// number of items;
   int fontIndex;										// 

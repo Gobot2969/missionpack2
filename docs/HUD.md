@@ -185,6 +185,7 @@ In a `menuDef`:
 | --- | --- |
 | `navLayout` | `NAV_LAYOUT_ALL` (the default), `NAV_LAYOUT_VERTICAL` or `NAV_LAYOUT_HORIZONTAL`: which directions move. |
 | `navFirst "item"` | Where to start when the menu opens, instead of the top left. |
+| `onPrevPage { }`, `onNextPage { }` | Scripts for the shoulder buttons, see [Pages](#pages). |
 
 In an `itemDef`:
 
@@ -244,9 +245,11 @@ gets out too, and so do Up and Down, except in a list. Arrows blink around a cho
 meantime. A list has a border in the menu's `focusColor`, which blinks while you are inside.
 Clicks work as they always have.
 
-`onAccept` in an `itemDef` is a script for Enter while inside the item, after getting out of
-it. Nothing else runs it, unlike `action`, which runs at every change. Text fields can have one
-too. A list without it runs its `doubleClick`, and an empty `onAccept { }` prevents that.
+`onAccept` and `onEscape` in an `itemDef` are scripts for Enter and for Esc while inside the
+item, and run after getting out of it. Nothing else runs them, unlike `action`, which runs at
+every change. Text fields can have them too. A list without `onAccept` runs its
+`doubleClick`, and an empty `onAccept { }` prevents that. Esc has kept the value by the time
+`onEscape` runs.
 
 This goes back to Create Server with the map that was picked:
 
@@ -260,14 +263,38 @@ itemDef {
 }
 ```
 
-Unlike the keywords above, this one breaks the item in Team Arena, because of the `{ }`. If a
-file should work there too, put it in an `#ifdef` with something that only our `menudef.h` has:
+Unlike the `nav` keywords, scripts like these break the item in Team Arena, because of the
+`{ }`. If a file should work there too, put them in an `#ifdef` with something that only our
+`menudef.h` has:
 
 ```
 #ifdef NAV_LAYOUT_ALL
   onAccept { play "sound/misc/menu3.wav" ; close maps ; open createserver }
 #endif
 ```
+
+### Pages
+
+The shoulder buttons of a gamepad, or Page Up and Page Down, flip through pages. For that, the
+buttons that open the pages get a `navPage` with what they open: the `name` or `group` of
+items in the same menu, or the name of another menu. That is also how the menu knows which
+page is open, because that one is visible. A tab of Game Options:
+
+```
+itemDef {
+  name ctr_sounds
+  navPage "sounds"
+  action { hide grpOptions ; show sounds }
+  ...
+}
+```
+
+The pages go in the order of the file, without the ones that are hidden or grayed out. After
+the last page of a menu it goes on with the other visible menus. The list in Setup has a
+`navPage` for each of its menus, so after the last tab of Controls comes System.
+
+A menu without tabs can have `onPrevPage` and `onNextPage` scripts instead. If it has both, the
+scripts run at the first and last page. Inside a list, these buttons scroll by a page.
 
 ## 6. Limits
 

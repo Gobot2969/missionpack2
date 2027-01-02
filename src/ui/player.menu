@@ -272,6 +272,8 @@ itemDef {
 
 itemDef {
 		name c4field
+		navLeft ""
+		navRight ""
 	group "playersettinggroup"
 		type ITEM_TYPE_HEXCOLOR
 	text "Upper Color:"
@@ -297,6 +299,8 @@ itemDef {
 
 itemDef {
 		name c5field
+		navLeft ""
+		navRight ""
 	group "playersettinggroup"
 		type ITEM_TYPE_HEXCOLOR
 	text "Lower Color:"
@@ -325,6 +329,8 @@ itemDef {
 
 itemDef {
 	name headlist
+	navLeft ""
+	navRight ""
       	rect 10 330 620 80
 	group grpquaketype		
 	type ITEM_TYPE_LISTBOX

@@ -54,6 +54,7 @@ itemDef {
 
 itemDef {
 	name controls
+	navPage "control_menu"
 	text "Controls"
 	textscale .5
 	style 0	
@@ -87,6 +88,7 @@ itemDef {
 
 itemDef {
       	name system
+      	navPage "system_menu"
       	text "System"
       	style 0
 	type 1
@@ -119,6 +121,7 @@ itemDef {
 
 itemDef {
       	name gameoptions
+      	navPage "options_menu"
       	text "Game Options"
       	style 0
 	type 1

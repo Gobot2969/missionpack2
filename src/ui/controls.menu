@@ -72,6 +72,7 @@ itemDef {
 
 itemDef {
 	name ctr_look
+	navPage "look"
 	navRight "ctr_move"
 	text "Look"
 	type 1
@@ -216,6 +217,7 @@ itemDef {
 
 itemDef {
 	name ctr_move
+	navPage "move"
 	navLeft "ctr_look"
 	navRight "ctr_shoot"
 	text "Move"
@@ -445,6 +447,7 @@ itemDef {
 
 itemDef {
 	name ctr_shoot
+	navPage "shoot"
 	navLeft "ctr_move"
 	navRight "ctr_miscellaneous"
 	text "Shoot"
@@ -772,6 +775,7 @@ itemDef {
 
 	itemDef {
 	name ctr_miscellaneous
+	navPage "misc"
 	navLeft "ctr_shoot"
 	navRight "ctr_orders"
 	text "Misc"
@@ -936,6 +940,7 @@ itemDef {
 
 	itemDef {
 	name ctr_orders
+	navPage "orders"
 	navLeft "ctr_miscellaneous"
 	navRight "ctr_chat"
 	text "Orders"
@@ -1192,6 +1197,7 @@ itemDef {
 
 itemDef {
 	name ctr_chat
+	navPage "chat"
 	navLeft "ctr_orders"
 	text "Chat"
 	type 1
