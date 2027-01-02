@@ -59,6 +59,8 @@ static qboolean Menu_OverActiveItem(menuDef_t *menu, float x, float y);
 // ~Dimmskii - keyboard and joystick navigation, see Menu_NavMove
 static qboolean menuNavActive;		// the keys moved the focus last, not the mouse
 static menuDef_t *menuNavPending;	// just opened, may need its first focus
+static menuDef_t *menuNavOver;		// the keys are in this menu, while menuNavHome is the one in use
+static menuDef_t *menuNavHome;
 static itemDef_t *Menu_NavTab(menuDef_t *menu, int step);
 static void Menu_NavOpened(void);
 void Menu_HandleKey(menuDef_t *menu, int key, qboolean down);
@@ -2674,7 +2676,10 @@ static void Display_CloseCinematics( void ) {
 
 void  Menus_Activate(menuDef_t *menu) {
 	menu->window.flags |= (WINDOW_HASFOCUS | WINDOW_VISIBLE);
-	menuNavPending = menu; // ~Dimmskii
+	// ~Dimmskii
+	menuNavPending = menu;
+	menuNavOver = NULL;
+	// END Dimmskii
 	if (menu->onOpen) {
 		itemDef_t item;
 		item.parent = menu;
@@ -2758,6 +2763,7 @@ static rectDef_t *Item_CorrectedTextRect(itemDef_t *item) {
 
 #define NAV_MIN_DIST	3		// closer than this is on the same row or column
 #define NAV_OTHER_ROW	10000	// sideways, only leave the row if nothing else is on it
+#define NAV_OVERLAP		16		// menus side by side can overlap this much
 
 /*
 =================
@@ -3052,9 +3058,198 @@ static itemDef_t *Menu_NavFirst( menuDef_t *menu ) {
 
 /*
 =================
+Menu_NavReachable
+
+Whether the keys can go to a menu: it has to be visible and not under a full screen one.
+Popups keep them inside.
+=================
+*/
+static qboolean Menu_NavReachable( menuDef_t *menu ) {
+	int			i;
+	menuDef_t	*home = Menu_GetFocused();
+
+	if ( !home || ( home->window.flags & WINDOW_POPUP ) || ( menu->window.flags & WINDOW_POPUP ) ) {
+		return qfalse;
+	}
+	for ( i = menuCount - 1; i >= 0; i-- ) {
+		if ( !( Menus[i].window.flags & WINDOW_VISIBLE ) ) {
+			continue;
+		}
+		if ( &Menus[i] == menu ) {
+			return qtrue;
+		}
+		if ( Menus[i].fullScreen ) {
+			return qfalse;
+		}
+	}
+	return qfalse;
+}
+
+/*
+=================
+Menu_NavCurrent
+
+The menu that the keys are in. Moving to another one is like pointing at it with the mouse:
+the menu in use stays open and still gets Esc. Enter is like the click, see Menu_HandleKey.
+=================
+*/
+static menuDef_t *Menu_NavCurrent( menuDef_t *home ) {
+	if ( menuNavActive && menuNavOver && menuNavHome == home && Menu_NavReachable( menuNavOver ) ) {
+		return menuNavOver;
+	}
+	return home;
+}
+
+static qboolean Menu_NavSwitch( menuDef_t *from, menuDef_t *to, itemDef_t *item ) {
+	if ( !Menu_NavFocus( to, item ) ) {
+		return qfalse;
+	}
+	Menu_ClearFocus( from );
+	menuNavHome = Menu_GetFocused();
+	menuNavOver = ( to == menuNavHome ) ? NULL : to;
+	return qtrue;
+}
+
+// what the items of a menu cover, because its rect is often the whole screen
+static qboolean Menu_NavBounds( menuDef_t *menu, float *left, float *top, float *right, float *bottom ) {
+	int			i;
+	qboolean	any = qfalse;
+	rectDef_t	a;
+
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		if ( !Item_NavTarget( menu->items[i] ) ) {
+			continue;
+		}
+		Item_NavRect( menu->items[i], &a );
+		if ( !any || a.x < *left ) {
+			*left = a.x;
+		}
+		if ( !any || a.y < *top ) {
+			*top = a.y;
+		}
+		if ( !any || a.x + a.w > *right ) {
+			*right = a.x + a.w;
+		}
+		if ( !any || a.y + a.h > *bottom ) {
+			*bottom = a.y + a.h;
+		}
+		any = qtrue;
+	}
+	return any;
+}
+
+/*
+=================
+Menu_NavLeave
+
+Goes from the edge of a menu to the closest menu on that side: to the item that was used
+last there, or else the closest one. From a menu that only has text any direction will do.
+=================
+*/
+static qboolean Menu_NavLeave( menuDef_t *menu, const rectDef_t *a, navDir_t dir ) {
+	int			i, j;
+	float		left = 0, top = 0, right = 0, bottom = 0, l, t, r, b;
+	float		dx, dy, gap, score, bestScore = 0;
+	qboolean	beside, empty;
+	rectDef_t	rect;
+	menuDef_t	*other, *bestMenu = NULL;
+	itemDef_t	*item, *best = NULL;
+
+	empty = !Menu_NavBounds( menu, &left, &top, &right, &bottom );
+	for ( i = 0; i < menuCount; i++ ) {
+		other = &Menus[i];
+		if ( other == menu || !Menu_NavReachable( other ) || !Menu_NavBounds( other, &l, &t, &r, &b ) ) {
+			continue;
+		}
+		switch ( dir ) {
+			case NAV_UP:
+				beside = ( b <= top + NAV_OVERLAP );
+				break;
+			case NAV_DOWN:
+				beside = ( t >= bottom - NAV_OVERLAP );
+				break;
+			case NAV_LEFT:
+				beside = ( r <= left + NAV_OVERLAP );
+				break;
+			default:
+				beside = ( l >= right - NAV_OVERLAP );
+				break;
+		}
+		if ( !beside && !empty ) {
+			continue;
+		}
+		for ( j = 0; j < other->itemCount; j++ ) {
+			if ( !Item_NavTarget( other->items[j] ) || !Item_NavEnabled( other->items[j] ) ) {
+				continue;
+			}
+			Item_NavRect( other->items[j], &rect );
+			dx = fabs( ( rect.x + rect.w / 2 ) - ( a->x + a->w / 2 ) );
+			dy = fabs( ( rect.y + rect.h / 2 ) - ( a->y + a->h / 2 ) );
+			if ( dir == NAV_LEFT || dir == NAV_RIGHT ) {
+				score = dx + dy * 2;
+				if ( dy > ( a->h + rect.h ) / 2 ) {
+					score += NAV_OTHER_ROW;
+				}
+			} else {
+				gap = dx - ( a->w + rect.w ) / 2;
+				score = dy + ( gap > 0 ? gap * 3 : 0 );
+			}
+			if ( !best || score < bestScore ) {
+				best = other->items[j];
+				bestMenu = other;
+				bestScore = score;
+			}
+		}
+	}
+	if ( !best ) {
+		return qfalse;
+	}
+	if ( bestMenu->cursorItem >= 0 && bestMenu->cursorItem < bestMenu->itemCount ) {
+		item = bestMenu->items[bestMenu->cursorItem];
+		if ( Item_NavTarget( item ) && Item_NavEnabled( item ) ) {
+			best = item;
+		}
+	}
+	return Menu_NavSwitch( menu, bestMenu, best );
+}
+
+/*
+=================
+Menu_NavToOther
+
+Follows a "menuname/item" hint.
+=================
+*/
+static qboolean Menu_NavToOther( menuDef_t *menu, const char *ref, const rectDef_t *a ) {
+	int			i, len;
+	const char	*name;
+	itemDef_t	*item;
+
+	name = strchr( ref, '/' );
+	if ( !name ) {
+		return qfalse;
+	}
+	len = name - ref;
+	name++;
+	for ( i = 0; i < menuCount; i++ ) {
+		if ( &Menus[i] == menu || !Menus[i].window.name || strlen( Menus[i].window.name ) != len
+			|| Q_stricmpn( Menus[i].window.name, ref, len ) || !Menu_NavReachable( &Menus[i] ) ) {
+			continue;
+		}
+		item = Menu_NavFind( &Menus[i], name, NULL, a );
+		if ( item && Item_NavEnabled( item ) && Menu_NavSwitch( menu, &Menus[i], item ) ) {
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+
+/*
+=================
 Menu_NavMove
 
-Moves the focus to the next item in a direction and stops at the edge. Grayed out items
+Moves the focus to the next item in a direction. At the edge it goes to the next menu on
+that side if one is visible, and stops if there is none. Grayed out items
 are stepped through: the search goes on from where they are. Sideways that could miss a
 whole column, so the rest of the grayed out item's column goes first.
 
@@ -3090,7 +3285,10 @@ static qboolean Menu_NavMove( menuDef_t *menu, navDir_t dir ) {
 	for ( i = 0; i < menu->itemCount; i++ ) {
 		hint = Item_NavHint( next, dir );
 		if ( hint && !*hint ) {
-			break;		// "" stops here
+			return qfalse;		// "" stops here
+		}
+		if ( hint && Menu_NavToOther( menu, hint, &rect ) ) {
+			return qtrue;
 		}
 		other = hint ? Menu_NavFind( menu, hint, next, &rect ) : NULL;
 		if ( other ) {
@@ -3117,9 +3315,11 @@ static qboolean Menu_NavMove( menuDef_t *menu, navDir_t dir ) {
 
 	if ( !item ) {
 		next = Menu_NavFirst( menu );
-		return ( next && Menu_NavFocus( menu, next ) ) ? qtrue : qfalse;
+		if ( next ) {
+			return Menu_NavFocus( menu, next );
+		}
 	}
-	return qfalse;
+	return Menu_NavLeave( menu, &start, dir );
 }
 
 /*
@@ -3386,6 +3586,7 @@ void Menu_HandleKey(menuDef_t *menu, int key, qboolean down) {
 	int i;
 	itemDef_t *item = NULL;
 	qboolean inHandler = qfalse;
+	menuDef_t *over; // ~Dimmskii
 
 	if (inHandler) {
 		return;
@@ -3436,7 +3637,15 @@ void Menu_HandleKey(menuDef_t *menu, int key, qboolean down) {
 	}
 
 	// ~Dimmskii
-	if ( down && !g_editingField && Menu_NavKey( menu, key ) ) {
+	over = Menu_NavCurrent( menu );
+	if ( down && !g_editingField && Menu_NavKey( over, key ) ) {
+		inHandler = qfalse;
+		return;
+	}
+	if ( over != menu && key == K_ENTER ) {
+		if ( down ) {
+			Menus_HandleOOBClick( menu, key, down );
+		}
 		inHandler = qfalse;
 		return;
 	}
@@ -3449,7 +3658,14 @@ void Menu_HandleKey(menuDef_t *menu, int key, qboolean down) {
 		}
 	}
 
-	// ~Dimmskii - it may have been hidden or grayed out since it got the focus
+	// ~Dimmskii - in another menu only lists take keys, to scroll
+	if ( over != menu ) {
+		item = Menu_NavFocused( over );
+		if ( item && ( item->type != ITEM_TYPE_LISTBOX || key == K_ESCAPE ) ) {
+			item = NULL;
+		}
+	}
+	// it may have been hidden or grayed out since it got the focus
 	if ( item && ( !Item_EnableShowViaCvar( item, CVAR_ENABLE ) || !Item_EnableShowViaCvar( item, CVAR_SHOW ) ) ) {
 		item = NULL;
 	}

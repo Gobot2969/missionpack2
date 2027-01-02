@@ -216,6 +216,15 @@ menuDef {
 }
 ```
 
+At the edge of a menu, a direction goes on to the next visible menu on that side, to the
+item that was last used there or else the closest one. That is how Setup gets from a page to
+its list, and the in-game menu from a page to the bar on top. It works like pointing with the
+mouse: the page stays open and still gets Esc, and Enter does what a click would do. Popups
+never let go, and `""` on an item also keeps it from leaving.
+
+To go to an item of another menu, write `"menuname/item"`, for example
+`navLeft "setup_menu/controls"`. It only counts while that menu is visible.
+
 Tab goes through the items in the order they are in the file. Team Arena skips these keywords
 with a message in the console.
 
