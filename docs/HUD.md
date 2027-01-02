@@ -185,6 +185,7 @@ In a `menuDef`:
 | --- | --- |
 | `navLayout` | `NAV_LAYOUT_ALL` (the default), `NAV_LAYOUT_VERTICAL` or `NAV_LAYOUT_HORIZONTAL`: which directions move. |
 | `navFirst "item"` | Where to start when the menu opens, instead of the top left. |
+| `navWrap` | `MENU_TRUE` goes around at the edges, if there is no other menu on that side. `MENU_FALSE`, the default, stops there. |
 | `onPrevPage { }`, `onNextPage { }` | Scripts for the shoulder buttons, see [Pages](#pages). |
 
 In an `itemDef`:

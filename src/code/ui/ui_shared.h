@@ -277,6 +277,7 @@ typedef struct {
 	qboolean backgroundSizeSet;			// qtrue if the "backgroundSize" menu keyword was parsed
 	int navLayout;									// NAV_LAYOUT_* from menudef.h
 	const char *navFirst;						// item that gets the first focus
+	qboolean navWrap;								// go around at the edges
 	const char *onPrevPage;					// scripts for the shoulder buttons of a gamepad
 	const char *onNextPage;
 	// END Dimmskii

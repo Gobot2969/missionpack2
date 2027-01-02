@@ -3259,11 +3259,14 @@ whole column, so the rest of the grayed out item's column goes first.
 
 A hint on an item goes before all that, and also works in a direction that the menu's
 navLayout doesn't have.
+
+With navWrap it goes around instead of stopping, to what is closest to the opposite edge.
 =================
 */
 static qboolean Menu_NavMove( menuDef_t *menu, navDir_t dir ) {
 	int			i;
-	qboolean	allowed;
+	float		left, top, right, bottom;
+	qboolean	allowed, wrapped = qfalse;
 	const char	*hint;
 	rectDef_t	start, rect;
 	itemDef_t	*item, *next, *other;
@@ -3286,7 +3289,7 @@ static qboolean Menu_NavMove( menuDef_t *menu, navDir_t dir ) {
 
 	rect = start;
 	next = item;
-	for ( i = 0; i < menu->itemCount; i++ ) {
+	for ( i = 0; i < menu->itemCount * 2; i++ ) {
 		hint = Item_NavHint( next, dir );
 		if ( hint && !*hint ) {
 			return qfalse;		// "" stops here
@@ -3301,6 +3304,24 @@ static qboolean Menu_NavMove( menuDef_t *menu, navDir_t dir ) {
 			other = Menu_NavNearest( menu, next, &rect, dir );
 		}
 		next = other;
+		if ( !next && item && allowed && menu->navWrap && !wrapped ) {
+			if ( Menu_NavLeave( menu, &start, dir ) ) {
+				return qtrue;
+			}
+			Menu_NavBounds( menu, &left, &top, &right, &bottom );
+			if ( dir == NAV_UP ) {
+				start.y = bottom;
+			} else if ( dir == NAV_DOWN ) {
+				start.y = top - start.h;
+			} else if ( dir == NAV_LEFT ) {
+				start.x = right;
+			} else {
+				start.x = left - start.w;
+			}
+			rect = start;
+			wrapped = qtrue;
+			continue;
+		}
 		if ( !next || next == item ) {
 			break;
 		}
@@ -3323,7 +3344,7 @@ static qboolean Menu_NavMove( menuDef_t *menu, navDir_t dir ) {
 			return Menu_NavFocus( menu, next );
 		}
 	}
-	return Menu_NavLeave( menu, &start, dir );
+	return wrapped ? qfalse : Menu_NavLeave( menu, &start, dir );
 }
 
 /*
@@ -7205,6 +7226,12 @@ qboolean MenuParse_navFirst( itemDef_t *item, int handle ) {
 	return PC_String_Parse( handle, &menu->navFirst );
 }
 
+qboolean MenuParse_navWrap( itemDef_t *item, int handle ) {
+	menuDef_t *menu = (menuDef_t*)item;
+
+	return PC_Int_Parse( handle, (int *)&menu->navWrap );
+}
+
 qboolean MenuParse_onPrevPage( itemDef_t *item, int handle ) {
 	menuDef_t *menu = (menuDef_t*)item;
 
@@ -7523,6 +7550,7 @@ keywordHash_t menuParseKeywords[] = {
 	{"widescreen", MenuParse_widescreen, NULL},
 	{"navLayout", MenuParse_navLayout, NULL},
 	{"navFirst", MenuParse_navFirst, NULL},
+	{"navWrap", MenuParse_navWrap, NULL},
 	{"onPrevPage", MenuParse_onPrevPage, NULL},
 	{"onNextPage", MenuParse_onNextPage, NULL},
 	// END DIMM

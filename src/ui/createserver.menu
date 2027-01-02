@@ -7,6 +7,7 @@
     	name "createserver"
     	visible 0
     	fullscreen MENU_TRUE
+    	navWrap MENU_TRUE
     	rect 0 0 640 480
 	background "menubacknologo"
 	outOfBoundsClick	
