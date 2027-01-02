@@ -857,7 +857,7 @@
 		type ITEM_TYPE_NUMERICFIELD
 		text "Grapple Delay Time:"
 		cvar "ui_grappleDelayTime"
-		rect 354 333 108 10
+		rect 354 346 108 10
 		textalign ITEM_ALIGN_RIGHT
 		textalignx 65
 		textaligny 10
@@ -875,7 +875,7 @@
 		type ITEM_TYPE_NUMERICFIELD
 		text "Grapple Hold Time:"
 		cvar "ui_grappleHoldTime"
-		rect 354 346 108 10
+		rect 354 359 108 10
 		textalign ITEM_ALIGN_RIGHT
 		textalignx 65
 		textaligny 10
@@ -893,7 +893,7 @@
 		type ITEM_TYPE_NUMERICFIELD
 		text "Grapple Speed:"
 		cvar "ui_grappleSpeed"
-		rect 354 359 108 10
+		rect 354 372 108 10
 		textalign ITEM_ALIGN_RIGHT
 		textalignx 65
 		textaligny 10
@@ -911,7 +911,7 @@
 		type ITEM_TYPE_NUMERICFIELD
 		text "Grapple Pull:"
 		cvar "ui_grapplePull"
-		rect 354 372 108 10
+		rect 354 385 108 10
 		textalign ITEM_ALIGN_RIGHT
 		textalignx 65
 		textaligny 10
