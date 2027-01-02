@@ -61,6 +61,7 @@ static qboolean menuNavActive;		// the keys moved the focus last, not the mouse
 static menuDef_t *menuNavPending;	// just opened, may need its first focus
 static itemDef_t *Menu_NavTab(menuDef_t *menu, int step);
 static void Menu_NavOpened(void);
+void Menu_HandleKey(menuDef_t *menu, int key, qboolean down);
 // END Dimmskii
 
 #ifdef CGAME
@@ -3106,16 +3107,157 @@ static void Menu_NavOpened( void ) {
 
 /*
 =================
-Menu_NavTranslateKey
+Display_NavTranslateKey
 
-The joystick buttons that also press the item in the original Quake III menus.
+Turns joystick and gamepad buttons into the key that does the same in a menu. JOY1-4 and
+AUX1-16 press the item like in the original Quake III menus. Newer engines have PAD0_
+buttons, with different numbers in each engine, so those go by name.
 =================
 */
-static int Menu_NavTranslateKey( int key ) {
+typedef struct {
+	const char	*name;
+	int			key;
+} navPadKey_t;
+
+#define NAV_PAD_STICK	4	// the first ones are the stick
+
+static const navPadKey_t navPadKeys[] = {
+	{ "PAD0_LEFTSTICK_UP", K_UPARROW },
+	{ "PAD0_LEFTSTICK_DOWN", K_DOWNARROW },
+	{ "PAD0_LEFTSTICK_LEFT", K_LEFTARROW },
+	{ "PAD0_LEFTSTICK_RIGHT", K_RIGHTARROW },
+	{ "PAD0_DPAD_UP", K_UPARROW },
+	{ "PAD0_DPAD_DOWN", K_DOWNARROW },
+	{ "PAD0_DPAD_LEFT", K_LEFTARROW },
+	{ "PAD0_DPAD_RIGHT", K_RIGHTARROW },
+	{ "PAD0_A", K_ENTER },
+	{ "PAD0_B", K_ESCAPE },
+	{ "PAD0_BACK", K_ESCAPE },
+	{ NULL, 0 }
+};
+
+static int Menu_NavPadKey( int key ) {
+	int		i;
+	char	name[64];
+
+	if ( key <= K_AUX16 || ( key & K_CHAR_FLAG ) || !DC->keynumToStringBuf ) {
+		return -1;
+	}
+	DC->keynumToStringBuf( key, name, sizeof( name ) );
+	for ( i = 0; navPadKeys[i].name; i++ ) {
+		if ( !Q_stricmp( navPadKeys[i].name, name ) ) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+int Display_NavTranslateKey( int key ) {
+	int		pad;
+
+	if ( g_waitingForKey ) {
+		return key;		// about to be bound
+	}
 	if ( key == K_KP_ENTER || ( key >= K_JOY1 && key <= K_JOY4 ) || ( key >= K_AUX1 && key <= K_AUX16 ) ) {
 		return K_ENTER;
 	}
-	return key;
+	// the d-pad of older joysticks
+	switch ( key ) {
+		case K_JOY29:
+			return K_UPARROW;
+		case K_JOY30:
+			return K_RIGHTARROW;
+		case K_JOY31:
+			return K_DOWNARROW;
+		case K_JOY32:
+			return K_LEFTARROW;
+	}
+	pad = Menu_NavPadKey( key );
+	return ( pad >= 0 ) ? navPadKeys[pad].key : key;
+}
+
+/*
+=================
+Display_NavHold
+
+Keeps track of a direction that is held down, because the engine only repeats keys of the
+keyboard. button is what was really pressed, key what it was translated to. Returns qfalse
+if the press should be ignored: pushing a stick at an angle presses two directions, and
+only the first one counts until it is let go.
+=================
+*/
+#define NAV_REPEAT_DELAY	400
+#define NAV_REPEAT_RATE		90
+
+static int navHeldButton, navHeldKey, navHeldTime;	// time is 0 if the engine repeats it
+static int navOtherButton, navOtherKey;				// the ignored one
+
+static void Menu_NavHeld( int button, int key ) {
+	navHeldButton = button;
+	navHeldKey = key;
+	navHeldTime = DC->realTime + NAV_REPEAT_DELAY;
+	navOtherButton = 0;
+}
+
+static qboolean Menu_NavIsStick( int button ) {
+	int		pad = Menu_NavPadKey( button );
+
+	return ( pad >= 0 && pad < NAV_PAD_STICK ) ? qtrue : qfalse;
+}
+
+qboolean Display_NavHold( int button, int key, qboolean down ) {
+	if ( !down ) {
+		if ( button == navOtherButton ) {
+			navOtherButton = 0;
+		} else if ( button == navHeldButton ) {
+			navHeldButton = 0;
+			if ( navOtherButton && trap_Key_IsDown( navOtherButton ) && !g_waitingForKey ) {
+				Menu_NavHeld( navOtherButton, navOtherKey );
+				Menu_HandleKey( Menu_GetFocused(), navHeldKey, qtrue );
+			}
+		}
+		return qtrue;
+	}
+
+	if ( button & K_CHAR_FLAG ) {
+		return qtrue;
+	}
+	if ( g_waitingForKey || ( key != K_UPARROW && key != K_DOWNARROW && key != K_LEFTARROW && key != K_RIGHTARROW ) ) {
+		navHeldButton = navOtherButton = 0;
+		return qtrue;
+	}
+	if ( button == navHeldButton ) {
+		navHeldTime = 0;
+		return qtrue;
+	}
+	if ( navHeldButton && trap_Key_IsDown( navHeldButton ) && Menu_NavIsStick( button ) && Menu_NavIsStick( navHeldButton ) ) {
+		navOtherButton = button;
+		navOtherKey = key;
+		return qfalse;
+	}
+	Menu_NavHeld( button, key );
+	return qtrue;
+}
+
+/*
+=================
+Display_NavFrame
+
+Repeats the direction that is held down.
+=================
+*/
+void Display_NavFrame( void ) {
+	if ( !navHeldButton || !navHeldTime || DC->realTime < navHeldTime ) {
+		return;
+	}
+	if ( g_waitingForKey || !trap_Key_IsDown( navHeldButton ) ) {
+		navHeldButton = navOtherButton = 0;
+		return;
+	}
+	navHeldTime = DC->realTime + NAV_REPEAT_RATE;
+	if ( Menu_GetFocused() ) {
+		Menu_HandleKey( Menu_GetFocused(), navHeldKey, qtrue );
+	}
 }
 
 /*
@@ -3176,9 +3318,7 @@ void Menu_HandleKey(menuDef_t *menu, int key, qboolean down) {
 	}
 
 	// ~Dimmskii
-	if ( !g_waitingForKey ) {
-		key = Menu_NavTranslateKey( key );
-	}
+	key = Display_NavTranslateKey( key );
 	// END Dimmskii
 
 	inHandler = qtrue;
@@ -3222,7 +3362,7 @@ void Menu_HandleKey(menuDef_t *menu, int key, qboolean down) {
 	}
 
 	// ~Dimmskii
-	if ( down && Menu_NavKey( menu, key ) ) {
+	if ( down && !g_editingField && Menu_NavKey( menu, key ) ) {
 		inHandler = qfalse;
 		return;
 	}
@@ -3241,6 +3381,10 @@ void Menu_HandleKey(menuDef_t *menu, int key, qboolean down) {
 	}
 	// sliders go by where the mouse is, so don't let Enter set them to anything
 	if ( menuNavActive && key == K_ENTER && item && item->type == ITEM_TYPE_SLIDER ) {
+		item = NULL;
+	}
+	// binds keep every key to themselves, but this one has to get out of the menu
+	if ( key == K_ESCAPE && item && item->type == ITEM_TYPE_BIND ) {
 		item = NULL;
 	}
 	// END Dimmskii
@@ -3978,6 +4122,25 @@ static const int g_bindCount = sizeof(g_bindings) / sizeof(bind_t);
 Controls_GetKeyAssignment
 =================
 */
+// ~Dimmskii
+// How many keys the engine has. The original has 256, newer ones put the gamepad after
+// that. It must not be asked for the binding of one it doesn't have.
+static int Controls_NumKeys( void ) {
+	static int	numKeys;
+	char		name[64];
+
+	if ( !numKeys ) {
+		for ( numKeys = 256; numKeys < K_CHAR_FLAG; numKeys++ ) {
+			DC->keynumToStringBuf( numKeys, name, sizeof( name ) );
+			if ( !Q_stricmp( name, "<OUT OF RANGE>" ) ) {
+				break;
+			}
+		}
+	}
+	return numKeys;
+}
+// END Dimmskii
+
 static void Controls_GetKeyAssignment (char *command, int *twokeys)
 {
 	int		count;
@@ -3987,7 +4150,8 @@ static void Controls_GetKeyAssignment (char *command, int *twokeys)
 	twokeys[0] = twokeys[1] = -1;
 	count = 0;
 
-	for ( j = 0; j < 256; j++ )
+//	for ( j = 0; j < 256; j++ )
+	for ( j = 0; j < Controls_NumKeys(); j++ ) // ~Dimmskii
 	{
 		DC->getBindingBuf( j, b, 256 );
 		if ( *b == 0 ) {

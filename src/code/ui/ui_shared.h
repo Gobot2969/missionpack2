@@ -468,6 +468,9 @@ int			trap_PC_SourceFileAndLine( int handle, char *filename, int *line );
 qboolean	trap_Key_IsDown( int keynum );
 qboolean	Display_NavActive( void );
 void		Display_NavStop( void );
+int			Display_NavTranslateKey( int key );
+qboolean	Display_NavHold( int button, int key, qboolean down );
+void		Display_NavFrame( void );
 // END Dimmskii
 
 #endif

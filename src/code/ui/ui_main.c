@@ -747,6 +747,7 @@ void _UI_Refresh( int realtime )
 	UI_UpdateCvars();
 
 	if ( ( trap_Key_GetCatcher() & KEYCATCH_UI ) ) {
+		Display_NavFrame(); // ~Dimmskii
 		UI_VideoCheck( realtime );
 	}
 
@@ -6545,8 +6546,16 @@ UI_KeyEvent
 =================
 */
 void _UI_KeyEvent( int key, qboolean down ) {
+	int		button = key; // ~Dimmskii
 
 	UI_VideoCheck( trap_Milliseconds() );
+
+	// ~Dimmskii - joystick and gamepad
+	key = Display_NavTranslateKey( button );
+	if ( !Display_NavHold( button, key, down ) ) {
+		return;
+	}
+	// END Dimmskii
 
   if (Menu_Count() > 0) {
     menuDef_t *menu = Menu_GetFocused();
