@@ -310,8 +310,6 @@ itemDef {
 
  itemDef {
 	name serverlist
-	navLeft ""
-	navRight ""
 	rect 10 128 620 235
 	type ITEM_TYPE_LISTBOX
 	style WINDOW_STYLE_FILLED

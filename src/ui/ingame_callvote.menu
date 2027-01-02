@@ -5,7 +5,6 @@
 
 menuDef {
     	name "ingame_callvote"
-	navLayout NAV_LAYOUT_VERTICAL
     	visible 0
     	fullscreen 0
 		rect 301 30 290 190
@@ -126,8 +125,6 @@ itemDef {
 // 	BUTTONS	//
 itemDef {
 	name ctr_misc
-	navPage "misc"
-	navRight "ctr_gametype"
 	text "Misc"
 	textscale .25
 	group grpbutton
@@ -147,9 +144,6 @@ itemDef {
 	}
 itemDef {
 	name ctr_gametype
-	navPage "type"
-	navLeft "ctr_misc"
-	navRight "ctr_kickplayer"
 	text "Type"
 	textscale .25
 	group grpbutton
@@ -169,9 +163,6 @@ itemDef {
 	}
 itemDef {
 	name ctr_kickplayer
-	navPage "kick"
-	navLeft "ctr_gametype"
-	navRight "ctr_changemap"
 	text "Kick"
 	textscale .25
 	group grpbutton
@@ -191,9 +182,6 @@ itemDef {
 	}
 itemDef {
 	name ctr_changemap
-	navPage "map"
-	navLeft "ctr_kickplayer"
-	navRight "ctr_changeleader"
 	text "Map"
 	textscale .25
 	group grpbutton
@@ -213,8 +201,6 @@ itemDef {
 	}
 itemDef {
 	name ctr_changeleader
-	navPage "leader"
-	navLeft "ctr_changemap"
 	text "Leader"
 	textscale .25
 	group grpbutton
@@ -238,7 +224,6 @@ itemDef {
 		 
 itemDef {
 	name misc
-	navUp "ctr_misc"
 	text "Restart Map"
 	group grpCallVote
 	textscale .25
@@ -288,7 +273,6 @@ itemDef {
 
 itemDef {
 	name type
-	navUp "ctr_gametype"
 	group grpCallVote
 	text "Gametype:"
 	style 0
@@ -340,7 +324,6 @@ itemDef {
 	}
 itemDef {
       	name kick
-      	navUp "ctr_kickplayer"
 	group grpCallVote
        	rect 20 70 250 85
 	style WINDOW_STYLE_FILLED
@@ -399,7 +382,6 @@ itemDef {
 	}
 itemDef {
 	name map
-	navUp "ctr_changemap"
 	group grpCallVote
       	rect 20 70 250 85
 	type ITEM_TYPE_LISTBOX
@@ -458,7 +440,6 @@ itemDef {
 	}
 itemDef {
       	name leader
-      	navUp "ctr_changeleader"
 	group grpCallVote
        	rect 20 70 250 85
 	style WINDOW_STYLE_FILLED

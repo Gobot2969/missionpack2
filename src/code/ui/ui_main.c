@@ -6670,12 +6670,7 @@ void _UI_KeyEvent( int key, qboolean down ) {
 		if (menu) {
 //			if (key == K_ESCAPE && down && !Menus_AnyFullScreenVisible()) {
 			if (key == K_ESCAPE && down && !Menus_AnyFullScreenVisible() && !Display_NavInside()) { // ~Dimmskii - gets out of the item first
-//				Menus_CloseAll();
-				// ~Dimmskii
-				if ( !Display_NavBack() ) {
-					Menus_CloseAll();
-				}
-				// END Dimmskii
+				Menus_CloseAll();
 			} else {
 				Menu_HandleKey(menu, key, down );
 			}
