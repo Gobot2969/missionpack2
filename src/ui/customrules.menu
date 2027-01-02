@@ -423,15 +423,15 @@
 	itemDef {
 		name general
 		group grpsettings
-		type ITEM_TYPE_EDITFIELD
+		type ITEM_TYPE_MULTI
 		text "Allow Kill:"
 		cvar "ui_allowKill"
+		cvarFloatList { "No" -1 "Yes" 0 "1 Sec" 1000 "3 Sec" 3000 "5 Sec" 5000 "10 Sec" 10000 }
 		rect 45 229 101 10
 		textalign ITEM_ALIGN_RIGHT
 		textalignx 65
 		textaligny 10
 		textscale .21
-		maxchars 6
 		forecolor 1 1 1 1
 		visible 1
 		mouseEnter { fadein message_rule }
