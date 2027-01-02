@@ -766,7 +766,8 @@ void _UI_Refresh( int realtime )
 	if (Menu_Count() > 0) {
 		uiClientState_t	cstate;
 		trap_GetClientState( &cstate );
-		if(cstate.connState <= CA_DISCONNECTED || cstate.connState >= CA_ACTIVE) {
+//		if(cstate.connState <= CA_DISCONNECTED || cstate.connState >= CA_ACTIVE) {
+		if((cstate.connState <= CA_DISCONNECTED || cstate.connState >= CA_ACTIVE) && !Display_NavActive()) { // ~Dimmskii
 			UI_DrawHandlePic( uiInfo.uiDC.cursorx-16, uiInfo.uiDC.cursory-16, 32, 32, uiInfo.uiDC.Assets.cursor);
 		}
 	}
@@ -6574,6 +6575,12 @@ UI_MouseEvent
 */
 void _UI_MouseEvent( int dx, int dy )
 {
+	// ~Dimmskii
+	if ( dx || dy ) {
+		Display_NavStop();
+	}
+	// END Dimmskii
+
 	// update virtual mouse cursor coordinates
 	uiInfo.uiDC.cursorx += dx * uiInfo.uiDC.cursorScaleR;
 	uiInfo.uiDC.cursory += dy * uiInfo.uiDC.cursorScaleR;

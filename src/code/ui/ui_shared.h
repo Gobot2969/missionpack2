@@ -464,4 +464,10 @@ int			trap_PC_FreeSource( int handle );
 int			trap_PC_ReadToken( int handle, pc_token_t *pc_token );
 int			trap_PC_SourceFileAndLine( int handle, char *filename, int *line );
 
+// ~Dimmskii
+qboolean	trap_Key_IsDown( int keynum );
+qboolean	Display_NavActive( void );
+void		Display_NavStop( void );
+// END Dimmskii
+
 #endif

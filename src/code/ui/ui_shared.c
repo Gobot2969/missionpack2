@@ -56,6 +56,13 @@ itemDef_t *Menu_SetPrevCursorItem(menuDef_t *menu);
 itemDef_t *Menu_SetNextCursorItem(menuDef_t *menu);
 static qboolean Menu_OverActiveItem(menuDef_t *menu, float x, float y);
 
+// ~Dimmskii - keyboard and joystick navigation, see Menu_NavMove
+static qboolean menuNavActive;		// the keys moved the focus last, not the mouse
+static menuDef_t *menuNavPending;	// just opened, may need its first focus
+static itemDef_t *Menu_NavTab(menuDef_t *menu, int step);
+static void Menu_NavOpened(void);
+// END Dimmskii
+
 #ifdef CGAME
 #define MEM_POOL_SIZE  128 * 1024
 #else
@@ -2276,6 +2283,9 @@ qboolean Item_TextField_HandleKey(itemDef_t *item, int key) {
 			newItem = Menu_SetNextCursorItem(item->parent);
 			if (newItem && (newItem->type == ITEM_TYPE_EDITFIELD || newItem->type == ITEM_TYPE_NUMERICFIELD)) {
 				g_editItem = newItem;
+			} else if (newItem) { // ~Dimmskii - or it goes on editing the one we left
+				g_editingField = qfalse;
+				g_editItem = NULL;
 			}
 		}
 
@@ -2283,6 +2293,9 @@ qboolean Item_TextField_HandleKey(itemDef_t *item, int key) {
 			newItem = Menu_SetPrevCursorItem(item->parent);
 			if (newItem && (newItem->type == ITEM_TYPE_EDITFIELD || newItem->type == ITEM_TYPE_NUMERICFIELD)) {
 				g_editItem = newItem;
+			} else if (newItem) { // ~Dimmskii
+				g_editingField = qfalse;
+				g_editItem = NULL;
 			}
 		}
 
@@ -2563,6 +2576,9 @@ void Item_Action(itemDef_t *item) {
   }
 }
 
+// ~Dimmskii - these could read past either end of items[], and only moved the focus while
+// the keys still went by where the mouse was. See Menu_NavTab
+/*
 itemDef_t *Menu_SetPrevCursorItem(menuDef_t *menu) {
   qboolean wrapped = qfalse;
 	int oldCursor = menu->cursorItem;
@@ -2618,6 +2634,15 @@ itemDef_t *Menu_SetNextCursorItem(menuDef_t *menu) {
 	menu->cursorItem = oldCursor;
 	return NULL;
 }
+*/
+itemDef_t *Menu_SetPrevCursorItem(menuDef_t *menu) {
+	return Menu_NavTab( menu, -1 );
+}
+
+itemDef_t *Menu_SetNextCursorItem(menuDef_t *menu) {
+	return Menu_NavTab( menu, 1 );
+}
+// END Dimmskii
 
 static void Window_CloseCinematic(windowDef_t *window) {
 	if (window->style == WINDOW_STYLE_CINEMATIC && window->cinematic >= 0) {
@@ -2648,6 +2673,7 @@ static void Display_CloseCinematics( void ) {
 
 void  Menus_Activate(menuDef_t *menu) {
 	menu->window.flags |= (WINDOW_HASFOCUS | WINDOW_VISIBLE);
+	menuNavPending = menu; // ~Dimmskii
 	if (menu->onOpen) {
 		itemDef_t item;
 		item.parent = menu;
@@ -2716,6 +2742,430 @@ static rectDef_t *Item_CorrectedTextRect(itemDef_t *item) {
 	return &rect;
 }
 
+// ~Dimmskii
+/*
+=======================================================================
+
+  KEYBOARD AND JOYSTICK NAVIGATION
+
+  Most items only take keys while the cursor is on them, and do part of their work in
+  mouseEnter scripts. So moving the focus puts the menu's cursor on the new item, and
+  everything goes on as if the mouse had gone there. Works for any .menu file.
+
+=======================================================================
+*/
+
+typedef enum {
+	NAV_UP,
+	NAV_DOWN,
+	NAV_LEFT,
+	NAV_RIGHT
+} navDir_t;
+
+#define NAV_MIN_DIST	3		// closer than this is on the same row or column
+#define NAV_OTHER_ROW	10000	// sideways, only leave the row if nothing else is on it
+
+/*
+=================
+Display_NavActive
+
+Whether the focus was last moved by keys. The mouse cursor is hidden then.
+=================
+*/
+qboolean Display_NavActive( void ) {
+	return menuNavActive;
+}
+
+void Display_NavStop( void ) {
+	menuNavActive = qfalse;
+}
+
+static qboolean Item_NavEnabled( itemDef_t *item ) {
+	return Item_EnableShowViaCvar( item, CVAR_ENABLE );
+}
+
+/*
+=================
+Item_NavPresent
+
+Whether the item is there for the keys to go to, grayed out or not.
+=================
+*/
+static qboolean Item_NavPresent( itemDef_t *item ) {
+	if ( !IsVisible( item->window.flags ) || ( item->window.flags & WINDOW_DECORATION ) ) {
+		return qfalse;
+	}
+	if ( !Item_EnableShowViaCvar( item, CVAR_SHOW ) ) {
+		return qfalse;
+	}
+	if ( item->window.rect.w <= 0 || item->window.rect.h <= 0 ) {
+		return qfalse;
+	}
+	if ( item->type == ITEM_TYPE_TEXT ) {
+		// labels and backgrounds are this type too
+		if ( item->text && *item->text ) {
+			return ( item->action || item->mouseEnter || item->onFocus ) ? qtrue : qfalse;
+		}
+		return item->action ? qtrue : qfalse;
+	}
+	return qtrue;
+}
+
+static void Item_NavRect( itemDef_t *item, rectDef_t *rect ) {
+	*rect = item->window.rect;
+	if ( item->type == ITEM_TYPE_TEXT && item->textRect.w ) {
+		*rect = *Item_CorrectedTextRect( item );
+	}
+}
+
+static itemDef_t *Menu_NavFocused( menuDef_t *menu ) {
+	int			i;
+	itemDef_t	*item = NULL;
+
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		if ( menu->items[i]->window.flags & WINDOW_HASFOCUS ) {
+			item = menu->items[i];
+		}
+	}
+	return item;
+}
+
+/*
+=================
+Menu_NavFocus
+
+Puts the cursor on an item and lets it take the focus like the mouse would. The item
+may hide itself for another one in the same place, like the back arrows do.
+=================
+*/
+static qboolean Menu_NavFocus( menuDef_t *menu, itemDef_t *item ) {
+	rectDef_t		rect;
+	listBoxDef_t	*list;
+	itemDef_t		*focus;
+	qboolean		editing = g_editingField;
+	float			x, y;
+
+	Item_NavRect( item, &rect );
+	x = rect.x + rect.w / 2;
+	y = rect.y + rect.h / 2;
+	if ( item->type == ITEM_TYPE_LISTBOX && item->typeData ) {
+		// hovering moves the list's own cursor, so go to the row it is on
+		list = (listBoxDef_t *)item->typeData;
+		if ( item->window.flags & WINDOW_HORIZONTAL ) {
+			x = rect.x + ( item->cursorPos - list->startPos + 0.5f ) * list->elementWidth;
+			y = rect.y + 4;
+			if ( x <= rect.x || x >= rect.x + rect.w ) {
+				x = rect.x + 4;
+			}
+		} else {
+			x = rect.x + 4;
+			y = rect.y + 2 + ( item->cursorPos - list->startPos + 0.5f ) * list->elementHeight;
+			if ( y <= rect.y || y >= rect.y + rect.h ) {
+				y = rect.y + 4;
+			}
+		}
+	}
+
+	menuNavActive = qtrue;
+	DC->cursorx = x;
+	DC->cursory = y;
+
+	g_editingField = qfalse; // it ignores the mouse while editing
+	Display_MouseMove( NULL, x, y );
+	g_editingField = editing;
+
+	if ( !( item->window.flags & WINDOW_HASFOCUS ) && Item_NavPresent( item ) ) {
+		Item_SetFocus( item, x, y );
+	}
+	focus = Menu_NavFocused( menu );
+	return ( focus && Rect_ContainsPoint( &focus->window.rect, x, y ) ) ? qtrue : qfalse;
+}
+
+/*
+=================
+Menu_NavNearest
+
+The closest item to a rectangle in one direction, grayed out ones included.
+=================
+*/
+static itemDef_t *Menu_NavNearest( menuDef_t *menu, itemDef_t *from, const rectDef_t *a, navDir_t dir ) {
+	int			i;
+	float		dx, dy, dist, gap, score, bestScore = 0;
+	qboolean	sideways = ( dir == NAV_LEFT || dir == NAV_RIGHT );
+	rectDef_t	b;
+	itemDef_t	*best = NULL;
+
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		if ( menu->items[i] == from || !Item_NavPresent( menu->items[i] ) ) {
+			continue;
+		}
+		Item_NavRect( menu->items[i], &b );
+		dx = ( b.x + b.w / 2 ) - ( a->x + a->w / 2 );
+		dy = ( b.y + b.h / 2 ) - ( a->y + a->h / 2 );
+
+		// gap is how far they miss each other sideways, 0 if they line up
+		if ( !sideways ) {
+			dist = ( dir == NAV_DOWN ) ? dy : -dy;
+			gap = ( dx > 0 ) ? b.x - ( a->x + a->w ) : a->x - ( b.x + b.w );
+			score = dist + ( gap > 0 ? gap * 3 : 0 );
+		} else {
+			dist = ( dir == NAV_RIGHT ) ? dx : -dx;
+			gap = ( dy > 0 ) ? b.y - ( a->y + a->h ) : a->y - ( b.y + b.h );
+			score = dist + fabs( dy ) * 2;
+			if ( gap > 0 ) {
+				score += NAV_OTHER_ROW;
+			}
+		}
+		if ( dist <= NAV_MIN_DIST || ( sideways && gap > dist ) ) {
+			continue;		// not that way, or more above or below than beside it
+		}
+		if ( !best || score < bestScore ) {
+			best = menu->items[i];
+			bestScore = score;
+		}
+	}
+	return best;
+}
+
+/*
+=================
+Menu_NavSameColumn
+
+The closest usable item above or below a grayed out one, as long as it is still on the
+side we were going to.
+=================
+*/
+static itemDef_t *Menu_NavSameColumn( menuDef_t *menu, itemDef_t *gray, const rectDef_t *from, navDir_t dir ) {
+	int			i;
+	float		left, right, dx, dy, bestDist = 0;
+	rectDef_t	a, b;
+	itemDef_t	*best = NULL;
+
+	Item_NavRect( gray, &a );
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		if ( menu->items[i] == gray || !Item_NavPresent( menu->items[i] ) || !Item_NavEnabled( menu->items[i] ) ) {
+			continue;
+		}
+		Item_NavRect( menu->items[i], &b );
+		dx = ( b.x + b.w / 2 ) - ( from->x + from->w / 2 );
+		if ( dir == NAV_LEFT ) {
+			dx = -dx;
+		}
+		left = ( a.x > b.x ) ? a.x : b.x;
+		right = ( a.x + a.w < b.x + b.w ) ? a.x + a.w : b.x + b.w;
+		if ( dx <= NAV_MIN_DIST || right - left <= ( a.w < b.w ? a.w : b.w ) / 2 ) {
+			continue;
+		}
+		dy = fabs( ( b.y + b.h / 2 ) - ( a.y + a.h / 2 ) );
+		if ( !best || dy < bestDist ) {
+			best = menu->items[i];
+			bestDist = dy;
+		}
+	}
+	return best;
+}
+
+/*
+=================
+Menu_NavFirst
+
+Where to start in a menu: the topmost usable item, the leftmost of those. Not on an
+ownerdraw that may be only a picture, though.
+=================
+*/
+static itemDef_t *Menu_NavFirst( menuDef_t *menu ) {
+	int			i;
+	rectDef_t	a, b;
+	itemDef_t	*best = NULL;
+
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		if ( !Item_NavPresent( menu->items[i] ) || !Item_NavEnabled( menu->items[i] ) ) {
+			continue;
+		}
+		if ( menu->items[i]->type == ITEM_TYPE_OWNERDRAW && !menu->items[i]->action && !menu->items[i]->mouseEnter ) {
+			continue;
+		}
+		Item_NavRect( menu->items[i], &b );
+		if ( best ) {
+			Item_NavRect( best, &a );
+			if ( b.y > a.y + NAV_MIN_DIST || ( b.y > a.y - NAV_MIN_DIST && b.x >= a.x ) ) {
+				continue;
+			}
+		}
+		best = menu->items[i];
+	}
+	return best;
+}
+
+/*
+=================
+Menu_NavMove
+
+Moves the focus to the next item in a direction and stops at the edge. Grayed out items
+are stepped through: the search goes on from where they are. Sideways that could miss a
+whole column, so the rest of the grayed out item's column goes first.
+=================
+*/
+static qboolean Menu_NavMove( menuDef_t *menu, navDir_t dir ) {
+	int			i;
+	rectDef_t	start, rect;
+	itemDef_t	*item, *next, *other;
+
+	item = Menu_NavFocused( menu );
+	if ( item ) {
+		Item_NavRect( item, &start );
+	} else {
+		start.x = DC->cursorx;
+		start.y = DC->cursory;
+		start.w = start.h = 0;
+	}
+
+	rect = start;
+	next = item;
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		next = Menu_NavNearest( menu, next, &rect, dir );
+		if ( !next ) {
+			break;
+		}
+		if ( Item_NavEnabled( next ) ) {
+			if ( Menu_NavFocus( menu, next ) ) {
+				return qtrue;
+			}
+		} else if ( dir == NAV_LEFT || dir == NAV_RIGHT ) {
+			other = Menu_NavSameColumn( menu, next, &start, dir );
+			if ( other && Menu_NavFocus( menu, other ) ) {
+				return qtrue;
+			}
+		}
+		Item_NavRect( next, &rect );
+	}
+
+	if ( !item ) {
+		next = Menu_NavFirst( menu );
+		return ( next && Menu_NavFocus( menu, next ) ) ? qtrue : qfalse;
+	}
+	return qfalse;
+}
+
+/*
+=================
+Menu_NavTab
+
+Next or previous usable item in the order they are in the file, around the ends.
+=================
+*/
+static itemDef_t *Menu_NavTab( menuDef_t *menu, int step ) {
+	int			i, index;
+	itemDef_t	*item = Menu_NavFocused( menu );
+
+	index = ( step > 0 ) ? -1 : menu->itemCount;
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		if ( menu->items[i] == item ) {
+			index = i;
+		}
+	}
+	for ( i = 0; i < menu->itemCount; i++ ) {
+		index += step;
+		if ( index >= menu->itemCount ) {
+			index = 0;
+		} else if ( index < 0 ) {
+			index = menu->itemCount - 1;
+		}
+		if ( menu->items[index] != item && Item_NavPresent( menu->items[index] ) && Item_NavEnabled( menu->items[index] )
+			&& Menu_NavFocus( menu, menu->items[index] ) ) {
+			return Menu_NavFocused( menu );
+		}
+	}
+	return NULL;
+}
+
+/*
+=================
+Menu_NavOpened
+
+Gives a menu that was opened with the keys its first focus, or goes back to the item it
+was on. Has to wait until it was drawn once, that is when text gets its size.
+=================
+*/
+static void Menu_NavOpened( void ) {
+	menuDef_t	*menu = menuNavPending;
+	itemDef_t	*item;
+
+	menuNavPending = NULL;
+	if ( !menuNavActive || !menu || menu != Menu_GetFocused() || g_waitingForKey || g_editingField ) {
+		return;
+	}
+	item = Menu_NavFocused( menu );
+	if ( !item || !Item_NavPresent( item ) || !Item_NavEnabled( item ) ) {
+		item = Menu_NavFirst( menu );
+	}
+	if ( item ) {
+		Menu_NavFocus( menu, item );
+	}
+}
+
+/*
+=================
+Menu_NavTranslateKey
+
+The joystick buttons that also press the item in the original Quake III menus.
+=================
+*/
+static int Menu_NavTranslateKey( int key ) {
+	if ( key == K_KP_ENTER || ( key >= K_JOY1 && key <= K_JOY4 ) || ( key >= K_AUX1 && key <= K_AUX16 ) ) {
+		return K_ENTER;
+	}
+	return key;
+}
+
+/*
+=================
+Menu_NavKey
+
+Returns qtrue if the key was used to move around.
+=================
+*/
+static qboolean Menu_NavKey( menuDef_t *menu, int key ) {
+	navDir_t	dir;
+	itemDef_t	*item;
+
+	switch ( key ) {
+		case K_TAB:
+			Menu_NavTab( menu, trap_Key_IsDown( K_SHIFT ) ? -1 : 1 );
+			return qtrue;
+		case K_UPARROW:
+		case K_KP_UPARROW:
+			dir = NAV_UP;
+			break;
+		case K_DOWNARROW:
+		case K_KP_DOWNARROW:
+			dir = NAV_DOWN;
+			break;
+		case K_LEFTARROW:
+		case K_KP_LEFTARROW:
+			dir = NAV_LEFT;
+			break;
+		case K_RIGHTARROW:
+		case K_KP_RIGHTARROW:
+			dir = NAV_RIGHT;
+			break;
+		default:
+			return qfalse;
+	}
+
+	// a list scrolls with two of the directions
+	item = Menu_NavFocused( menu );
+	if ( item && item->type == ITEM_TYPE_LISTBOX && Item_NavPresent( item ) && Item_NavEnabled( item )
+		&& Rect_ContainsPoint( &item->window.rect, DC->cursorx, DC->cursory )
+		&& ( dir == NAV_LEFT || dir == NAV_RIGHT ) == ( ( item->window.flags & WINDOW_HORIZONTAL ) != 0 ) ) {
+		return qfalse;
+	}
+
+	Menu_NavMove( menu, dir );
+	return qtrue;
+}
+// END Dimmskii
+
 void Menu_HandleKey(menuDef_t *menu, int key, qboolean down) {
 	int i;
 	itemDef_t *item = NULL;
@@ -2724,6 +3174,12 @@ void Menu_HandleKey(menuDef_t *menu, int key, qboolean down) {
 	if (inHandler) {
 		return;
 	}
+
+	// ~Dimmskii
+	if ( !g_waitingForKey ) {
+		key = Menu_NavTranslateKey( key );
+	}
+	// END Dimmskii
 
 	inHandler = qtrue;
 	if (g_waitingForKey && down) {
@@ -2765,12 +3221,29 @@ void Menu_HandleKey(menuDef_t *menu, int key, qboolean down) {
 		}
 	}
 
+	// ~Dimmskii
+	if ( down && Menu_NavKey( menu, key ) ) {
+		inHandler = qfalse;
+		return;
+	}
+	// END Dimmskii
+
 	// get the item with focus
 	for (i = 0; i < menu->itemCount; i++) {
 		if (menu->items[i]->window.flags & WINDOW_HASFOCUS) {
 			item = menu->items[i];
 		}
 	}
+
+	// ~Dimmskii - it may have been hidden or grayed out since it got the focus
+	if ( item && ( !Item_EnableShowViaCvar( item, CVAR_ENABLE ) || !Item_EnableShowViaCvar( item, CVAR_SHOW ) ) ) {
+		item = NULL;
+	}
+	// sliders go by where the mouse is, so don't let Enter set them to anything
+	if ( menuNavActive && key == K_ENTER && item && item->type == ITEM_TYPE_SLIDER ) {
+		item = NULL;
+	}
+	// END Dimmskii
 
 	if (item != NULL) {
 		if (Item_HandleKey(item, key, down)) {
@@ -6051,6 +6524,7 @@ void Menu_PaintAll(void) {
 	for (i = 0; i < Menu_Count(); i++) {
 		Menu_Paint(&Menus[i], qfalse);
 	}
+	Menu_NavOpened(); // ~Dimmskii
 
 	if (debugMode) {
 		vec4_t v = {1, 1, 1, 1};
